@@ -1,0 +1,351 @@
+<!DOCTYPE html><html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Panchi Ludo</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
+body{background:#f1f5f9;color:#0f172a;padding-bottom:75px}
+.top-bar{background:#0f172a;color:#fff;text-align:center;font-size:11px;padding:4px;font-weight:600}
+.hdr{background:#1e293b;color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:20}
+.logo{font-weight:900;font-size:16px;color:#38bdf8;cursor:pointer}
+.badges{display:flex;gap:8px}
+.bdg{background:#0f172a;border:1px solid #facc15;color:#facc15;padding:4px 10px;border-radius:20px;font-weight:700;font-size:12px;cursor:pointer}
+.bdg.earn{border-color:#4ade80;color:#4ade80}
+.notice{background:#1e293b;border:1px solid #f59e0b;color:#fde68a;margin:10px 12px;padding:10px 12px;border-radius:10px;font-size:12px;line-height:1.45}
+.page{display:none;padding:0 12px}.page.active{display:block}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.card h3{font-size:15px;margin-bottom:10px;color:#0f172a}
+input{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:10px;margin-bottom:10px;font-size:14px;outline:none}
+button{width:100%;padding:11px;border:none;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer}
+.btn-g{background:#16a34a;color:#fff}.btn-b{background:#2563eb;color:#fff}.btn-d{background:#1e293b;color:#fff}.btn-r{background:#dc2626;color:#fff}.btn-gr{background:#cbd5e1;color:#1e293b}
+.create-box{display:flex;gap:8px;background:#fff;padding:6px;border-radius:30px;box-shadow:0 2px 8px rgba(0,0,0,.08);margin-bottom:14px}
+.create-box input{border:none;margin:0;padding:8px 14px;border-radius:30px}
+.create-box button{width:95px;border-radius:30px;background:#0284c7;color:#fff}
+.sec-ttl{font-weight:800;font-size:15px;margin:12px 0 8px;display:flex;justify-content:space-between;align-items:center}
+.b-card{background:#0f172a;color:#fff;border-radius:12px;padding:12px;margin-bottom:10px}
+.b-top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:8px;font-size:13px}
+.b-mid{display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.sm-btn{width:auto;padding:6px 14px;font-size:12px;border-radius:8px}
+.q-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.q-btn{background:#f8fafc;border:1px solid #cbd5e1;color:#0f172a;padding:8px 4px;font-size:13px;border-radius:8px}
+.upi-box{display:flex;justify-content:space-between;align-items:center;background:#f8fafc;border:1px solid #cbd5e1;padding:8px 10px;border-radius:10px;margin-bottom:10px;font-size:13px}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.85);z-index:60;display:none;align-items:center;justify-content:center;padding:16px}
+.modal.open{display:flex}
+.mbox{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:380px;position:relative}
+.close-x{position:absolute;top:12px;right:14px;font-size:20px;font-weight:800;cursor:pointer;color:#64748b}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chip{background:#0f3d5e;color:#fff;padding:7px 12px;border-radius:20px;font-size:12px;cursor:pointer;border:2px solid transparent}
+.chip.sel{border-color:#facc15;background:#1e40af}
+.rule-box{background:#f8fafc;border:1px solid #e2e8f0;padding:10px;border-radius:8px;font-size:12px;margin-bottom:8px;color:#334155}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #e2e8f0;padding:6px 0;z-index:20}
+.ni{flex:1;text-align:center;font-size:11px;color:#64748b;font-weight:600;padding:4px 0;cursor:pointer}
+.ni.active{color:#2563eb;font-weight:800}
+.row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9;font-size:12px;gap:6px}
+</style></head><body>
+
+<div class="top-bar">Commission 5% | Refer 2% | 24×7 Support</div>
+<div class="hdr">
+  <div class="logo" onclick="go('home')">🎲 PANCHI LUDO</div>
+  <div class="badges">
+    <div class="bdg" onclick="go('wallet')">🪙 Coin <span id="cb">0</span> +</div>
+    <div class="bdg earn" onclick="go('wallet')">💰 Earning <span id="wb">0</span></div>
+  </div>
+</div>
+
+<div class="modal open" id="gate"><div class="mbox">
+  <h2 style="text-align:center;margin-bottom:12px">🎲 PANCHI LUDO</h2>
+  <input id="un" placeholder="पूरा नाम (Name)">
+  <input id="um" type="tel" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर">
+  <input id="up" type="password" inputmode="numeric" maxlength="4" placeholder="4-अंकों का गुप्त PIN">
+  <button class="btn-g" onclick="doAuth()">Login / Register ✅</button>
+</div></div>
+
+<div id="pg-home" class="page active">
+  <div class="notice">👑 <b>PANCHI LUDO</b> में आपका हार्दिक स्वागत है 🙏 गलत रिजल्ट डालने पर ₹50 पेनल्टी और अपडेट न करने पर ₹25 पेनल्टी कटेगी।</div>
+  <div style="text-align:center;font-weight:700;font-size:14px;margin-bottom:6px">Create battle!</div>
+  <div class="create-box"><input id="bamt" type="number" placeholder="Enter amount"><button onclick="createBattle()">Set</button></div>
+  <div class="sec-ttl"><span>🤺 Open Battles</span><span style="font-size:12px;color:#2563eb">RULES ⓘ</span></div>
+  <div id="openList">लोड हो रहा है...</div>
+  <div class="sec-ttl"><span>⚔️ Running Battles</span></div>
+  <div id="runList">कोई रनिंग मैच नहीं।</div>
+</div>
+
+<div id="pg-room" class="page">
+  <div class="card">
+    <h3 id="rmTitle">⚔️ Battle Room</h3>
+    <div style="background:#fef3c7;padding:10px;border-radius:10px;margin-bottom:10px;font-size:12px;color:#92400e">यह LudoClassicManual है। दूसरे गेम का कोड देने या गलत रिजल्ट पर ₹50 पेनल्टी लगेगी।</div>
+    <div id="rcArea" style="background:#f1f5f9;padding:12px;border-radius:10px;text-align:center;margin-bottom:12px"></div>
+    <div id="resBtns" style="display:grid;gap:8px">
+      <button class="btn-g" onclick="openM('m-won')">🏆 I Won</button>
+      <button class="btn-r" onclick="openM('m-lost')">❌ I Lost</button>
+      <button class="btn-gr" onclick="openM('m-can')">🚫 Cancel</button>
+    </div>
+    <div id="stDone" style="display:none;margin-top:12px;padding:12px;background:#fef2f2;border-radius:10px;color:#dc2626;font-weight:700;font-size:13px"></div>
+  </div>
+  <div class="card">
+    <h3>Game Rules</h3>
+    <div class="rule-box">1. Record every game while playing.</div>
+    <div class="rule-box">2. For cancellation of game, video proof is necessary.</div>
+    <div class="rule-box">3. गलत गेम परिणाम अपलोड करने पर 50 रुपये पेनल्टी लगेगी।</div>
+  </div>
+</div>
+
+<div id="pg-wallet" class="page">
+  <div id="w-step1" class="card">
+    <h3>👉 Enter Amount to Add</h3>
+    <input id="damt" type="number" value="100" placeholder="Enter Amount (Min ₹100)">
+    <p style="font-size:12px;color:#64748b;margin-bottom:10px">Min: ₹100 • Max: ₹100000</p>
+    <div class="q-grid">
+      <button class="q-btn" onclick="g('damt').value=300">+300</button>
+      <button class="q-btn" onclick="g('damt').value=500">+500</button>
+      <button class="q-btn" onclick="g('damt').value=1000">+1000</button>
+      <button class="q-btn" onclick="g('damt').value=2000">+2000</button>
+    </div>
+    <button class="btn-d" onclick="goPayStep2()">Proceed to Pay</button>
+  </div>
+  <div id="w-step2" class="card" style="display:none">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <b>Amount to be added ₹<span id="showAmt">100</span></b>
+      <button class="sm-btn btn-b" onclick="g('w-step2').style.display='none';g('w-step1').style.display='block'">Edit</button>
+    </div>
+    <div class="upi-box"><span>UPI: <b>9057608606@ibl</b></span><button class="sm-btn btn-b" onclick="copyTxt('9057608606@ibl')">Copy</button></div>
+    <img id="qr" style="width:180px;height:180px;display:block;margin:10px auto;border:1px solid #e2e8f0;border-radius:10px">
+    <button class="btn-g" onclick="openM('m-pay')">Upload Payment Details</button>
+  </div>
+  <div class="card">
+    <h3>🏦 Withdraw Winnings</h3>
+    <input id="wamt" type="number" placeholder="विथड्रॉ राशि (₹)">
+    <input id="wupi" placeholder="आपकी UPI ID या बैंक नंबर">
+    <button class="btn-b" onclick="reqWithdraw()">Withdraw रिक्वेस्ट भेजें 💸</button>
+  </div>
+</div>
+
+<div id="pg-hist" class="page"><div class="card"><h3>📜 लेन-देन और मैच हिस्ट्री</h3><div id="hlist">लोड हो रहा है...</div></div></div>
+
+<div id="pg-profile" class="page">
+  <div class="card" style="line-height:1.9;font-size:15px">
+    <div><b>NAME:</b> <span id="pn">-</span></div>
+    <div><b>MOBILE:</b> <span id="pm">-</span></div>
+    <div><b>KYC:</b> <span id="ks" style="font-weight:800;color:#f59e0b">Pending ⚠️</span></div>
+  </div>
+  <div class="card" id="kb">
+    <h3>🪪 1-Time KYC Verification</h3>
+    <input id="kn" placeholder="पूरा नाम"><input id="ka" type="tel" maxlength="12" placeholder="12 अंकों का आधार नंबर">
+    <button class="btn-g" onclick="doKyc()">Verify KYC ✅</button>
+  </div>
+  <button id="admBtn" class="btn-b" style="display:none;margin-bottom:10px" onclick="openAdm()">👑 Owner Admin Panel</button>
+  <button class="btn-d" onclick="logout()">Log Out</button>
+</div>
+
+<div id="pg-admin" class="page">
+  <div class="card"><h3>💰 Pending Deposit Requests</h3><div id="admDeps">लोड हो रहा है...</div></div>
+  <div class="card"><h3>⚔️ Battles & Result Control</h3><div id="admBats">लोड हो रहा है...</div></div>
+  <div class="card">
+    <h3>👤 Direct Coin Adjust</h3>
+    <input id="amob" type="tel" maxlength="10" placeholder="मोबाइल नंबर"><input id="acoin" type="number" placeholder="कॉइन्स (+100 या -50)">
+    <button class="btn-g" onclick="admCoins()">अपडेट करें ✅</button>
+  </div>
+</div>
+
+<div class="modal" id="m-pay"><div class="mbox">
+  <span class="close-x" onclick="closeM('m-pay')">✕</span>
+  <h3 style="text-align:center;margin-bottom:10px">Payment Details</h3>
+  <input id="pAmt" readonly style="background:#f1f5f9">
+  <input id="pUtr" placeholder="Enter 12-Digit UTR Number">
+  <input id="pFile" type="file" accept="image/*">
+  <button class="btn-r" onclick="submitPay()">Submit</button>
+</div></div>
+
+<div class="modal" id="m-won"><div class="mbox">
+  <span class="close-x" onclick="closeM('m-won')">✕</span>
+  <h3 style="text-align:center;margin-bottom:10px">Upload Result</h3>
+  <input id="wFile" type="file" accept="image/*">
+  <button class="btn-r" onclick="submitRes('WON')">Post Submit</button>
+</div></div>
+
+<div class="modal" id="m-lost"><div class="mbox">
+  <span class="close-x" onclick="closeM('m-lost')">✕</span>
+  <h3 style="text-align:center;margin-bottom:8px">Are you sure you Lost this game?</h3>
+  <p style="text-align:center;font-size:13px;color:#475569;margin-bottom:10px">क्या आप निश्चित हैं कि आप यह गेम हार गए हैं?</p>
+  <label style="display:flex;align-items:center;gap:8px;justify-content:center;margin-bottom:12px;font-size:14px"><input type="checkbox" id="lostChk" style="width:auto;margin:0"> Yes, I Confirm</label>
+  <button class="btn-r" style="margin-bottom:8px" onclick="confirmLost()">Yes, I Lost</button>
+  <button class="btn-gr" onclick="closeM('m-lost')">No</button>
+</div></div>
+
+<div class="modal" id="m-can"><div class="mbox">
+  <span class="close-x" onclick="closeM('m-can')">✕</span>
+  <h3 style="text-align:center">Select Reason for cancelling</h3>
+  <div class="chips">
+    <span class="chip" onclick="selChip(this)">No Room code</span><span class="chip" onclick="selChip(this)">Not joined</span>
+    <span class="chip" onclick="selChip(this)">Not Playing</span><span class="chip" onclick="selChip(this)">Dont Want to Play</span>
+    <span class="chip" onclick="selChip(this)">Opponent Abusing</span><span class="chip" onclick="selChip(this)">Game not Started</span>
+    <span class="chip" onclick="selChip(this)">Others</span>
+  </div>
+  <button class="btn-r" onclick="submitCan()">Submit</button>
+</div></div>
+
+<div class="modal" id="m-ok"><div class="mbox" style="text-align:center">
+  <div style="font-size:42px;color:#16a34a;margin-bottom:8px">✔</div>
+  <h3 style="margin-bottom:12px">Request Submit Successfully</h3>
+  <button class="btn-b" onclick="closeM('m-ok');go('home')">OK</button>
+</div></div>
+
+<div class="nav">
+  <div class="ni active" id="n-home" onclick="go('home')">🏠<br>Home</div>
+  <div class="ni" id="n-wallet" onclick="go('wallet')">💳<br>Wallet</div>
+  <div class="ni" id="n-hist" onclick="go('hist')">📜<br>History</div>
+  <div class="ni" id="n-profile" onclick="go('profile')">👤<br>Profile</div>
+</div>
+
+<script>
+const DB=['https:/','panchiludo-cae9e-default-rtdb'+'.firebaseio'+'.com'].join('/')+'/',OWNER="9057608606";
+const g=i=>document.getElementById(i);
+let CUR_B=null,CAN_RSN='',ME=null;
+async function api(p,m='GET',d=null){let o={method:m};if(d)o.body=JSON.stringify(d);let r=await fetch(DB+p+'.json',o);return r.json();}
+function openM(id){g(id).classList.add('open');}function closeM(id){g(id).classList.remove('open');}
+function copyTxt(t){navigator.clipboard.writeText(t);alert('Copied: '+t);}
+function go(p){document.querySelectorAll('.page').forEach(e=>e.classList.remove('active'));document.querySelectorAll('.ni').forEach(e=>e.classList.remove('active'));if(g('pg-'+p))g('pg-'+p).classList.add('active');if(g('n-'+p))g('n-'+p).classList.add('active');if(p==='home')loadBattles();if(p==='hist')loadHist();}
+
+async function doAuth(){
+  let n=g('un').value.trim(),m=g('um').value.trim(),p=g('up').value.trim();
+  if(!n||m.length!==10||p.length!==4)return alert('सही नाम, 10 अंकों का नंबर और 4-अंकों का PIN डालें!');
+  let u=await api('users/'+m);
+  if(u){if(String(u.pin)!==p)return alert('गलत PIN!');}
+  else{u={n:n,m:m,pin:p,c:0,w:0,k:false};await api('users/'+m,'PUT',u);}
+  localStorage.setItem('pl_m',m);syncUser();
+}
+
+async function syncUser(){
+  let m=localStorage.getItem('pl_m');if(!m)return;
+  let u=await api('users/'+m);if(!u)return;ME=u;
+  closeM('gate');g('pn').innerText=u.n;g('pm').innerText=u.m;g('cb').innerText=u.c||0;g('wb').innerText=u.w||0;
+  if(u.k){g('ks').innerText='Verified ✅';g('ks').style.color='#16a34a';g('kb').style.display='none';}
+  else{g('ks').innerText='Pending ⚠️';g('ks').style.color='#f59e0b';g('kb').style.display='block';}
+  g('admBtn').style.display=(m===OWNER)?'block':'none';loadBattles();
+}
+
+async function doKyc(){
+  let kn=g('kn').value.trim(),ka=g('ka').value.trim();
+  if(!kn||ka.length<10)return alert('सही नाम और आधार नंबर डालें!');
+  await api('users/'+ME.m,'PATCH',{k:true,kn:kn,ka:ka});alert('KYC Verified ✅!');syncUser();
+}
+
+function goPayStep2(){
+  let a=Number(g('damt').value);if(a<100)return alert('कम से कम ₹100 डालें!');
+  g('showAmt').innerText=a;g('pAmt').value=a;
+  g('qr').src=['https:/','quickchart'+'.io','qr?size=200&text='].join('/')+encodeURIComponent(`upi://pay?pa=9057608606@ibl&pn=SAHIL&am=${a}`);
+  g('w-step1').style.display='none';g('w-step2').style.display='block';
+}
+
+function toB64(f){return new Promise(res=>{if(!f)return res('');let r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(f);});}
+
+async function submitPay(){
+  if(!ME.k)return alert('पहले Profile में KYC पूरी करें!');
+  let utr=g('pUtr').value.trim(),f=g('pFile').files[0];
+  if(utr.length<6||!f)return alert('UTR नंबर और पेमेंट स्क्रीनशॉट दोनों डालें!');
+  let img=await toB64(f),id=Date.now();
+  await api('txns/'+id,'PUT',{id:id,m:ME.m,n:ME.n,type:'deposit',amt:Number(g('pAmt').value),utr:utr,img:img,st:'Pending'});
+  closeM('m-pay');openM('m-ok');
+}
+
+async function reqWithdraw(){
+  if(!ME.k)return alert('पहले Profile में KYC पूरी करें!');
+  let a=Number(g('wamt').value),u=g('wupi').value.trim();
+  if(a<100||!u)return alert('कम से कम ₹100 और UPI ID डालें!');
+  if((ME.w||0)<a)return alert('पर्याप्त Earning बैलेंस नहीं है!');
+  await api('users/'+ME.m,'PATCH',{w:(ME.w||0)-a});
+  let id=Date.now();await api('txns/'+id,'PUT',{id:id,m:ME.m,n:ME.n,type:'withdraw',amt:a,utr:u,st:'Pending'});
+  openM('m-ok');syncUser();
+}
+
+async function createBattle(){
+  if(!ME.k)return alert('पहले KYC पूरी करें!');
+  let a=Number(g('bamt').value);if(a<50)return alert('कम से कम ₹50 की बैटल बनाएं!');
+  if((ME.c||0)<a)return alert('पर्याप्त Coin नहीं हैं! पहले Add Coin करें।');
+  await api('users/'+ME.m,'PATCH',{c:(ME.c||0)-a});
+  let id=Date.now();await api('battles/'+id,'PUT',{id:id,c1:ME.m,n1:ME.n,amt:a,prize:Math.floor(a*1.9),st:'OPEN',rc:''});
+  g('bamt').value='';syncUser();
+}
+
+async function loadBattles(){
+  let bs=await api('battles')||{},oh='',rh='';
+  Object.values(bs).reverse().forEach(b=>{
+    if(b.st==='OPEN'){
+      let btn=(ME&&b.c1===ME.m)?`<button class="sm-btn btn-r" onclick="delBattle(${b.id},${b.amt})">Delete</button>`:`<button class="sm-btn btn-g" onclick="joinBattle(${b.id},${b.amt})">Play</button>`;
+      oh+=`<div class="b-card"><div class="b-top"><span>Challenge From <b>${b.n1}</b></span>${btn}</div><div class="b-mid"><span>Entry Fee: 🪙 <b>${b.amt}</b></span><span style="color:#4ade80">Prize: 🪙 <b>${b.prize}</b></span></div></div>`;
+    }else if(b.st==='RUNNING'){
+      let act=(ME&&(b.c1===ME.m||b.c2===ME.m))?`<button class="sm-btn btn-b" onclick="openRoom(${b.id})">View</button>`:'VS';
+      rh+=`<div class="b-card"><div class="b-top"><span>Playing For 🪙 ${b.amt}</span><span style="color:#4ade80">Prize 🪙 ${b.prize}</span></div><div class="b-mid"><b>${b.n1}</b>${act}<b>${b.n2}</b></div></div>`;
+    }
+  });
+  g('openList').innerHTML=oh||'कोई ओपन बैटल नहीं है।';g('runList').innerHTML=rh||'कोई रनिंग बैटल नहीं है।';
+}
+
+async function delBattle(id,a){await api('battles/'+id,'DELETE');await api('users/'+ME.m,'PATCH',{c:(ME.c||0)+a});syncUser();}
+async function joinBattle(id,a){
+  if(!ME.k)return alert('पहले KYC पूरी करें!');if((ME.c||0)<a)return alert('पर्याप्त Coin नहीं हैं!');
+  await api('users/'+ME.m,'PATCH',{c:(ME.c||0)-a});
+  await api('battles/'+id,'PATCH',{c2:ME.m,n2:ME.n,st:'RUNNING'});openRoom(id);syncUser();
+}
+
+async function openRoom(id){
+  CUR_B=id;let b=await api('battles/'+id);go('room');
+  g('rmTitle').innerText=`⚔️ ${b.n1} VS ${b.n2} (₹${b.amt})`;
+  if(b.c1===ME.m){
+    g('rcArea').innerHTML=`<input id="rcIn" value="${b.rc||''}" placeholder="Ludo King Room Code डालें"><button class="btn-b" onclick="saveRc()">Set Room Code</button>`;
+  }else{
+    g('rcArea').innerHTML=b.rc?`Room Code: <b>${b.rc}</b> <button class="sm-btn btn-b" onclick="copyTxt('${b.rc}')">Copy</button>`:'क्रिएटर द्वारा Room Code डालने का इंतज़ार करें...';
+  }
+  let myR=(b.c1===ME.m)?b.r1:b.r2;
+  if(myR){g('resBtns').style.display='none';g('stDone').style.display='block';g('stDone').innerText=`Match Status: You have already updated your battle result for ${myR}`;}
+  else{g('resBtns').style.display='grid';g('stDone').style.display='none';}
+}
+
+async function saveRc(){let rc=g('rcIn').value.trim();if(!rc)return alert('कोड लिखें!');await api('battles/'+CUR_B,'PATCH',{rc:rc});alert('Room Code अपडेट हो गया!');}
+
+async function submitRes(st){
+  let f=g('wFile').files[0];if(!f)return alert('जीत का स्क्रीनशॉट चुनें!');
+  let img=await toB64(f),b=await api('battles/'+CUR_B);
+  let p=(b.c1===ME.m)?{r1:st,i1:img}:{r2:st,i2:img};
+  await api('battles/'+CUR_B,'PATCH',p);closeM('m-won');openRoom(CUR_B);
+}
+
+async function confirmLost(){
+  if(!g('lostChk').checked)return alert('पहले Yes, I Confirm पर टिक करें!');
+  let b=await api('battles/'+CUR_B),winM=(b.c1===ME.m)?b.c2:b.c1;
+  let wu=await api('users/'+winM);
+  await api('users/'+winM,'PATCH',{w:(wu.w||0)+b.prize});
+  await api('battles/'+CUR_B,'PATCH',{st:'DONE',winner:winM,r1:'DONE',r2:'DONE'});
+  closeM('m-lost');alert('परिणाम दर्ज हो गया!');go('home');syncUser();
+}
+
+function selChip(el){document.querySelectorAll('.chip').forEach(c=>c.classList.remove('sel'));el.classList.add('sel');CAN_RSN=el.innerText;}
+async function submitCan(){
+  if(!CAN_RSN)return alert('कोई एक कारण चुनें!');
+  let b=await api('battles/'+CUR_B);
+    let p=(b.c1===ME.m)?{r1:'CANCELLED ('+CAN_RSN+')'}:{r2:'CANCELLED ('+CAN_RSN+')'};
+  await api('battles/'+CUR_B,'PATCH',p);closeM('m-can');openRoom(CUR_B);
+}
+
+async function loadHist(){
+  let tx=await api('txns')||{},h='';
+  Object.values(tx).reverse().forEach(x=>{if(ME&&x.m===ME.m)h+=`<div class="row"><span>${x.type.toUpperCase()} ₹${x.amt} (${x.utr})</span><b>${x.st}</b></div>`;});
+  g('hlist').innerHTML=h||'कोई हिस्ट्री नहीं।';
+}
+
+async function openAdm(){
+  go('admin');let tx=await api('txns')||{},dh='';
+  Object.values(tx).reverse().forEach(x=>{
+    if(x.type==='deposit'&&x.st==='Pending')dh+=`<div class="row"><span><b>${x.n}</b> (${x.m})<br>₹${x.amt} | UTR: ${x.utr}<br><a href="${x.img}" target="_blank">देखें Screenshot</a></span><button class="sm-btn btn-g" onclick="appDep(${x.id},'${x.m}',${x.amt})">Approve ✅</button></div>`;
+  });
+  g('admDeps').innerHTML=dh||'कोई पेंडिंग डिपॉजिट नहीं।';
+  let bs=await api('battles')||{},bh='';
+  Object.values(bs).reverse().forEach(b=>{
+    if(b.st==='RUNNING')bh+=`<div class="row"><span>${b.n1} (${b.r1||'-'}) VS ${b.n2} (${b.r2||'-'}) ₹${b.prize}</span><button class="sm-btn btn-b" onclick="admWin(${b.id},'${b.c1}',${b.prize})">${b.n1} Win</button><button class="sm-btn btn-g" onclick="admWin(${b.id},'${b.c2}',${b.prize})">${b.n2} Win</button></div>`;
+  });
+  g('admBats').innerHTML=bh||'कोई विवादित मैच नहीं।';
+}
+
+async function appDep(id,m,a){let u=await api('users/'+m);await api('users/'+m,'PATCH',{c:(u.c||0)+a});await api('txns/'+id,'PATCH',{st:'Approved ✅'});openAdm();syncUser();}
+async function admWin(id,m,p){let u=await api('users/'+m);await api('users/'+m,'PATCH',{w:(u.w||0)+p});await api('battles/'+id,'PATCH',{st:'DONE',winner:m});openAdm();syncUser();}
+async function admCoins(){let m=g('amob').value.trim(),a=Number(g('acoin').value),u=await api('users/'+m);if(!u)return alert('नहीं मिला');await api('users/'+m,'PATCH',{c:Math.max(0,(u.c||0)+a)});alert('Done!');openAdm();syncUser();}
+function logout(){localStorage.removeItem('pl_m');location.reload();}
+syncUser();
+</script></body></html>
