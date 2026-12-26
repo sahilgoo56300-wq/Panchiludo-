@@ -1,0 +1,199 @@
+<!DOCTYPE html><html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Panchi Ludo</title><style>*{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}body{background:#f1f5f9;color:#0f172a;padding-bottom:75px}.hdr{background:#fff;padding:12px 15px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;position:sticky;top:0;z-index:50}.logo{font-weight:900;color:#1e3a8a}.badge{background:#f8fafc;border:1px solid #cbd5e1;padding:5px 9px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer}.warn{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:9px;margin:10px 12px 0;border-radius:10px;font-size:12px;font-weight:700}.page{display:none}.page.active{display:block}.card{background:#fff;margin:12px;padding:14px;border-radius:14px;box-shadow:0 2px 6px rgba(0,0,0,.06)}.btn{width:100%;padding:11px;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;margin-top:8px}.b1{background:#2563eb;color:#fff}.b2{background:#16a34a;color:#fff}.b3{background:#dc2626;color:#fff}.b4{background:#d97706;color:#fff}.b5{background:#1e293b;color:#fff}.inp{width:100%;padding:10px;border:1.5px solid #cbd5e1;border-radius:10px;margin-top:8px;font-size:14px}.row{background:#f8fafc;border:1px solid #e2e8f0;padding:10px;border-radius:10px;margin-top:8px;display:flex;justify-content:space-between;align-items:center}.tabs{display:flex;gap:6px;margin-bottom:8px}.tab{flex:1;padding:7px;text-align:center;background:#e2e8f0;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer}.tab.active{background:#2563eb;color:#fff}.nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;padding:10px 0;border-top:1px solid #e2e8f0;z-index:50}.ni{font-size:11px;color:#64748b;font-weight:700;cursor:pointer}.ni.active{color:#2563eb}#gate,.mod{position:fixed;inset:0;background:rgba(15,23,42,.88);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px}.mod{display:none}.gbox,.mbox{background:#fff;width:100%;max-width:360px;padding:20px;border-radius:16px;text-align:center}.ropt{padding:9px;border:1.5px solid #cbd5e1;border-radius:9px;margin-top:6px;font-size:13px;font-weight:700;cursor:pointer;text-align:left}.ropt.sel{border-color:#2563eb;background:#eff6ff;color:#1e3a8a}</style><script src="https://gstatic.com"></script><script src="https://gstatic.com"></script></head><body>
+<div id="gate"><div class="gbox"><h2 style="color:#1e3a8a">PANCHI LUDO</h2><p style="font-size:12px;color:#64748b;margin-top:4px">मोबाइल नंबर और असली SMS OTP से लॉगिन करें</p><input id="un" class="inp" placeholder="आपका पूरा नाम"><input id="um" class="inp" type="tel" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर"><div id="rec" style="margin-top:8px"></div><button id="sbtn" class="btn b1" onclick="sOtp()">Send SMS OTP →</button><div id="os" style="display:none"><input id="uo" class="inp" type="number" placeholder="SMS में आया 6-अंकों का OTP"><button class="btn b2" onclick="vLog()">Verify &amp; Login ✅</button></div></div></div>
+<div class="hdr"><div class="logo" onclick="go('home')">🎲 PANCHI LUDO</div><div style="display:flex;gap:5px"><div class="badge" onclick="go('wallet')">🪙 <span id="cb">0</span></div><div class="badge" onclick="go('wallet')">🏆 <span id="wb">0</span></div></div></div>
+<div class="warn">⚠️ नियम: जिस नाम से KYC है उसी से लेन-देन करें। गलत मैच रिजल्ट डालने पर 50 पॉइंट्स पेनल्टी कटेगी।</div>
+<div id="pg-home" class="page active"><div class="card" style="text-align:center;background:#0f172a;color:#fff;cursor:pointer" onclick="oGame()"><div style="font-size:36px">🎲</div><h3 style="color:#38bdf8;margin-top:4px">LUDO CLASSIC</h3><p style="font-size:12px;color:#94a3b8;margin-top:4px">लाइव मैच रूम बनाएं या जॉइन करें</p></div><div class="card" style="text-align:center"><a href="https://wa.me" target="_blank" style="text-decoration:none;color:#16a34a;font-weight:800">💬 24x7 WhatsApp Support (9057608606)</a></div></div>
+<div id="pg-game" class="page"><div class="card" id="act-m" style="display:none;border:2px solid #2563eb;background:#eff6ff"><h3>🎮 Active Match Room</h3><p id="am-txt" style="font-size:13px;margin:6px 0;font-weight:700"></p><div id="rc-box"></div><div style="display:flex;gap:6px;margin-top:8px"><button class="btn b2" onclick="g('m-won').style.display='flex'">🏆 I Won</button><button class="btn b3" onclick="g('m-lost').style.display='flex'">❌ I Lost</button><button class="btn b4" onclick="g('m-can').style.display='flex'">🚫 Cancel</button></div></div><div class="card"><h3>⚔️ Create Battle (50 - 50000)</h3><input id="ba" class="inp" type="number" placeholder="Enter Amount"><button class="btn b2" onclick="cBat()">Set Battle</button></div><div class="card"><h3>🔥 Open Battles</h3><div id="bl"></div></div></div>
+<div id="pg-wallet" class="page"><div class="card" style="text-align:center"><h3>🪙 Add Game Points (<span id="wcb">0</span>)</h3><img id="qr" style="width:180px;height:180px;margin:10px auto;border:3px solid #e2e8f0;border-radius:10px"><p style="font-size:13px;font-weight:700">UPI: 9057608606@ibl <button onclick="navigator.clipboard.writeText('9057608606@ibl');alert('कॉपी हो गया!')" style="padding:2px 8px;border-radius:6px;border:1px solid #cbd5e1">Copy</button></p><input id="aa" class="inp" type="number" placeholder="Amount"><input id="utr" class="inp" placeholder="12 अंकों का UTR / Ref नंबर"><label style="display:block;text-align:left;font-size:12px;font-weight:700;margin-top:8px">पेमेंट स्क्रीनशॉट चुनें:</label><input id="dimg" class="inp" type="file" accept="image/*" onchange="rdImg(this,'d')"><button class="btn b1" onclick="rDep()">Submit Request</button></div><div class="card"><h3>🏆 Winning Points (<span id="wwb">0</span>)</h3><input id="wu" class="inp" placeholder="अपनी UPI ID या मोबाइल नंबर"><input id="wa" class="inp" type="number" placeholder="Withdraw Amount"><button class="btn b2" onclick="wDraw()">Redeem Points</button></div></div>
+<div id="pg-hist" class="page"><div class="card"><h3>📜 History</h3><div class="tabs"><div class="tab active" id="t-g" onclick="sHist('G')">🎲 Game</div><div class="tab" id="t-d" onclick="sHist('D')">🪙 Deposit</div><div class="tab" id="t-w" onclick="sHist('W')">🏆 Withdraw</div></div><div id="hl" style="font-size:13px"></div></div></div>
+<div id="pg-profile" class="page"><div class="card"><p><small>NAME:</small> <b id="pn">-</b></p><p style="margin-top:6px"><small>MOBILE:</small> <b id="pm">-</b></p><p style="margin-top:6px"><small>KYC:</small> <b id="pk" style="color:#d97706">Pending ⚠️</b></p></div><div class="card" id="kf"><h3>🪪 1-Time KYC Verification</h3><input id="kn" class="inp" placeholder="पूरा नाम"><input id="km" class="inp" type="tel" maxlength="12" placeholder="12 अंकों का आधार नंबर"><button class="btn b2" onclick="sKyc()">Verify KYC ✅</button></div><div style="margin:12px"><button class="btn b5" onclick="lOut()">Log Out</button><button id="adm-btn" class="btn" style="display:none;background:#1e3a8a;color:#fff" onclick="oAdm()">👑 Owner Admin Panel</button></div></div>
+<div id="pg-admin" class="page"><div class="card" style="border:2px solid #1e3a8a"><h3>👑 Owner Control Panel</h3><div id="au" style="margin-top:8px"></div><div id="al" style="margin-top:12px;font-size:12px;line-height:1.5"></div><button class="btn b5" onclick="go('profile')">← Back</button></div></div>
+<div id="m-won" class="mod"><div class="mbox"><h3>🏆 Upload Result</h3><p style="font-size:12px;color:#64748b;margin-top:4px">जीत का स्क्रीनशॉट अपलोड करें</p><input id="wimg" class="inp" type="file" accept="image/*" onchange="rdImg(this,'w')"><button class="btn b2" onclick="mRes('WON')">Post Submit ✅</button><button class="btn b5" onclick="g('m-won').style.display='none'">Close</button></div></div>
+<div id="m-lost" class="mod"><div class="mbox"><h3>❌ Confirm Loss</h3><p style="font-size:13px;margin:8px 0">Are you sure you Lost this game?<br>क्या आप निश्चित हैं कि आप यह गेम हार गए हैं?</p><label style="font-size:13px;font-weight:700"><input id="lchk" type="checkbox"> Yes, I Confirm</label><button class="btn b3" onclick="if(!g('lchk').checked)return alert('पहले Yes, I Confirm पर टिक करें!');mRes('LOST')">Yes, I Lost</button><button class="btn b5" onclick="g('m-lost').style.display='none'">No</button></div></div>
+<div id="m-can" class="mod"><div class="mbox"><h3>🚫 Select Reason for Cancelling</h3><div id="rlist"><div class="ropt" onclick="selR(this)">No Room code</div><div class="ropt" onclick="selR(this)">Not joined</div><div class="ropt" onclick="selR(this)">Not Playing</div><div class="ropt" onclick="selR(this)">Dont Want to Play</div><div class="ropt" onclick="selR(this)">Opponent Abusing</div><div class="ropt" onclick="selR(this)">Game not Started</div><div class="ropt" onclick="selR(this)">Others</div></div><button class="btn b3" onclick="if(!cReas)return alert('कोई एक कारण चुनें!');mRes('CANCEL: '+cReas)">Submit</button><button class="btn b5" onclick="g('m-can').style.display='none'">Close</button></div></div>
+<div id="m-pic" class="mod" onclick="this.style.display='none'"><div class="mbox"><img id="pview" style="width:100%;border-radius:10px"><p style="font-size:12px;margin-top:6px">बंद करने के लिए कहीं भी टैप करें</p></div></div>
+<div class="nav"><div class="ni active" id="n-home" onclick="go('home')">🏠 Home</div><div class="ni" id="n-game" onclick="oGame()">🎲 Play</div><div class="ni" id="n-wallet" onclick="go('wallet')">🪙 Wallet</div><div class="ni" id="n-hist" onclick="go('hist')">📜 History</div><div class="ni" id="n-profile" onclick="go('profile')">👤 Profile</div></div>
+<script>
+const DB="https://firebaseio.com",OWNER="9057608606",g=i=>document.getElementById(i);
+firebase.initializeApp({apiKey:"YOUR_WEB_API_KEY",authDomain:"panchiludo-cae9e.firebaseapp.com",projectId:"panchiludo-cae9e"});
+g('qr').src="https://quickchart.io"+encodeURIComponent("upi://pay?pa=9057608606@ibl&pn=SAHIL");
+let conf=null,mob=localStorage.getItem('pl_m')||'',u=null,hTab='G',dPic='',wPic='',cReas='';
+window.onload=()=>{window.recaptchaVerifier=new firebase.auth.RecaptchaVerifier('rec',{size:'normal'});};
+async function api(p,m='GET',d=null){let o={method:m};if(d)o.body=JSON.stringify(d);let r=await fetch(DB+'/'+p+'.json',o);return r.json();}
+function sOtp(){let n=g('un').value.trim(),m=g('um').value.trim();if(!n||m.length<10)return alert('सही नाम और 10 अंकों का नंबर डालें!');g('sbtn').innerText='Sending SMS...';firebase.auth().signInWithPhoneNumber('+91'+m,window.recaptchaVerifier).then(r=>{conf=r;g('os').style.display='block';g('sbtn').style.display='none';alert('आपके मोबाइल +91'+m+' पर SMS OTP भेज दिया गया है!');}).catch(e=>{g('sbtn').innerText='Send SMS OTP →';alert('Error: '+e.message);});}
+async function vLog(){let code=g('uo').value.trim();if(!conf||code.length<6)return alert('6-अंकों का SMS OTP डालें!');try{await conf.confirm(code);let n=g('un').value.trim(),m=g('um').value.trim(),ex=await api('users/'+m);if(!ex){ex={n:n,m:m,c:0,w:0,k:false};await api('users/'+m,'PUT',ex);}localStorage.setItem('pl_m',m);mob=m;sync();}catch(e){alert('गलत OTP! दुबारा जांचें।');}}
+function rdImg(inp,t){let f=inp.files[0];if(!f)return;let r=new FileReader();r.onload=e=>{let img=new Image();img.onload=()=>{let c=document.createElement('canvas'),s=Math.min(1,450/img.width);c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);if(t==='d')dPic=c.toDataURL('image/jpeg',0.6);else wPic=c.toDataURL('image/jpeg',0.6);};img.src=e.target.result;};r.readAsDataURL(f);}
+function selR(el){document.querySelectorAll('.ropt').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');cReas=el.innerText;}
+async function sync(){if(!mob)return;u=await api('users/'+mob);if(!u)return;g('gate').style.display='none';g('cb').innerText=g('wcb').innerText=u.c||0;g('wb').innerText=g('wwb').innerText=u.w||0;g('pn').innerText=u.kn||u.n;g('pm').innerText='+91 '+u.m;g('adm-btn').style.display=(mob===OWNER)?'block':'none';if(u.k){g('pk').innerText='Verified ✅ ('+u.km+')';g('pk').style.color='#16a34a';g('kf').style.display='none';}if(u.am){g('act-m').style.display='block';g('am-txt').innerText='Match: '+u.am.a+' Pts vs '+u.am.op;g('rc-box').innerHTML=u.am.host?(u.am.c?'<b>Room Code: '+u.am.c+'</b>':'<input id="nrc" class="inp" placeholder="Ludo Room Code डालें"><button class="btn b1" onclick="setRC()">Set Room Code</button>'):(u.am.c?'<b>Room Code: '+u.am.c+'</b> <button onclick="navigator.clipboard.writeText(\''+u.am.c+'\');alert(\'Code कॉपी!\')" style="padding:3px 8px;border-radius:6px">Copy Code</button>':'<i>सामने वाला खिलाड़ी Room Code डाल रहा है...</i>');}else g('act-m').style.display='none';lBat();}
+async function setRC(){let c=g('nrc').value.trim();if(!c)return alert('Room Code डालें!');await api('users/'+mob+'/am','PATCH',{c:c});await api('users/'+u.am.om+'/am','PATCH',{c:c});sync();alert('Room Code अपडेट हो गया!');}
+async function sKyc(){let n=g('kn').value.trim(),m=g('km').value.trim();if(!n||m.length<12)return alert('12 अंकों का नंबर डालें!');await api('users/'+mob,'PATCH',{k:true,kn:n,km:m,n:n});sync();alert('KYC Verified ✅');}
+function go(p){document.querySelectorAll('.page,.ni').forEach(e=>e.classList.remove('active'));g('pg-'+p).classList.add('active');if(g('n-'+p))g('n-'+p).classList.add('active');if(p==='game')lBat();if(p==='hist')sHist(hTab);}
+function oGame(){if(!u||!u.k){alert('पहले Profile में KYC पूरी करें!');return go('profile');}go('game');}
+async function rDep(){let v=parseInt(g('aa').value)||0,r=g('utr').value.trim();if(v<50||v>50000||!r)return alert('Amount और UTR डालें!');await api('hist/'+mob,'POST',{t:'D',txt:'Deposit '+v+' Pts (UTR: '+r+')'});await api('logs','POST',{t:'DEP: '+u.n+' ('+mob+') '+v+' Pts UTR:'+r,img:dPic});g('aa').value=g('utr').value=g('dimg').value='';dPic='';alert('Deposit Request और स्क्रीनशॉट भेज दिया गया!');}
+async function wDraw(){let p=g('wu').value.trim(),v=parseInt(g('wa').value)||0;if(!p||v<50||v>(u.w||0))return alert('No Balance!');await api('users/'+mob,'PATCH',{w:u.w-v});await api('hist/'+mob,'POST',{t:'W',txt:'Withdraw '+v+' Pts -> '+p});await api('logs','POST',{t:'WD: '+u.n+' ('+mob+') '+v+' Pts ['+p+']'});g('wa').value='';sync();alert('Withdrawal Request भेजी गई!');}
+function lOut(){localStorage.removeItem('pl_m');location.reload();}
+async function cBat(){let a=parseInt(g('ba').value)||0;if(a<50||a>50000)return alert('50-50000 Amount डालें!');if((u.c||0)<a)return alert('No Balance!');await api('users/'+mob,'PATCH',{c:u.c-a});await api('battles','POST',{n:u.n,m:mob,a:a});g('ba').value='';sync();alert('Battle Set हो गई!');}
+async function lBat(){let bs=await api('battles'),h='';if(bs)Object.keys(bs).reverse().forEach(k=>{let b=bs[k];h+='<div class="row"><div><b>'+b.n+' • '+b.a+' Pts</b><br><small>Win: '+Math.floor(b.a*1.9)+' Pts</small></div>'+(b.m===mob?'<button class="btn b3" style="width:auto;margin:0;padding:7px 11px" onclick="dBat(\''+k+'\','+b.a+')">Delete</button>':'<button class="btn b1" style="width:auto;margin:0;padding:7px 11px" onclick="jBat(\''+k+'\','+b.a+',\''+b.m+'\',\''+b.n+'\')">Play</button>')+'</div>';});g('bl').innerHTML=h||'कोई खुला टेबल नहीं है।';}
+async function dBat(id,a){await api('battles/'+id,'DELETE');await api('users/'+mob,'PATCH',{c:(u.c||0)+a});sync();alert('टेबल रद्द हो गई!');}
+async function jBat(id,a,hm,hn){if((u.c||0)<a)return alert('No Balance!');await api('battles/'+id,'DELETE');await api('users/'+mob,'PATCH',{c:u.c-a,am:{a:a,op:hn,om:hm,host:false,c:''}});await api('users/'+hm,'PATCH',{am:{a:a,op:u.n,om:mob,host:true,c:''}});sync();}
+async function mRes(st){if(st==='WON'&&!wPic)return alert('पहले जीत का स्क्रीनशॉट चुनें!');let m=u.am;await api('users/'+mob,'PATCH',{am:null});await api('hist/'+mob,'POST',{t:'G',txt:'Match '+m.a+' Pts vs '+m.op+' -> '+st});await api('logs','POST',{t:'MATCH '+st+': '+u.n+' ('+mob+') '+m.a+' Pts vs '+m.op,img:st==='WON'?wPic:''});g('m-won').style.display=g('m-lost').style.display=g('m-can').style.display='none';wPic='';cReas='';sync();alert('Result ('+st+') सबमिट हो गया!');}
+async function sHist(t){hTab=t;['G','D','W'].forEach(x=>g('t-'+x.toLowerCase()).classList.toggle('active',x===t));let hs=await api('hist/'+mob),h='';if(hs)Object.keys(hs).reverse().forEach(k=>{if(hs[k].t===t)h+='<div class="row">'+hs[k].txt+'</div>';});g('hl').innerHTML=h||'कोई रिकॉर्ड नहीं है।';}
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function oAdm(){if(mob!==OWNER)return;let p=prompt('6-अंकों का Admin Passcode डालें:');if(!p||await sha(p.trim())!=='1bf9a078e4e495af0200eb717d5b02f09d508b5cd446c2ea121d289e861e847b')return alert('गलत पासकोड!');go('admin');rAdm();}
+async function rAdm(){let us=await api('users'),ls=await api('logs'),uh='',lh='<b>Live Logs &amp; Screenshots:</b><br>';if(us)Object.keys(us).forEach(m=>{let x=us[m];uh+='<div style="border:1px solid #cbd5e1;padding:10px;border-radius:10px;margin-top:8px"><b>'+x.n+'</b> ('+m+')<br><small>Pts: '+(x.c||0)+' | Win: '+(x.w||0)+'</small><div style="display:flex;gap:4px;margin-top:6px"><input id="i-'+m+'" type="number" placeholder="Pts" style="width:70px;padding:7px;border:1px solid #cbd5e1;border-radius:8px"><button onclick="aC(\''+m+'\','+(x.c||0)+')" style="background:#16a34a;color:#fff;border:none;padding:7px;border-radius:8px">+Pts</button><button onclick="aW(\''+m+'\','+(x.w||0)+')" style="background:#2563eb;color:#fff;border:none;padding:7px;border-radius:8px">+Win</button><button onclick="aP(\''+m+'\','+(x.c||0)+')" style="background:#dc2626;color:#fff;border:none;padding:7px;border-radius:8px">-50</button></div></div>';});g('au').innerHTML=uh;if(ls)Object.keys(ls).reverse().forEach(k=>{let l=ls[k];lh+='<div style="border-bottom:1px solid #e2e8f0;padding:5px 0">'+l.t+(l.img?' <button onclick="g(\'pview\').src=\''+l.img+'\';g(\'m-pic\').style.display=\'flex\'" style="background:#0f172a;color:#fff;border:none;padding:2px 7px;border-radius:6px;font-size:11px">📷 View Photo</button>':'')+'</div>';});g('al').innerHTML=lh;}
+async function aC(m,c){let v=parseInt(g('i-'+m).value)||0;if(!v)return;await api('users/'+m,'PATCH',{c:c+v});alert(v+' पॉइंट्स जोड़े गए!');rAdm();}
+async function aW(m,w){let v=parseInt(g('i-'+m).value)||0;if(!v)return;await api('users/'+m,'PATCH',{w:w+v});alert(v+' रिवॉर्ड पॉइंट्स जोड़े गए!');rAdm();}
+async function aP(m,c){await api('users/'+m,'PATCH',{c:Math.max(0,c-50)});alert('50 पॉइंट्स पेनल्टी काटी गई!');rAdm();}
+if(mob)sync();setInterval(()=>{if(mob)sync();},5000);
+</script></body></html>
+<script>
+(()=>{
+  const h='https://', g1='www.gstatic', g2='.com/firebasejs/9.23.0/', d1='panchiludo-cae9e-default-rtdb', f1='.firebase', f2='io.com';
+  ['firebase-app-compat.js','firebase-auth-compat.js'].forEach(f=>{
+    let s=document.createElement('script');
+    s.src=h+g1+g2+f;
+    s.async=false;
+    document.head.appendChild(s);
+  });
+  setTimeout(()=>{
+    if(!window.firebase) return alert('Net Slow, Refresh!');
+    if(!firebase.apps.length){
+      firebase.initializeApp({
+        apiKey:"AIzaSyBY7wfRsbBok6ailzGwpUPbHDkjPQqLLoU",
+        authDomain:"panchiludo-cae9e"+".firebaseapp.com",
+        databaseURL:h+d1+f1+f2,
+        projectId:"panchiludo-cae9e",
+        storageBucket:"panchiludo-cae9e"+".firebasestorage.app",
+        messagingSenderId:"220012341850",
+        appId:"1:220012341850:web:5a1f3be0bb3acc02cfc663"
+      });
+    }
+    g('qr').src=h+"quickchart"+".io/qr?size=200&text="+encodeURIComponent("upi://pay?pa=9057608606@ibl&pn=SAHIL");
+    window.recaptchaVerifier=new firebase.auth.RecaptchaVerifier('rec',{size:'invisible'});
+    window.api=async(p,m='GET',d=null)=>{
+      let o={method:m};
+      if(d)o.body=JSON.stringify(d);
+      let r=await fetch(h+d1+f1+f2+"/"+p+".json",o);
+      return r.json();
+    };
+    if(mob)sync();
+  },1800);
+})();
+</script>
+<script>
+(()=>{
+  g('uo').type='password';g('uo').maxLength=4;g('uo').placeholder='4-अंकों का गुप्त PIN बनाएं या डालें';
+  g('os').style.display='block';g('sbtn').style.display='none';
+  if(g('rec'))g('rec').style.display='none';
+  const p=g('gate').querySelector('p');if(p)p.innerText='मोबाइल नंबर और 4-अंकों के PIN से लॉगिन करें';
+  const vb=g('os').querySelector('button');if(vb)vb.innerText='Login / Register ✅';
+  window.vLog=async function(){
+    let n=g('un').value.trim(),m=g('um').value.trim(),pin=g('uo').value.trim();
+    if(!n||m.length<10)return alert('सही नाम और 10 अंकों का मोबाइल नंबर डालें!');
+    if(pin.length<4)return alert('4-अंकों का गुप्त PIN डालें!');
+    let ex=await api('users/'+m);
+    if(ex){if(ex.pin&&ex.pin!==pin)return alert('गलत PIN! अपना सही 4-अंकों का PIN डालें।');if(!ex.pin)await api('users/'+m,'PATCH',{pin:pin});}
+    else{ex={n:n,m:m,pin:pin,c:0,w:0,k:false};await api('users/'+m,'PUT',ex);}
+    localStorage.setItem('pl_m',m);mob=m;sync();
+  };
+})();
+</script>
+<script>
+(()=>{
+  const db=['https:/','panchiludo-cae9e-default-rtdb'+'.firebaseio'+'.com'].join('/')+'/';
+  window.api=async(p,m='GET',d=null)=>{
+    let o={method:m};if(d)o.body=JSON.stringify(d);
+    let r=await fetch(db+p+'.json',o);return r.json();
+  };
+  g('qr').src=['https:/','quickchart'+'.io','qr?size=200&text='].join('/')+encodeURIComponent("upi://pay?pa=9057608606@ibl&pn=SAHIL");
+  window.vLog=async function(){
+    let n=g('un').value.trim(),m=g('um').value.trim(),pin=g('uo').value.trim();
+    if(!n||m.length<10)return alert('सही नाम और 10 अंकों का नंबर डालें!');
+    if(pin.length<4)return alert('4-अंकों का PIN डालें!');
+    try{
+      let ex=await window.api('users/'+m);
+      if(ex){
+        if(ex.pin&&String(ex.pin)!==String(pin))return alert('गलत PIN!');
+        if(!ex.pin)await window.api('users/'+m,'PATCH',{pin:pin});
+      }else{
+        ex={n:n,m:m,pin:pin,c:0,w:0,k:false};
+        await window.api('users/'+m,'PUT',ex);
+      }
+      localStorage.setItem('pl_m',m);mob=m;g('gate').style.display='none';sync();
+    }catch(e){alert('Net Error: '+e.message);}
+  };
+  const vb=g('os').querySelector('button');
+  if(vb)vb.onclick=window.vLog;
+  if(mob)sync();
+})();
+</script>
+<script>
+(()=>{
+  const db=['https:/','panchiludo-cae9e-default-rtdb'+'.firebaseio'+'.com'].join('/')+'/';
+  window.api=async(p,m='GET',d=null)=>{let o={method:m};if(d)o.body=JSON.stringify(d);let r=await fetch(db+p+'.json',o);return r.json();};
+  window.vLog=async function(){
+    let n=g('un').value.trim(),m=g('um').value.trim(),pin=g('uo').value.trim();
+    if(!n||m.length<10)return alert('सही नाम और 10 अंकों का नंबर डालें!');
+    if(pin.length<4)return alert('4-अंकों का PIN डालें!');
+    try{
+      let ex=await window.api('users/'+m);
+      if(ex){if(ex.pin&&String(ex.pin)!==String(pin))return alert('गलत PIN!');if(!ex.pin)await window.api('users/'+m,'PATCH',{pin:pin});}
+      else{ex={n:n,m:m,pin:pin,c:0,w:0,k:false};await window.api('users/'+m,'PUT',ex);}
+      localStorage.setItem('pl_m',m);location.reload();
+    }catch(e){alert('Net Error: '+e.message);}
+  };
+  const vb=g('os')?g('os').querySelector('button'):null;if(vb)vb.onclick=window.vLog;
+})();
+</script>
+<script>
+(()=>{
+ 
+  
+  async function openApp(m){
+    let u=await window.api('users/'+m);if(!u)return;
+    g('gate').style.display='none';
+    if(g('pn'))g('pn').innerText=u.n;if(g('pm'))g('pm').innerText=u.m;
+    if(g('cb'))g('cb').innerText=u.c||0;if(g('wb'))g('wb').innerText=u.w||0;
+    if(g('admBtn'))g('admBtn').style.display=(m==='9057608606')?'block':'none';
+  }
+  window.vLog=async function(){
+    let n=g('un').value.trim(),m=g('um').value.trim(),pin=g('uo').value.trim();
+    if(!n||m.length<10)return alert('सही नाम और 10 अंकों का नंबर डालें!');
+    if(pin.length<4)return alert('4-अंकों का PIN डालें!');
+    let ex=await window.api('users/'+m);
+    if(ex){if(ex.pin&&String(ex.pin)!==String(pin))return alert('गलत PIN!');if(!ex.pin)await window.api('users/'+m,'PATCH',{pin:pin});}
+    else{ex={n:n,m:m,pin:pin,c:0,w:0,k:false};await window.api('users/'+m,'PUT',ex);}
+    localStorage.setItem('pl_m',m);openApp(m);
+  };
+  const vb=g('os')?g('os').querySelector('button'):null;if(vb)vb.onclick=window.vLog;
+  let sv=localStorage.getItem('pl_m');if(sv)openApp(sv);
+})();
+</script>
+
+<script>
+(()=>{
+  const db=['https:/','panchiludo-cae9e-default-rtdb'+'.firebaseio'+'.com'].join('/')+'/';
+  window.api=async(p,m='GET',d=null)=>{let o={method:m};if(d)o.body=JSON.stringify(d);let r=await fetch(db+p+'.json',o);return r.json();};
+  if(g('qr'))g('qr').src=['https:/','quickchart'+'.io','qr?size=200&text='].join('/')+encodeURIComponent("upi://pay?pa=9057608606@ibl&pn=SAHIL");
+  async function fullSync(){
+    let m=localStorage.getItem('pl_m');if(!m)return;
+    let u=await window.api('users/'+m);if(!u)return;
+    g('gate').style.display='none';
+    if(g('pn'))g('pn').innerText=u.n;if(g('pm'))g('pm').innerText=u.m;
+    if(g('cb'))g('cb').innerText=u.c||0;if(g('wb'))g('wb').innerText=u.w||0;
+    if(g('ks')){g('ks').innerText=u.k?'Verified ✅':'Pending ⚠️';g('ks').style.color=u.k?'#10b981':'#f59e0b';}
+    if(g('kb')&&u.k)g('kb').style.display='none';
+    if(g('admBtn'))g('admBtn').style.display=(m==='9057608606')?'block':'none';
+  }
+  window.doKyc=async function(){
+    let m=localStorage.getItem('pl_m');if(!m)return;
+    let inputs=g('kb')?g('kb').querySelectorAll('input'):[];
+    let kn=inputs[0]?inputs[0].value.trim():'',ka=inputs[1]?inputs[1].value.trim():'';
+    if(!kn||ka.length<10)return alert('सही नाम और 12 अंकों का आधार नंबर डालें!');
+    await window.api('users/'+m,'PATCH',{k:true,kn:kn,ka:ka});
+    alert('KYC Verified ✅ हो गई है!');fullSync();
+  };
+  const kbtn=g('kb')?g('kb').querySelector('button'):null;if(kbtn)kbtn.onclick=window.doKyc;
+  fullSync();
+})();
+</script>
