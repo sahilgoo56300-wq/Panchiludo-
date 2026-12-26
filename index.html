@@ -1,0 +1,196 @@
+<!DOCTYPE html><html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Panchi Ludo</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
+body{background:#f1f5f9;color:#0f172a;padding-bottom:75px}
+.hdr{background:#fff;padding:12px 15px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 1px 4px rgba(0,0,0,.08);position:sticky;top:0;z-index:10}
+.logo{font-weight:800;font-size:16px;color:#1e293b}
+.badges{display:flex;gap:8px}
+.bdg{background:#fefce8;border:1px solid #fde047;padding:4px 10px;border-radius:8px;font-weight:700;font-size:13px}
+.warn{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;margin:12px;padding:10px 12px;border-radius:10px;font-size:12px;font-weight:600;line-height:1.4}
+.page{display:none;padding:0 12px}
+.page.active{display:block}
+.card{background:#fff;border-radius:14px;padding:15px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.card h3{font-size:16px;margin-bottom:10px;color:#0f172a}
+input{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:10px;margin-bottom:10px;font-size:14px;outline:none}
+button{width:100%;padding:12px;border:none;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer}
+.btn-g{background:#16a34a;color:#fff}
+.btn-b{background:#2563eb;color:#fff}
+.btn-d{background:#0f172a;color:#fff}
+.tbl-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tbl{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;text-align:center}
+.tbl b{display:block;font-size:15px;margin-bottom:4px}
+.tbl span{display:block;font-size:12px;color:#16a34a;font-weight:700;margin-bottom:8px}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #e2e8f0;padding:6px 0;z-index:20}
+.ni{flex:1;text-align:center;font-size:11px;color:#64748b;font-weight:600;padding:4px 0;cursor:pointer}
+.ni.active{color:#2563eb;font-weight:800}
+#gate{position:fixed;inset:0;background:rgba(15,23,42,.95);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+.gbox{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:380px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9;font-size:13px}
+</style></head><body>
+
+<div id="gate"><div class="gbox">
+  <h2 style="text-align:center;margin-bottom:12px;color:#0f172a">🎲 PANCHI LUDO</h2>
+  <input id="un" placeholder="पूरा नाम (Name)">
+  <input id="um" type="tel" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर">
+  <input id="up" type="password" inputmode="numeric" maxlength="4" placeholder="4-अंकों का गुप्त PIN">
+  <button class="btn-g" onclick="doAuth()">Login / Register ✅</button>
+</div></div>
+
+<div class="hdr">
+  <div class="logo" onclick="go('home')">🎲 PANCHI LUDO</div>
+  <div class="badges"><div class="bdg">🪙 <span id="cb">0</span></div><div class="bdg">🏆 <span id="wb">0</span></div></div>
+</div>
+
+<div class="warn">⚠️ नियम: जिस नाम से KYC है उसी से लेन-देन करें। गलत मैच रिजल्ट डालने पर 50 पॉइंट्स पेनल्टी कटेगी।</div>
+
+<div id="pg-home" class="page active">
+  <div class="card"><h3>🔥 क्लासिक लूडो बैटल (50 Tables)</h3><p style="font-size:13px;color:#475569;margin-bottom:12px">अपनी पसंद की एंट्री चुनें और लाइव खेलें।</p><button class="btn-b" onclick="go('game')">सभी 50 टेबल्स देखें 🎲</button></div>
+  <div class="card"><h3>📢 सूचना</h3><p style="font-size:13px;color:#475569">डिपॉजिट और विथड्रॉ से पहले Profile में जाकर 1-Time KYC पूरा करें।</p></div>
+</div>
+
+<div id="pg-game" class="page"><div class="card"><h3>🎲 50 बैटल टेबल्स</h3><div class="tbl-grid" id="tlist"></div></div></div>
+
+<div id="pg-wallet" class="page">
+  <div class="card">
+    <h3>💰 Add Coins (UPI QR)</h3>
+    <img id="qr" style="width:180px;height:180px;display:block;margin:10px auto;border:1px solid #e2e8f0;border-radius:10px">
+    <p style="text-align:center;font-size:12px;color:#475569;margin-bottom:10px">UPI ID: <b>9057608606@ibl</b> (SAHIL)</p>
+    <input id="damt" type="number" placeholder="राशि दर्ज करें (₹)">
+    <input id="dutr" placeholder="12 अंकों का UTR / Ref नंबर">
+    <button class="btn-g" onclick="reqTxn('deposit')">Add Coins रिक्वेस्ट भेजें ✅</button>
+  </div>
+  <div class="card">
+    <h3>🏦 Withdraw Winnings</h3>
+    <input id="wamt" type="number" placeholder="विथड्रॉ राशि (₹)">
+    <input id="wupi" placeholder="आपकी UPI ID या बैंक नंबर">
+    <button class="btn-b" onclick="reqTxn('withdraw')">Withdraw रिक्वेस्ट भेजें 💸</button>
+  </div>
+</div>
+
+<div id="pg-hist" class="page"><div class="card"><h3>📜 लेन-देन और मैच हिस्ट्री</h3><div id="hlist">लोड हो रहा है...</div></div></div>
+
+<div id="pg-profile" class="page">
+  <div class="card" style="line-height:1.9;font-size:15px">
+    <div><b>NAME:</b> <span id="pn">-</span></div>
+    <div><b>MOBILE:</b> <span id="pm">-</span></div>
+    <div><b>KYC:</b> <span id="ks" style="font-weight:800;color:#f59e0b">Pending ⚠️</span></div>
+  </div>
+  <div class="card" id="kb">
+    <h3>🪪 1-Time KYC Verification</h3>
+    <input id="kn" placeholder="पूरा नाम">
+    <input id="ka" type="tel" maxlength="12" placeholder="12 अंकों का आधार नंबर">
+    <button class="btn-g" onclick="doKyc()">Verify KYC ✅</button>
+  </div>
+  <button id="admBtn" class="btn-b" style="display:none;margin-bottom:10px" onclick="openAdm()">👑 Owner Admin Panel</button>
+  <button class="btn-d" onclick="logout()">Log Out</button>
+</div>
+
+<div id="pg-admin" class="page">
+  <div class="card">
+    <h3>👑 Owner Admin Panel</h3>
+    <input id="amob" type="tel" maxlength="10" placeholder="खिलाड़ी का मोबाइल नंबर">
+    <input id="acoin" type="number" placeholder="कॉइन्स जोड़ें / घटाएं (जैसे 100 या -50)">
+    <button class="btn-g" onclick="admCoins()">कॉइन्स अपडेट करें ✅</button>
+  </div>
+  <div class="card"><h3>👥 सभी रजिस्टर्ड खिलाड़ी</h3><div id="ulist">लोड हो रहा है...</div></div>
+</div>
+
+<div class="nav">
+  <div class="ni active" id="n-home" onclick="go('home')">🏠<br>Home</div>
+  <div class="ni" id="n-game" onclick="go('game')">🎲<br>Play</div>
+  <div class="ni" id="n-wallet" onclick="go('wallet')">🪙<br>Wallet</div>
+  <div class="ni" id="n-hist" onclick="go('hist')">📜<br>History</div>
+  <div class="ni" id="n-profile" onclick="go('profile')">👤<br>Profile</div>
+</div>
+
+<script>
+const DB=['https:/','panchiludo-cae9e-default-rtdb'+'.firebaseio'+'.com'].join('/')+'/',OWNER="9057608606";
+const g=i=>document.getElementById(i);
+async function api(p,m='GET',d=null){let o={method:m};if(d)o.body=JSON.stringify(d);let r=await fetch(DB+p+'.json',o);return r.json();}
+g('qr').src=['https:/','quickchart'+'.io','qr?size=200&text='].join('/')+encodeURIComponent("upi://pay?pa=9057608606@ibl&pn=SAHIL");
+
+function go(p){
+  document.querySelectorAll('.page').forEach(e=>e.classList.remove('active'));
+  document.querySelectorAll('.ni').forEach(e=>e.classList.remove('active'));
+  if(g('pg-'+p))g('pg-'+p).classList.add('active');
+  if(g('n-'+p))g('n-'+p).classList.add('active');
+  if(p==='hist')loadHist();
+}
+
+async function doAuth(){
+  let n=g('un').value.trim(),m=g('um').value.trim(),p=g('up').value.trim();
+  if(!n||m.length!==10||p.length!==4)return alert('सही नाम, 10 अंकों का नंबर और 4-अंकों का PIN डालें!');
+  let u=await api('users/'+m);
+  if(u){if(String(u.pin)!==p)return alert('गलत PIN! अपना सही 4-अंकों का PIN डालें।');}
+  else{u={n:n,m:m,pin:p,c:0,w:0,k:false};await api('users/'+m,'PUT',u);}
+  localStorage.setItem('pl_m',m);syncUser();
+}
+
+async function syncUser(){
+  let m=localStorage.getItem('pl_m');if(!m)return;
+  let u=await api('users/'+m);if(!u)return;
+  g('gate').style.display='none';
+  g('pn').innerText=u.n;g('pm').innerText=u.m;
+  g('cb').innerText=u.c||0;g('wb').innerText=u.w||0;
+  if(u.k){g('ks').innerText='Verified ✅';g('ks').style.color='#16a34a';g('kb').style.display='none';}
+  else{g('ks').innerText='Pending ⚠️';g('ks').style.color='#f59e0b';g('kb').style.display='block';}
+  g('admBtn').style.display=(m===OWNER)?'block':'none';
+}
+
+async function doKyc(){
+  let m=localStorage.getItem('pl_m');if(!m)return;
+  let kn=g('kn').value.trim(),ka=g('ka').value.trim();
+  if(!kn||ka.length<10)return alert('सही नाम और आधार नंबर डालें!');
+  await api('users/'+m,'PATCH',{k:true,kn:kn,ka:ka});
+  alert('KYC Verified ✅ हो गई है!');syncUser();
+}
+
+function buildTables(){
+  let h='';
+  for(let i=1;i<=50;i++){let e=i*10,w=Math.floor(e*1.8);h+=`<div class="tbl"><b>Table #${i} (₹${e})</b><span>Win: ₹${w}</span><button class="btn-g" onclick="joinTbl(${i},${e})">Play</button></div>`;}
+  g('tlist').innerHTML=h;
+}
+
+async function joinTbl(t,e){
+  let m=localStorage.getItem('pl_m'),u=await api('users/'+m);
+  if(!u.k)return alert('पहले Profile में जाकर KYC पूरी करें!');
+  if((u.c||0)<e)return alert('पर्याप्त कॉइन्स नहीं हैं! Wallet से Add Coins करें।');
+  await api('users/'+m,'PATCH',{c:(u.c||0)-e});
+  await api('battles/'+Date.now(),'PUT',{m:m,t:t,e:e,st:'Matched'});
+  alert('Table #'+t+' जॉइन हो गया!');syncUser();
+}
+
+async function reqTxn(type){
+  let m=localStorage.getItem('pl_m'),u=await api('users/'+m);
+  if(!u.k)return alert('पहले Profile में जाकर KYC पूरी करें!');
+  let amt=Number(type==='deposit'?g('damt').value:g('wamt').value);
+  let ref=type==='deposit'?g('dutr').value.trim():g('wupi').value.trim();
+  if(!amt||!ref)return alert('राशि और विवरण सही भरें!');
+  await api('txns/'+Date.now(),'PUT',{m:m,type:type,amt:amt,ref:ref,st:'Pending'});
+  alert('रिक्वेस्ट भेज दी गई है!');
+}
+
+async function loadHist(){
+  let m=localStorage.getItem('pl_m'),tx=await api('txns')||{},h='';
+  Object.values(tx).reverse().forEach(x=>{if(x.m===m)h+=`<div class="row"><span>${x.type.toUpperCase()} (₹${x.amt})</span><b>${x.st}</b></div>`;});
+  g('hlist').innerHTML=h||'कोई रिकॉर्ड नहीं मिला।';
+}
+
+async function openAdm(){
+  go('admin');
+  let us=await api('users')||{},h='';
+  Object.values(us).forEach(u=>{h+=`<div class="row"><span><b>${u.n}</b> (${u.m})<br>KYC: ${u.k?'✅':'⚠️'}</span><span>🪙 ${u.c||0} | 🏆 ${u.w||0}</span></div>`;});
+  g('ulist').innerHTML=h||'कोई यूज़र नहीं।';
+}
+
+async function admCoins(){
+  let m=g('amob').value.trim(),amt=Number(g('acoin').value);
+  if(m.length!==10||!amt)return alert('सही नंबर और राशि डालें!');
+  let u=await api('users/'+m);if(!u)return alert('यूज़र नहीं मिला!');
+  await api('users/'+m,'PATCH',{c:Math.max(0,(u.c||0)+amt)});
+  alert('कॉइन्स अपडेट हो गए!');openAdm();syncUser();
+}
+
+function logout(){localStorage.removeItem('pl_m');location.reload();}
+buildTables();syncUser();
+</script></body></html>
