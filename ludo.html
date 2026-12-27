@@ -895,3 +895,65 @@ window.delBat = async function(id) {
 })();
                                                </script>
                                                
+<script>
+(()=>{
+  const origLB2 = loadBats;
+  loadBats = async function(){
+    let bs = await api('battles') || {};
+    for(let b of Object.values(bs)){
+      if(b && b.st === 'DONE' && b.winTo === U.m){
+        let pz = (Number(b.amt) <= 450) ? Math.floor(Number(b.amt) * 1.9) : Math.floor(Number(b.amt) * 1.94);
+        let nc = (U.c || 0) + pz;
+        await api('users/' + U.m, 'PATCH', {c: nc});
+        await api('battles/' + b.id, 'PATCH', {st: 'FINISHED', winTo: null});
+        if(U.refBy){
+          let refCom = Math.floor(Number(b.amt) * 0.02);
+          if(refCom > 0){
+            let ru = await api('users/' + U.refBy);
+            if(ru) await api('users/' + U.refBy, 'PATCH', {w: (ru.w || 0) + refCom});
+          }
+        }
+        syncUser();
+      }
+    }
+    return origLB2();
+  };
+
+  window.openWd = function(){
+    if((U.w || 0) < 100) return alert('Earning से निकालने के लिए कम से कम ₹100 (2% Referral Commission) होना ज़रूरी है! ₹95 या उससे कम नहीं निकाल सकते।');
+    let a = Number(prompt('आपकी Earning: ₹' + (U.w || 0) + '\nकितनी राशि Coin वॉलेट में ट्रांसफर करनी है? (Min ₹100):'));
+    if(!a || a < 100) return alert('कम से कम ₹100 डालें!');
+    if(a > (U.w || 0)) return alert('Earning में पर्याप्त राशि नहीं है!');
+    transferEarnToCoin(a);
+  };
+
+  window.transferEarnToCoin = async function(a){
+    let nw = (U.w || 0) - a;
+    let nc = (U.c || 0) + a;
+    await api('users/' + U.m, 'PATCH', {w: nw, c: nc});
+    let id = Date.now();
+    await api('txns/' + id, 'PUT', {
+      id: id,
+      m: U.m,
+      n: U.n || 'Player',
+      type: 'deposit',
+      amt: a,
+      utr: 'Earning to Coin',
+      st: 'Approved',
+      cb: nc
+    });
+    await syncUser();
+    go('hist');
+    loadHist('wallet');
+  };
+
+  const wCard = document.querySelector('#p-wallet .card:nth-child(2)');
+  if(wCard){
+    wCard.innerHTML = `
+      <h3>💰 Referral Earning (2%): <span id="wWin">${U ? (U.w || 0) : 0}</span> Coins</h3>
+      <p style="font-size:12px;color:#64748b;margin-bottom:10px">इसमें केवल 2% रेफरल कमीशन जुड़ता है (Min ₹100 — ₹95 या कम नहीं निकलेगा)। निकालने के लिए पहले Coin वॉलेट में लें:</p>
+      <button type="button" class="btn-b" onclick="openWd()">🔄 Transfer Earning to Coin</button>
+    `;
+  }
+})();
+</script>
