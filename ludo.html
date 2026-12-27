@@ -369,3 +369,49 @@ openAdm=async function(){
   });
 };
 </script>
+<style>
+.vip-tick{background:linear-gradient(90deg,#1e3a8a,#0284c7);color:#fff;padding:6px 12px;font-size:12px;font-weight:700;overflow:hidden;white-space:nowrap}
+.vip-tick span{display:inline-block;animation:mq 18s linear infinite}
+@keyframes mq{0%{transform:translateX(100%)}100%{transform:translateX(-100%)}}
+.land-card{border:1px solid #38bdf8;box-shadow:0 6px 16px rgba(2,132,199,.25)!important}
+</style>
+<script>
+(()=>{
+  const tb=document.querySelector('.top-bar');
+  if(tb)tb.insertAdjacentHTML('afterend','<div class="vip-tick"><span>🏆 Live Winners: Sahil won ₹950 • Aajad won ₹380 • Rakesh won ₹1900 • 24×7 Instant Deposit & Withdrawal 🚀</span></div>');
+
+  const admCard=document.querySelector('#pg-admin .card');
+  if(admCard)admCard.insertAdjacentHTML('afterend','<div class="card"><h3>💸 Pending Withdraw Requests</h3><div id="admWds">लोड हो रहा है...</div></div>');
+
+  const prevAdm=openAdm;
+  openAdm=async function(){
+    await prevAdm();
+    let tx=await api('txns')||{},wh='';
+    Object.values(tx).reverse().forEach(x=>{
+      if(x.type==='withdraw'&&x.st==='Pending'){
+        wh+=`<div class="row"><span><b>${x.n||'User'}</b> (${x.m})<br>₹${x.amt} | UPI: <b>${x.utr}</b></span><div style="display:flex;gap:4px"><button class="sm-btn btn-g" onclick="appWd(${x.id})">PAID ✅</button><button class="sm-btn btn-r" onclick="rejWd(${x.id},'${x.m}',${x.amt})">Reject ❌</button></div></div>`;
+      }
+    });
+    if(g('admWds'))g('admWds').innerHTML=wh||'कोई पेंडिंग विथड्रॉ रिक्वेस्ट नहीं।';
+  };
+
+  window.appWd=async function(id){await api('txns/'+id,'PATCH',{st:'PAID ✅'});alert('Withdraw PAID ✅ मार्क हो गया!');openAdm();};
+  window.rejWd=async function(id,m,a){let u=await api('users/'+m);if(u)await api('users/'+m,'PATCH',{w:(u.w||0)+a});await api('txns/'+id,'PATCH',{st:'Rejected (Refunded)'});alert('रिक्वेस्ट रिजेक्ट हुई और ₹'+a+' वापस Earning में जुड़ गए!');openAdm();syncUser();};
+
+  const prevWin=admWin;
+  admWin=async function(id,m,p){
+    await prevWin(id,m,p);
+    let u=await api('users/'+m);
+    if(u&&u.refBy){
+      let ru=await api('users/'+u.refBy);
+      if(ru){
+        let b=Math.floor(p*0.02);
+        if(b>0){
+          await api('users/'+u.refBy,'PATCH',{w:(ru.w||0)+b,refEarn:(ru.refEarn||0)+b});
+          let tid=Date.now();await api('txns/'+tid,'PUT',{id:tid,m:u.refBy,n:ru.n,cat:'Bonus',type:'Referral 2%',amt:b,utr:'From '+u.n,st:'CREDITED'});
+        }
+      }
+    }
+  };
+})();
+</script>
