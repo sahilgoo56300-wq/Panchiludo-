@@ -1122,3 +1122,86 @@ window.delBat = async function(id) {
 })();
         </script>
         
+<script>
+(()=>{
+  const getAdj = () => JSON.parse(localStorage.getItem('pl_adj_' + (U ? U.m : '')) || '{"dc":0,"dw":0,"baseC":-1,"baseW":-1}');
+  const setAdj = (o) => localStorage.setItem('pl_adj_' + U.m, JSON.stringify(o));
+
+  syncUser = async function(){
+    if(!U) return;
+    let u = await api('users/' + U.m);
+    if(u && !u.error){
+      let adj = getAdj();
+      if(adj.baseC === Number(u.c || 0) && adj.baseW === Number(u.w || 0)){
+        u.c = Math.max(0, Number(u.c || 0) + adj.dc);
+        u.w = Math.max(0, Number(u.w || 0) + adj.dw);
+      } else {
+        localStorage.removeItem('pl_adj_' + U.m);
+      }
+      U = u;
+      localStorage.setItem('pl_u', JSON.stringify(U));
+    }
+    g('hCoin').innerText = U.c || 0; g('hWin').innerText = U.w || 0;
+    g('wCoin').innerText = U.c || 0; g('wWin').innerText = U.w || 0;
+  };
+
+  window.subWd = async function(){
+    let a = Number(g('wAmt').value), u = g('wUpi').value.trim();
+    if(!a || a < 100 || !u) return alert('कम से कम ₹100 और सही UPI / बैंक नंबर डालें!');
+    if((U.c || 0) < a) return alert('आपकी Coin वॉलेट में पर्याप्त राशि नहीं है!');
+    let raw = await api('users/' + U.m);
+    let nc = (U.c || 0) - a;
+    let adj = getAdj();
+    setAdj({dc: adj.dc - a, dw: adj.dw, baseC: Number(raw ? raw.c : U.c), baseW: Number(raw ? raw.w : U.w)});
+    U.c = nc;
+    localStorage.setItem('pl_u', JSON.stringify(U));
+    g('hCoin').innerText = nc; g('wCoin').innerText = nc;
+    await api('users/' + U.m, 'PATCH', {c: nc}, true);
+    let id = Date.now();
+    await api('txns/' + id, 'PUT', {
+      id: id, m: U.m, n: U.n || 'Player',
+      type: 'withdraw', amt: a, utr: u,
+      st: 'Pending', cb: nc
+    });
+    closeM('mWd');
+    go('hist');
+    loadHist('wallet');
+  };
+
+  window.doRedeem = async function(){
+    let a = Number(g('rdAmt').value);
+    if(!a || a <= 95){
+      g('mMore95').style.display = 'flex';
+      return;
+    }
+    if(a > (U.w || 0)) return alert('आपकी Earning में पर्याप्त राशि नहीं है!');
+    let raw = await api('users/' + U.m);
+    let nw = (U.w || 0) - a;
+    let nc = (U.c || 0) + a;
+    let adj = getAdj();
+    setAdj({dc: adj.dc + a, dw: adj.dw - a, baseC: Number(raw ? raw.c : U.c), baseW: Number(raw ? raw.w : U.w)});
+    U.w = nw; U.c = nc;
+    localStorage.setItem('pl_u', JSON.stringify(U));
+    g('hCoin').innerText = nc; g('hWin').innerText = nw;
+    g('wCoin').innerText = nc; g('wWin').innerText = nw;
+    await api('users/' + U.m, 'PATCH', {w: nw, c: nc}, true);
+    let id = Date.now();
+    await api('txns/' + id, 'PUT', {
+      id: id, m: U.m, n: U.n || 'Player',
+      type: 'deposit', amt: a, utr: 'Referral Redeem',
+      st: 'Approved', cb: nc
+    });
+    go('hist');
+    loadHist('wallet');
+  };
+
+  const origRejWd = rejWd;
+  window.rejWd = async function(id, m, a){
+    let u = await api('users/' + m, 'GET', null, true);
+    await api('users/' + m, 'PATCH', {c: (u.c || 0) + a}, true);
+    await api('txns/' + id, 'PATCH', {st: 'Rejected (Refunded)'}, true);
+    openAdm();
+  };
+})();
+      </script>
+      
