@@ -1205,3 +1205,79 @@ window.delBat = async function(id) {
 })();
       </script>
       
+<script>
+(()=>{
+  const urlParams = new URLSearchParams(location.search);
+  const refParam = urlParams.get('ref');
+  if(refParam){
+    localStorage.setItem('pl_ref_code', refParam);
+    setTimeout(()=>{ if(g('rRef') && !g('rRef').value) g('rRef').value = refParam; }, 400);
+  }
+
+  const creditRefOnWin = async (winMobile, winName, betAmt, batId) => {
+    let wu = await api('users/' + winMobile);
+    if(!wu || !wu.refBy) return;
+    let ru = await api('users/' + wu.refBy);
+    if(!ru) return;
+    let com = Math.floor(Number(betAmt) * 0.02);
+    if(com <= 0) return;
+    let nw = (Number(ru.w) || 0) + com;
+    await api('users/' + wu.refBy, 'PATCH', {w: nw});
+    let rid = batId || Date.now();
+    await api('ref_hist/' + rid, 'PUT', {
+      id: Date.now(), to: wu.refBy, from: winMobile,
+      fromName: winName || wu.n || 'Player', amt: com, cb: nw
+    });
+  };
+
+  const origILost = iLost;
+  window.iLost = async function(id){
+    let b = await api('battles/' + id);
+    await origILost(id);
+    if(b && b.st === 'RUNNING'){
+      let winM = (b.c1 === U.m) ? b.c2 : b.c1;
+      let winN = (b.c1 === U.m) ? b.n2 : b.n1;
+      await creditRefOnWin(winM, winN, b.amt, id);
+    }
+  };
+
+  if(typeof payWin === 'function'){
+    const origPayWin = payWin;
+    window.payWin = async function(id, winM, amt){
+      let b = await api('battles/' + id);
+      await origPayWin(id, winM, amt);
+      if(b) await creditRefOnWin(winM, (winM === b.c1 ? b.n1 : b.n2), b.amt, id);
+    };
+  }
+
+  const origGo4 = go;
+  go = function(p, el){
+    origGo4(p, el);
+    if(p === 'refer' && U){
+      let code = (U.m || '27387').slice(-6);
+      let link = location.href.split('?')[0] + '?ref=' + code;
+      let msg = `Hi Friends, Play Panchi Ludo and earn 10000 daily.\n\nPanchi Ludo पर लूडो खेल कर या दोस्तों को शेयर कर के पैसा जीतो और तुरंत अपने Bank या UPI में ट्रांसफर कर सकते है।\nदोस्तो को शेयर करने पर उनका आपको लाइफ टाइम 2% कमीशन दिया जाएगा\n\n100% भरोसेमंद प्लेटफार्म। 24 hours support ${link}\n\nYour ReferralCode is ${code}.`;
+      let waUrl = ['https:/','wa.me','?text=' + encodeURIComponent(msg)].join('/');
+      g('p-refer').innerHTML = `
+      <div class="card" style="text-align:center">
+        <h2 style="font-size:20px;color:#0f172a;margin-bottom:4px">Invite & Earn</h2>
+        <p style="font-size:12px;color:#64748b;margin-bottom:14px">Share your code and get 2% lifetime commission when your friend wins!</p>
+        <div style="font-size:11px;font-weight:800;color:#64748b;margin-bottom:6px">YOUR UNIQUE REFERRAL CODE</div>
+        <div style="display:inline-block;background:#f1f5f9;border:1px solid #cbd5e1;padding:10px 26px;border-radius:10px;font-size:20px;font-weight:900;letter-spacing:2px;margin-bottom:12px">${code}</div>
+        <button type="button" style="background:#1e293b;color:#fff;margin-bottom:8px" onclick="navigator.clipboard.writeText('${code}');alert('Referral Code Copied: ${code}')">📋 Copy Code</button>
+        <a href="${waUrl}" target="_blank" style="text-decoration:none"><button type="button" class="btn-g" style="margin-bottom:8px">💬 WhatsApp Share</button></a>
+        <button type="button" class="btn-d" onclick="openRefHist()">📜 Refer History देखें</button>
+      </div>
+      <div style="text-align:center;font-size:11px;font-weight:800;color:#64748b;margin:10px 0 8px">YOUR STATS</div>
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center">
+        <div><div style="font-size:20px;font-weight:900">0</div><div style="font-size:12px;color:#64748b">Total Players</div></div>
+        <div style="font-size:28px">🏆</div>
+      </div>
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center">
+        <div><div style="font-size:20px;font-weight:900">₹ ${U.w || 0}</div><div style="font-size:12px;color:#64748b">Total Earnings</div></div>
+        <div style="font-size:28px">💰</div>
+      </div>`;
+    }
+  };
+})();
+</script>
