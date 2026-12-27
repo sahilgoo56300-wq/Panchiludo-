@@ -548,3 +548,65 @@ openAdm=async function(){
   };
 })();
 </script>
+<script>
+(()=>{
+  document.querySelectorAll('.vip-tick').forEach(e=>e.remove());
+
+  window.setBat=async function(){
+    let a=Number(g('bAmt').value);
+    if(!a||a<10)return alert('कम से कम 10 Coins डालें!');
+    if((U.c||0)<a)return alert('आपकी Wallet में पर्याप्त Deposit Coins नहीं हैं!');
+    let id=Date.now();
+    await api('battles/'+id,'PUT',{id:id,c1:U.m,n1:U.n,amt:a,prize:Math.floor(a*1.95),st:'OPEN'});
+    g('bAmt').value='';loadBats();
+  };
+
+  window.delBat=async function(id){
+    await api('battles/'+id,'PUT',null);
+    loadBats();
+  };
+
+  window.accBat=async function(id,a,c1){
+    if((U.c||0)<a)return alert('आपकी Wallet में पर्याप्त Deposit Coins नहीं हैं!');
+    let u1=await api('users/'+c1);
+    if(!u1||(u1.c||0)<a){alert('सामने वाले खिलाड़ी के पास अब पर्याप्त Coins नहीं हैं, यह टेबल हट रही है!');await api('battles/'+id,'PUT',null);return loadBats();}
+    await api('users/'+c1,'PATCH',{c:(u1.c||0)-a});
+    await api('users/'+U.m,'PATCH',{c:(U.c||0)-a});
+    await api('battles/'+id,'PATCH',{c2:U.m,n2:U.n,st:'RUNNING'});
+    syncUser();loadBats();
+  };
+
+  window.reqCan=async function(id){
+    await api('battles/'+id,'PATCH',{canBy:U.m});
+    alert('कैंसिल रिक्वेस्ट भेज दी गई है! जब तक दूसरा खिलाड़ी Cancel स्वीकार नहीं करेगा, Chips वापस नहीं जुड़ेंगे।');
+    loadBats();
+  };
+
+  window.accCan=async function(id){
+    let b=await api('battles/'+id);
+    if(!b||b.st!=='RUNNING')return;
+    let u1=await api('users/'+b.c1),u2=await api('users/'+b.c2);
+    if(u1)await api('users/'+b.c1,'PATCH',{c:(u1.c||0)+b.amt});
+    if(u2)await api('users/'+b.c2,'PATCH',{c:(u2.c||0)+b.amt});
+    await api('battles/'+id,'PUT',null);
+    alert('दोनों खिलाड़ियों की सहमति से मैच कैंसिल हुआ और दोनों के Chips वापस जुड़ गए!');
+    syncUser();loadBats();
+  };
+
+  const origLoadBats=loadBats;
+  loadBats=async function(){
+    await origLoadBats();
+    let bs=await api('battles')||{},rh='';
+    Object.values(bs).reverse().forEach(b=>{
+      if(b.st==='RUNNING'&&(b.c1===U.m||b.c2===U.m)){
+        let canHtml='';
+        if(!b.canBy)canHtml=`<button class="sm-btn btn-r" style="margin-top:6px" onclick="reqCan(${b.id})">Cancel Match</button>`;
+        else if(b.canBy===U.m)canHtml=`<div style="margin-top:6px;font-size:11px;color:#f59e0b;font-weight:700">⏳ दूसरे खिलाड़ी की Cancel सहमति का इंतज़ार...</div>`;
+        else canHtml=`<button class="sm-btn btn-g" style="margin-top:6px" onclick="accCan(${b.id})">दूसरा खिलाड़ी Cancel चाहता है — Accept Cancel ✅</button>`;
+        rh+=`<div class="bat-box" style="border:1px solid #38bdf8"><div><b>${b.n1} VS ${b.n2}</b> (₹${b.prize})<br><small>Room Code: <b>${b.rc||'Wait...'}</b></small>${canHtml}</div><button class="sm-btn btn-b" onclick="openRoom(${b.id})">Open Room</button></div>`;
+      }
+    });
+    if(rh&&g('runList'))g('runList').innerHTML=rh;
+  };
+})();
+</script>
