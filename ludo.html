@@ -711,3 +711,22 @@ window.setBatPro = async function(){
 window.setBatNew = window.setBatPro;
 document.querySelectorAll('.create-box button').forEach(b => b.onclick = () => window.setBatPro());
 </script>
+<script>
+document.querySelectorAll('.create-box button').forEach(btn => {
+  btn.removeAttribute('onclick');
+  btn.addEventListener('click', async () => {
+    let a = Number(g('bAmt').value);
+    if(!a || a < 10) return alert('कम से कम 10 Coins डालें!');
+    if((U.c || 0) < a) return alert('आपकी Wallet में पर्याप्त Deposit Coins नहीं हैं!');
+    let id = Date.now();
+    let r = await fetch(DB + 'battles/' + id + '.json', {
+      method: 'PUT',
+      body: JSON.stringify({id: id, c1: U.m, n1: U.n || 'Sahil', amt: a, prize: Math.floor(a * 1.95), st: 'OPEN'})
+    });
+    let d = await r.json();
+    if(d && d.error) return alert('Error: ' + d.error);
+    g('bAmt').value = '';
+    loadBats();
+  });
+});
+</script>
