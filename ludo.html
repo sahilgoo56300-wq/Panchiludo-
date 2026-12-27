@@ -610,3 +610,79 @@ openAdm=async function(){
   };
 })();
 </script>
+<style>
+@keyframes spn{to{transform:rotate(360deg)}}
+.spin-c{width:22px;height:22px;border:3px solid #f43f5e;border-top-color:transparent;border-radius:50%;animation:spn .8s linear infinite;margin:auto}
+.run-card{background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;border-radius:12px;padding:12px;margin-bottom:10px;border:1px solid #38bdf8;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.run-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:8px;margin-bottom:10px}
+.run-vs{display:flex;justify-content:space-around;align-items:center;text-align:center}
+.avt{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;margin:0 auto 4px;border:2px solid #fff}
+</style>
+<script>
+(()=>{
+  const sb=document.querySelector('.create-box button');
+  if(sb)sb.setAttribute('onclick','setBatPro()');
+
+  window.setBatPro=async function(){
+    let a=Number(g('bAmt').value);
+    if(!a||a<10)return alert('कम से कम 10 Coins डालें!');
+    if((U.c||0)<a)return alert('आपकी Wallet में पर्याप्त Deposit Coins नहीं हैं!');
+    let id=Date.now();
+    await api('battles/'+id,'PUT',{id:id,c1:U.m,n1:U.n,amt:a,prize:Math.floor(a*1.95),st:'OPEN'});
+    g('bAmt').value='';loadBats();
+  };
+
+  window.playReq=async function(id,a,c1){
+    if((U.c||0)<a)return alert('आपकी Wallet में पर्याप्त Deposit Coins नहीं हैं!');
+    await api('battles/'+id,'PATCH',{c2:U.m,n2:U.n,st:'JOINED'});
+    loadBats();
+  };
+
+  window.rejJoin=async function(id){
+    await api('battles/'+id,'PATCH',{c2:null,n2:null,st:'OPEN'});
+    loadBats();
+  };
+
+  window.startBat=async function(id,a,c2){
+    if((U.c||0)<a)return alert('आपकी Wallet में पर्याप्त Coins नहीं हैं!');
+    await api('users/'+U.m,'PATCH',{c:(U.c||0)-a});
+    await api('battles/'+id,'PATCH',{st:'RUNNING',c1Paid:true,c2Paid:false});
+    syncUser();loadBats();
+  };
+
+  loadBats=async function(){
+    let bs=await api('battles')||{},oh='',rh='';
+    for(let b of Object.values(bs).reverse()){
+      if(b.st==='OPEN'){
+        if(b.c1===U.m){
+          oh+=`<div class="bat-box" style="background:#0f172a;color:#fff;border-radius:12px;padding:12px;margin-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>Challenge From ${b.n1}</b><button class="sm-btn btn-r" onclick="delBat(${b.id})">Delete</button></div><div style="display:flex;justify-content:space-between;align-items:center;font-size:12px"><span>Entry Fee: <b style="color:#facc15">🪙 ${b.amt}</b></span><div class="spin-c"></div><span>Prize: <b style="color:#4ade80">🪙 ${b.prize}</b></span></div></div>`;
+        }else{
+          oh+=`<div class="bat-box" style="background:#0f172a;color:#fff;border-radius:12px;padding:12px;margin-bottom:8px"><div style="margin-bottom:8px"><b>Challenge From ${b.n1}</b></div><div style="display:flex;justify-content:space-between;align-items:center;font-size:12px"><span>Entry Fee: <b style="color:#facc15">🪙 ${b.amt}</b></span><button class="sm-btn btn-b" style="padding:8px 22px;font-size:13px" onclick="playReq(${b.id},${b.amt},'${b.c1}')">Play</button><span>Prize: <b style="color:#4ade80">🪙 ${b.prize}</b></span></div></div>`;
+        }
+      }else if(b.st==='JOINED'){
+        if(b.c1===U.m){
+          oh+=`<div class="bat-box" style="background:#0f172a;color:#fff;border-radius:12px;padding:12px;margin-bottom:8px;border:1px solid #4ade80"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>Challenge From ${b.n1}</b><div style="display:flex;gap:6px"><button class="sm-btn btn-g" onclick="startBat(${b.id},${b.amt},'${b.c2}')">Start</button><button class="sm-btn btn-r" onclick="rejJoin(${b.id})">Cancel</button></div></div><div style="display:flex;justify-content:space-between;align-items:center;font-size:12px"><span>Entry Fee: <b style="color:#facc15">🪙 ${b.amt}</b></span><b style="color:#38bdf8">${b.n2}</b><span>Prize: <b style="color:#4ade80">🪙 ${b.prize}</b></span></div></div>`;
+        }else if(b.c2===U.m){
+          oh+=`<div class="bat-box" style="background:#0f172a;color:#fff;border-radius:12px;padding:12px;margin-bottom:8px;border:1px solid #facc15"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>${b.n1} का मैच</b><button class="sm-btn btn-r" onclick="rejJoin(${b.id})">Cancel</button></div><div style="display:flex;justify-content:space-between;align-items:center;font-size:12px"><span>Entry Fee: <b style="color:#facc15">🪙 ${b.amt}</b></span><b style="color:#facc15">⏳ Host Start का इंतज़ार...</b><span>Prize: <b style="color:#4ade80">🪙 ${b.prize}</b></span></div></div>`;
+        }
+      }else if(b.st==='RUNNING'){
+        if(b.c2===U.m&&b.c2Paid===false){
+          await api('users/'+U.m,'PATCH',{c:Math.max(0,(U.c||0)-b.amt)});
+          await api('battles/'+b.id,'PATCH',{c2Paid:true});
+          syncUser();
+        }
+        let isMy=(b.c1===U.m||b.c2===U.m);
+        let canHtml='';
+        if(isMy){
+          if(!b.canBy)canHtml=`<button class="sm-btn btn-r" style="margin-top:8px;width:100%" onclick="reqCan(${b.id})">Cancel Match (सहमति से)</button>`;
+          else if(b.canBy===U.m)canHtml=`<div style="margin-top:8px;font-size:11px;color:#facc15;text-align:center">⏳ दूसरे खिलाड़ी की Cancel सहमति का इंतज़ार...</div>`;
+          else canHtml=`<button class="sm-btn btn-g" style="margin-top:8px;width:100%" onclick="accCan(${b.id})">दूसरा खिलाड़ी Cancel चाहता है — Accept Cancel ✅</button>`;
+        }
+        rh+=`<div class="run-card"><div class="run-top"><span>Playing For <b style="color:#facc15">🪙 ${b.amt}</b></span>${isMy?`<button class="sm-btn btn-g" onclick="openRoom(${b.id})">VIEW</button>`:`<span style="color:#94a3b8;font-size:11px">LIVE</span>`}<span>Prize <b style="color:#4ade80">🪙 ${b.prize}</b></span></div><div class="run-vs"><div><div class="avt" style="background:#ef4444">👦</div><b style="font-size:12px">${b.n1}</b></div><div style="font-weight:900;font-size:18px;color:#f97316">VS</div><div><div class="avt" style="background:#6366f1">🧑</div><b style="font-size:12px">${b.n2}</b></div></div>${canHtml}</div>`;
+      }
+    }
+    if(g('openList'))g('openList').innerHTML=oh||'कोई ओपन बैटल नहीं है।';
+    if(g('runList'))g('runList').innerHTML=rh||'कोई रनिंग बैटल नहीं है।';
+  };
+})();
+</script>
