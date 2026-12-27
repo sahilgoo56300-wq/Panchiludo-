@@ -649,3 +649,120 @@ window.delBat = async function(id) {
   };
 })();
 </script>
+<script>
+(()=>{
+  const fmtDt = (ts) => {
+    let d = new Date(Number(ts) || Date.now());
+    return d.toLocaleDateString('en-US',{month:'short',day:'2-digit'}) + '<br>' + d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+  };
+
+  const origSubDep = subDep;
+  window.subDep = async function(){
+    let a=Number(g('dAmt').value),u=g('dUtr').value.trim(),f=g('dFile').files[0];
+    if(!a||a<100||!u||!f)return alert('राशि, UTR और Screenshot तीनों ज़रूरी हैं!');
+    let img=await toB64(f),id=Date.now();
+    await api('txns/'+id,'PUT',{id:id,m:U.m,n:U.n,type:'deposit',amt:a,utr:u,img:img,st:'Pending',cb:(U.c||0)+a});
+    closeM('mDep');loadHist('wallet');
+  };
+
+  const origSubWd = subWd;
+  window.subWd = async function(){
+    let a=Number(g('wAmt').value),u=g('wUpi').value.trim();
+    if(!a||a<100||!u)return alert('कम से कम ₹100 और सही UPI/बैंक नंबर डालें!');
+    if((U.w||0)<a)return alert('Winning Wallet में पर्याप्त राशि नहीं है!');
+    let nc=(U.w||0)-a;
+    await api('users/'+U.m,'PATCH',{w:nc});
+    let id=Date.now();
+    await api('txns/'+id,'PUT',{id:id,m:U.m,n:U.n,type:'withdraw',amt:a,utr:u,st:'Pending',cb:nc});
+    closeM('mWd');syncUser();loadHist('wallet');
+  };
+
+  window.loadHist = async function(t){
+    let h='';
+    if(t==='wallet'){
+      let tx=await api('txns')||{};
+      Object.values(tx).reverse().forEach(x=>{
+        if(x&&x.m===U.m){
+          let isDep=(x.type==='deposit');
+          let stTxt=(x.st==='Approved'||x.st==='Paid ✅')?(isDep?'PAID':'SUCCESS'):x.st;
+          let subTxt=isDep?(stTxt==='PAID'?'Deposit Transaction is Successful':'Pending Verification'):(x.utr||'Withdraw');
+          h+=`<div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:12px">
+            <div style="display:flex;gap:10px;align-items:center">
+              <div style="font-size:11px;color:#475569;font-weight:700;text-align:center;min-width:48px">📅<br>${fmtDt(x.id)}</div>
+              <div>
+                <div style="font-size:15px;font-weight:800;color:#0f172a">Type: ${x.type}</div>
+                <div style="font-size:12px;font-weight:700;color:#334155">Status:${stTxt}</div>
+                <div style="font-size:11px;color:#dc2626;font-weight:600">${subTxt}</div>
+              </div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-size:16px;font-weight:900;color:${isDep?'#16a34a':'#dc2626'}">${isDep?'(+)':'(-)'}₹ ${x.amt}</div>
+              <div style="font-size:11px;color:#64748b">Closing balance: ${x.cb!==undefined?x.cb:(U.c||0)}</div>
+            </div>
+          </div>`;
+        }
+      });
+    }else if(t==='game'){
+      let bs=await api('battles')||{};
+      Object.values(bs).reverse().forEach(b=>{
+        if(b&&(b.c1===U.m||b.c2===U.m)&&b.st!=='DEL'){
+          h+=`<div class="card" style="display:flex;justify-content:space-between;align-items:center">
+            <div style="display:flex;gap:10px;align-items:center">
+              <div style="font-size:11px;color:#475569;font-weight:700;text-align:center;min-width:48px">🎲<br>${fmtDt(b.id)}</div>
+              <div><b>${b.n1} VS ${b.n2||'Wait'}</b><br><small style="color:#0284c7;font-weight:700">Status: ${b.st}</small></div>
+            </div>
+            <b style="font-size:15px">₹${b.amt}</b>
+          </div>`;
+        }
+      });
+    }
+    g('histList').innerHTML=h||'<div class="card" style="text-align:center">कोई रिकॉर्ड नहीं मिला।</div>';
+  };
+
+  window.renderProfile = async function(){
+    if(!U)return;
+    let bs=await api('battles')||{},cnt=0;
+    Object.values(bs).forEach(b=>{if(b&&(b.c1===U.m||b.c2===U.m)&&b.st==='DONE')cnt++;});
+    g('p-profile').innerHTML=`
+    <div class="card">
+      <div style="font-size:18px;font-weight:900;color:#0f172a;margin-bottom:10px">👤 ${U.n||'Player'}</div>
+      <div style="border-top:1px solid #f1f5f9;padding-top:10px">
+        <div style="font-size:10px;font-weight:800;color:#64748b">PHONE NUMBER</div>
+        <div style="font-size:16px;font-weight:900;color:#0f172a">📞 ${U.m}</div>
+      </div>
+    </div>
+    <div class="card" onclick="go('wallet')" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
+      <div><b style="font-size:15px">💳 Wallet</b><br><small style="color:#64748b">Manage Funds</small></div>
+      <b style="font-size:18px;color:#64748b">›</b>
+    </div>
+    <div class="card" style="border-left:5px solid #16a34a;display:flex;justify-content:space-between;align-items:center">
+      <div><b style="font-size:15px">🪪 KYC STATUS</b><br><small style="color:#16a34a;font-weight:800">Kyc Verified ✅</small></div>
+      <b style="font-size:18px;color:#64748b">›</b>
+    </div>
+    <div style="text-align:center;font-size:11px;font-weight:800;color:#475569;margin:10px 0 8px">GAME DETAILS</div>
+    <div class="card">
+      <div style="font-size:10px;font-weight:800;color:#64748b">COIN WON</div>
+      <div style="font-size:20px;font-weight:900;color:#0f172a">🏆 ₹${U.w||0}</div>
+    </div>
+    <div class="grid2">
+      <div class="card" style="margin:0">
+        <div style="font-size:10px;font-weight:800;color:#64748b">BATTLES</div>
+        <div style="font-size:20px;font-weight:900">⚔️ ${cnt}</div>
+      </div>
+      <div class="card" style="margin:0">
+        <div style="font-size:10px;font-weight:800;color:#64748b">REFERRAL</div>
+        <div style="font-size:20px;font-weight:900">💰 ₹0</div>
+      </div>
+    </div>
+    ${U.m===ADM?`<button type="button" class="btn-d" style="margin-top:12px" onclick="openAdm()">👑 Owner Admin Panel</button>`:''}
+    <button type="button" class="btn-r" style="margin-top:10px" onclick="logout()">🚪 Log Out of Account</button>`;
+  };
+
+  const origGo3 = go;
+  go = function(p,el){
+    origGo3(p,el);
+    if(p==='profile')renderProfile();
+    if(p==='hist')loadHist('wallet');
+  };
+})();
+</script>
