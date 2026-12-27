@@ -484,3 +484,28 @@ openAdm=async function(){
   };
 })();
 </script>
+<script>
+(()=>{
+  let TOK=localStorage.getItem('pl_tok')||'';
+  window.api=async function(p,m='GET',d=null){
+    let url=DB+p+'.json'+(TOK?'?auth='+TOK:'');
+    let o={method:m};if(d)o.body=JSON.stringify(d);
+    let r=await fetch(url,o);return r.json();
+  };
+  const oldAdm3=openAdm;
+  openAdm=async function(){
+    if(!TOK){
+      let ak=localStorage.getItem('pl_ak')||prompt('पहली बार सेटअप: अपनी Firebase Web API Key यहाँ पेस्ट करें:');
+      if(!ak)return;
+      localStorage.setItem('pl_ak',ak.trim());
+      let pw=prompt('🔐 अपना Admin Security Password डालें (जो आपने Firebase Users में सेट किया था):');
+      if(!pw)return;
+      let u=['https:/','identitytoolkit'+'.googleapis'+'.com','v1','accounts:signInWithPassword?key='+ak.trim()].join('/');
+      let res=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'9057608606@panchiludo.com',password:pw,returnSecureToken:true})}).then(r=>r.json());
+      if(!res.idToken){localStorage.removeItem('pl_ak');return alert('गलत Admin Password या API Key! कृपया सही जानकारी डालें।');}
+      TOK=res.idToken;localStorage.setItem('pl_tok',TOK);
+    }
+    await oldAdm3();
+  };
+})();
+</script>
