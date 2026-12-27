@@ -690,3 +690,24 @@ openAdm=async function(){
 window.setBatNew = window.setBatPro;
 document.querySelectorAll('.create-box button').forEach(b => b.onclick = () => window.setBatPro());
 </script>
+<script>
+window.setBatPro = async function(){
+  let a = Number(g('bAmt').value);
+  if(!a || a < 10) return alert('कम से कम 10 Coins डालें!');
+  if((U.c || 0) < a) return alert('आपकी Wallet में पर्याप्त Deposit Coins नहीं हैं!');
+  let id = Date.now();
+  let res = await api('battles/' + id, 'PUT', {
+    id: id,
+    c1: U.m,
+    n1: U.n || 'Player',
+    amt: a,
+    prize: Math.floor(a * 1.95),
+    st: 'OPEN'
+  });
+  if(res && res.error) return alert('Firebase Error: ' + res.error);
+  g('bAmt').value = '';
+  loadBats();
+};
+window.setBatNew = window.setBatPro;
+document.querySelectorAll('.create-box button').forEach(b => b.onclick = () => window.setBatPro());
+</script>
