@@ -766,3 +766,132 @@ window.delBat = async function(id) {
   };
 })();
 </script>
+<script>
+(()=>{
+  const calcPrize = (a) => a <= 450 ? Math.floor(a * 1.9) : Math.floor(a * 1.94);
+  const fmtTime = (ts) => {
+    let d = new Date(Number(ts) || Date.now());
+    return d.toLocaleDateString('en-US',{month:'short',day:'2-digit'}) + ', ' + d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+  };
+
+  window.setBat = async function(){
+    let a = Number(g('bAmt').value);
+    if(!a || a < 50 || a > 50000) return alert('कम से कम 50 Coins और ज़्यादा से ज़्यादा 50,000 Coins की ही टेबल लगा सकते हैं!');
+    if((U.c || 0) < a) return alert('आपकी Wallet में पर्याप्त Deposit Coins नहीं हैं!');
+    let id = Date.now();
+    let r = await api('battles/' + id, 'PUT', {id: id, c1: U.m, n1: U.n || 'Player', amt: a, prize: calcPrize(a), st: 'OPEN'});
+    if(r && r.error) return alert('Error: ' + r.error);
+    g('bAmt').value = '';
+    loadBats();
+  };
+
+  loadBats = async function(){
+    let bs = await api('battles') || {}, oh = '', rh = '';
+    for(let b of Object.values(bs).reverse()){
+      if(!b || !b.id || b.st === 'DEL') continue;
+      let pz = calcPrize(Number(b.amt));
+      let tm = fmtTime(b.id);
+      if(b.st === 'CANCELLED' && b.refundTo === U.m){
+        await api('users/' + U.m, 'PATCH', {c: (U.c || 0) + b.refAmt});
+        await api('battles/' + b.id, 'PATCH', {st: 'DEL'});
+        syncUser(); continue;
+      }
+      if(b.st === 'DONE' && b.winTo === U.m){
+        await api('users/' + U.m, 'PATCH', {w: (U.w || 0) + pz});
+        await api('battles/' + b.id, 'PATCH', {st: 'FINISHED', winTo: null});
+        syncUser(); continue;
+      }
+      if(b.st === 'OPEN'){
+        if(b.c1 === U.m){
+          oh += `<div class="bat-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><div><b>Challenge From ${b.n1}</b><div style="font-size:10px;color:#94a3b8">🕒 ${tm}</div></div><button type="button" class="sm-btn btn-r" onclick="delBat(${b.id})">Delete</button></div><div style="display:flex;justify-content:space-between;align-items:center;font-size:12px"><span>Entry Fee: <b style="color:#facc15">🪙 ${b.amt}</b></span><div class="spin-c"></div><span>Prize: <b style="color:#4ade80">🪙 ${pz}</b></span></div></div>`;
+        } else {
+          oh += `<div class="bat-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>Challenge From ${b.n1}</b><span style="font-size:10px;color:#94a3b8">🕒 ${tm}</span></div><div style="display:flex;justify-content:space-between;align-items:center;font-size:12px"><span>Entry Fee: <b style="color:#facc15">🪙 ${b.amt}</b></span><button type="button" class="sm-btn btn-b" style="padding:8px 22px;font-size:13px" onclick="playReq(${b.id},${b.amt})">Play</button><span>Prize: <b style="color:#4ade80">🪙 ${pz}</b></span></div></div>`;
+        }
+      } else if(b.st === 'JOINED'){
+        if(b.c1 === U.m){
+          oh += `<div class="bat-box" style="border:1px solid #4ade80"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><div><b>Challenge From ${b.n1}</b><div style="font-size:10px;color:#94a3b8">🕒 ${tm}</div></div><div style="display:flex;gap:6px"><button type="button" class="sm-btn btn-g" onclick="startBat(${b.id},${b.amt})">Start</button><button type="button" class="sm-btn btn-r" onclick="rejJoin(${b.id})">Cancel</button></div></div><div style="display:flex;justify-content:space-between;align-items:center;font-size:12px"><span>Entry Fee: <b style="color:#facc15">🪙 ${b.amt}</b></span><b style="color:#38bdf8">${b.n2}</b><span>Prize: <b style="color:#4ade80">🪙 ${pz}</b></span></div></div>`;
+        } else if(b.c2 === U.m){
+          oh += `<div class="bat-box" style="border:1px solid #facc15"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><div><b>${b.n1} का मैच</b><div style="font-size:10px;color:#94a3b8">🕒 ${tm}</div></div><button type="button" class="sm-btn btn-r" onclick="rejJoin(${b.id})">Cancel</button></div><div style="display:flex;justify-content:space-between;align-items:center;font-size:12px"><span>Entry Fee: <b style="color:#facc15">🪙 ${b.amt}</b></span><b style="color:#facc15">⏳ Host Start का इंतज़ार...</b><span>Prize: <b style="color:#4ade80">🪙 ${pz}</b></span></div></div>`;
+        }
+      } else if(b.st === 'RUNNING'){
+        if(b.c2 === U.m && b.c2Paid === false){
+          await api('users/' + U.m, 'PATCH', {c: Math.max(0, (U.c || 0) - b.amt)});
+          await api('battles/' + b.id, 'PATCH', {c2Paid: true});
+          syncUser();
+        }
+        let isMy = (b.c1 === U.m || b.c2 === U.m);
+        if(isMy && !window._autoR) window._autoR = {};
+        if(isMy && !window._autoR[b.id] && (!g('p-room') || !g('p-room').classList.contains('active'))){
+          window._autoR[b.id] = 1; openRoom(b.id);
+        }
+        rh += `<div class="run-card"><div class="run-top"><span>Playing For <b style="color:#facc15">🪙 ${b.amt}</b></span>${isMy ? `<button type="button" class="sm-btn btn-g" onclick="openRoom(${b.id})">VIEW</button>` : `<span style="color:#94a3b8;font-size:10px">🕒 ${tm}</span>`}<span>Prize <b style="color:#4ade80">🪙 ${pz}</b></span></div><div class="run-vs"><div><div class="avt" style="background:#ef4444">👦</div><b style="font-size:12px">${b.n1}</b></div><div style="font-weight:900;font-size:18px;color:#f97316">VS</div><div><div class="avt" style="background:#6366f1">🧑</div><b style="font-size:12px">${b.n2}</b></div></div><div style="text-align:center;font-size:10px;color:#94a3b8;margin-top:6px">🕒 ${tm}</div></div>`;
+      }
+    }
+    if(g('openList')) g('openList').innerHTML = oh || 'कोई ओपन बैटल नहीं है।';
+    if(g('runList')) g('runList').innerHTML = rh || 'कोई रनिंग बैटल नहीं है।';
+  };
+
+  window.iLost = async function(id){
+    if(!confirm('क्या आप सच में यह मैच हार गए हैं? दबाते ही पूरा इनाम सामने वाले खिलाड़ी को मिल जाएगा!')) return;
+    let b = await api('battles/' + id);
+    if(!b || b.st !== 'RUNNING') return;
+    let winner = (b.c1 === U.m) ? b.c2 : b.c1;
+    let pz = calcPrize(Number(b.amt));
+    await api('battles/' + id, 'PATCH', {st: 'DONE', winTo: winner, winner: winner, prize: pz, endAt: Date.now()});
+    curBat = null;
+    go('home');
+  };
+
+  window.loadHist = async function(t){
+    let h = '';
+    if(t === 'wallet'){
+      let tx = await api('txns') || {};
+      Object.values(tx).reverse().forEach(x=>{
+        if(x && x.m === U.m){
+          let isDep = (x.type === 'deposit');
+          let stTxt = (x.st === 'Approved' || x.st === 'Paid ✅') ? (isDep ? 'PAID' : 'SUCCESS') : x.st;
+          let subTxt = isDep ? (stTxt === 'PAID' ? 'Deposit Transaction is Successful' : 'Pending Verification') : (x.utr || 'Withdraw');
+          h += `<div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:12px">
+            <div style="display:flex;gap:10px;align-items:center">
+              <div style="font-size:10px;color:#475569;font-weight:700;text-align:center;min-width:54px">📅<br>${fmtTime(x.id)}</div>
+              <div>
+                <div style="font-size:15px;font-weight:800;color:#0f172a">Type: ${x.type}</div>
+                <div style="font-size:12px;font-weight:700;color:#334155">Status: ${stTxt}</div>
+                <div style="font-size:11px;color:#dc2626;font-weight:600">${subTxt}</div>
+              </div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-size:16px;font-weight:900;color:${isDep ? '#16a34a' : '#dc2626'}">${isDep ? '(+)' : '(-)'}₹ ${x.amt}</div>
+              <div style="font-size:11px;color:#64748b">Closing balance: ${x.cb !== undefined ? x.cb : (U.c || 0)}</div>
+            </div>
+          </div>`;
+        }
+      });
+    } else if(t === 'game'){
+      let bs = await api('battles') || {};
+      Object.values(bs).reverse().forEach(b=>{
+        if(b && (b.c1 === U.m || b.c2 === U.m) && b.st !== 'DEL'){
+          let pz = calcPrize(Number(b.amt));
+          let isWin = (b.winner === U.m);
+          let stLabel = (b.st === 'FINISHED' || b.st === 'DONE') ? (isWin ? 'WON 🏆' : 'LOST ❌') : b.st;
+          h += `<div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:12px">
+            <div style="display:flex;gap:10px;align-items:center">
+              <div style="font-size:10px;color:#475569;font-weight:700;text-align:center;min-width:54px">🎲<br>${fmtTime(b.endAt || b.id)}</div>
+              <div>
+                <b style="font-size:14px">${b.n1} VS ${b.n2 || 'Wait'}</b><br>
+                <small style="color:${isWin ? '#16a34a' : '#0284c7'};font-weight:800">${stLabel}</small>
+              </div>
+            </div>
+            <div style="text-align:right">
+              <b style="font-size:15px;color:${isWin ? '#16a34a' : '#0f172a'}">${isWin ? '(+)₹' + pz : '₹' + b.amt}</b><br>
+              <small style="font-size:10px;color:#64748b">Prize: ₹${pz}</small>
+            </div>
+          </div>`;
+        }
+      });
+    }
+    g('histList').innerHTML = h || '<div class="card" style="text-align:center">कोई रिकॉर्ड नहीं मिला।</div>';
+  };
+})();
+                                               </script>
+                                               
