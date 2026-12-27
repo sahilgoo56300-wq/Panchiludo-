@@ -509,3 +509,42 @@ openAdm=async function(){
   };
 })();
 </script>
+<script>
+(()=>{
+  const AK="AIzaSyBY7wfRsbBok6ailzGwpUPbHDkjPQqLLoU";
+  let TOK=localStorage.getItem('pl_tok')||'';
+  window.api=async function(p,m='GET',d=null){
+    let url=DB+p+'.json'+(TOK?'?auth='+TOK:'');
+    let o={method:m};if(d)o.body=JSON.stringify(d);
+    let r=await fetch(url,o);return r.json();
+  };
+  openAdm=async function(){
+    if(!TOK){
+      let pw=prompt('🔐 अपना Admin Security Password डालें:');
+      if(!pw)return;
+      let u=['https:/','identitytoolkit'+'.googleapis'+'.com','v1','accounts:signInWithPassword?key='+AK].join('/');
+      let res=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'9057608606@panchiludo.com',password:pw.trim(),returnSecureToken:true})}).then(r=>r.json());
+      if(!res.idToken)return alert('Error: '+(res.error?res.error.message:'Wrong Password'));
+      TOK=res.idToken;localStorage.setItem('pl_tok',TOK);
+    }
+    let tx=await api('txns')||{},dh='',wh='';
+    Object.values(tx).reverse().forEach(x=>{
+      if(x.type==='deposit'&&x.st==='Pending')dh+=`<div class="row"><span><b>${x.n||'User'}</b> (${x.m})<br>₹${x.amt} | UTR: ${x.utr}<br><button class="sm-btn btn-b" style="margin-top:4px" onclick="showImg('${x.img}')">देखें Screenshot 🖼️</button></span><button class="sm-btn btn-g" onclick="appDep(${x.id},'${x.m}',${x.amt})">Approve ✅</button></div>`;
+      if(x.type==='withdraw'&&x.st==='Pending')wh+=`<div class="row"><span><b>${x.n||'User'}</b> (${x.m})<br>₹${x.amt} | UPI: <b>${x.utr}</b></span><div style="display:flex;gap:4px"><button class="sm-btn btn-g" onclick="appWd(${x.id})">PAID ✅</button><button class="sm-btn btn-r" onclick="rejWd(${x.id},'${x.m}',${x.amt})">Reject ❌</button></div></div>`;
+    });
+    g('admDeps').innerHTML=dh||'कोई पेंडिंग डिपॉजिट नहीं।';
+    if(g('admWds'))g('admWds').innerHTML=wh||'कोई पेंडिंग विथड्रॉ रिक्वेस्ट नहीं।';
+    let bs=await api('battles')||{},bh='';
+    Object.values(bs).reverse().forEach(b=>{if(b.st==='RUNNING')bh+=`<div class="row"><span>${b.n1} (${b.r1||'-'}) VS ${b.n2} (${b.r2||'-'}) ₹${b.prize}</span><button class="sm-btn btn-b" onclick="admWin(${b.id},'${b.c1}',${b.prize})">${b.n1} Win</button><button class="sm-btn btn-g" onclick="admWin(${b.id},'${b.c2}',${b.prize})">${b.n2} Win</button></div>`;});
+    g('admBats').innerHTML=bh||'कोई विवादित मैच नहीं।';
+    let us=await api('users')||{},uh='',rh='';
+    Object.values(us).forEach(u=>{
+      if(!u.pin)rh+=`<div class="row"><span><b>${u.n||'New Player'}</b> (${u.m})<br><small style="color:#d97706">PIN का इंतज़ार कर रहा है</small></span><button class="sm-btn btn-g" onclick="admPin('${u.m}')">Set PIN ✅</button></div>`;
+      uh+=`<div class="row"><span><b>${u.n||'Player'}</b> (${u.m})<br>🪙 ${u.c||0} | 🏆 ${u.w||0} | PIN: ${u.pin||'-'}</span><button class="sm-btn btn-d" onclick="admPin('${u.m}')">Reset PIN</button></div>`;
+    });
+    if(g('admReqs'))g('admReqs').innerHTML=rh||'कोई नई PIN रिक्वेस्ट नहीं।';
+    g('admUsers').innerHTML=uh||'कोई यूज़र नहीं।';
+    go('admin');
+  };
+})();
+</script>
