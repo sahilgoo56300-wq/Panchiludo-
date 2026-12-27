@@ -517,3 +517,135 @@ window.delBat = async function(id) {
   };
 })();
 </script>
+<script>
+(()=>{
+  let tmr=null,sec=720;
+  setInterval(async ()=>{
+    if(curBat && g('p-room') && g('p-room').classList.contains('active')){
+      let b = await api('battles/' + curBat.id);
+      if(!b || b.st === 'CANCELLED' || b.st === 'DONE'){
+        if(tmr){clearInterval(tmr);tmr=null;}
+        if(b && b.st === 'CANCELLED' && b.refundTo === U.m){
+          await api('users/' + U.m, 'PATCH', {c: (U.c || 0) + b.refAmt});
+          await api('battles/' + b.id, 'PATCH', {st: 'DEL'});
+          syncUser();
+        }
+        if(b && b.st === 'DONE' && b.winTo === U.m){
+          await api('users/' + U.m, 'PATCH', {w: (U.w || 0) + b.prize});
+          await api('battles/' + b.id, 'PATCH', {st: 'DEL'});
+          syncUser();
+        }
+        curBat = null;
+        return go('home');
+      }
+      if(b.rc !== curBat.rc || b.canBy !== curBat.canBy){
+        openRoom(b.id);
+      }
+    }
+  }, 2000);
+
+  window.saveRc = async function(){
+    let c = g('rcIn').value.trim();
+    if(!c) return;
+    if(tmr){clearInterval(tmr);tmr=null;}
+    await api('battles/' + curBat.id, 'PATCH', {rc: c});
+    openRoom(curBat.id);
+  };
+
+  window.reqCanRoom = async function(id){
+    await api('battles/' + id, 'PATCH', {canBy: U.m});
+    openRoom(id);
+  };
+
+  window.accCanRoom = async function(id){
+    let b = await api('battles/' + id);
+    if(!b || b.st !== 'RUNNING') return;
+    if(tmr){clearInterval(tmr);tmr=null;}
+    await api('users/' + U.m, 'PATCH', {c: (U.c || 0) + b.amt});
+    let other = (b.c1 === U.m) ? b.c2 : b.c1;
+    await api('battles/' + id, 'PATCH', {st: 'CANCELLED', refundTo: other, refAmt: b.amt});
+    syncUser();
+    curBat = null;
+    go('home');
+  };
+
+  window.iLost = async function(id){
+    if(!confirm('क्या आप सच में यह मैच हार गए हैं? दबाते ही पूरा इनाम सामने वाले खिलाड़ी को मिल जाएगा!')) return;
+    let b = await api('battles/' + id);
+    if(!b || b.st !== 'RUNNING') return;
+    if(tmr){clearInterval(tmr);tmr=null;}
+    let winner = (b.c1 === U.m) ? b.c2 : b.c1;
+    await api('battles/' + id, 'PATCH', {st: 'DONE', winTo: winner});
+    curBat = null;
+    go('home');
+  };
+
+  window.subWin = async function(){
+    let f = g('wFile').files[0];
+    if(!f) return alert('पहले जीतने का Screenshot चुनें!');
+    let img = await toB64(f);
+    await api('battles/' + curBat.id, 'PATCH', {winClaim: U.m, winImg: img});
+    g('winStatus').innerHTML = '<div style="color:#16a34a;font-weight:800;margin-top:8px">✅ Win Screenshot Admin को भेज दिया गया है!</div>';
+  };
+
+  window.openRoom = async function(id){
+    curBat = await api('battles/' + id);
+    if(!curBat) return;
+    if(tmr){clearInterval(tmr);tmr=null;}
+    let isHost = (curBat.c1 === U.m);
+    let rcHtml = '';
+    if(curBat.rc){
+      rcHtml = `<div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:11px;color:#64748b;font-weight:800">ROOM CODE</div><div style="font-size:22px;font-weight:900;color:#0284c7">${curBat.rc}</div></div><button type="button" class="sm-btn btn-g" style="padding:10px 16px" onclick="navigator.clipboard.writeText('${curBat.rc}')">Copy Code</button></div>`;
+    } else if(isHost){
+      rcHtml = `<div style="text-align:center"><b style="font-size:15px">Set Room Code</b><p style="font-size:12px;color:#64748b;margin:4px 0 10px">लूडो किंग से रूम कोड अपलोड करें</p><input id="rcIn" placeholder="Room Code डालें" style="text-align:center;font-size:18px;font-weight:800;border:2px solid #fca5a5"><button type="button" class="btn-g" onclick="saveRc()">SET ROOM CODE</button><div style="color:#0284c7;font-weight:800;margin-top:10px">Remaining Time: <span id="tmTxt">${sec}</span> seconds</div></div>`;
+      tmr = setInterval(()=>{
+        sec--;
+        if(g('tmTxt')) g('tmTxt').innerText = sec;
+        if(sec <= 0){clearInterval(tmr);accCanRoom(curBat.id);}
+      }, 1000);
+    } else {
+      rcHtml = `<div style="text-align:center"><div style="font-size:11px;color:#64748b;font-weight:800">ROOM CODE</div><div style="font-size:20px;font-weight:900;color:#d97706">⏳ कोड का इंतज़ार...</div></div>`;
+    }
+
+    let canBtn = `<button type="button" class="sm-btn btn-r" style="width:100%" onclick="reqCanRoom(${curBat.id})">Cancel</button>`;
+    if(curBat.canBy === U.m){
+      canBtn = `<button type="button" class="sm-btn" style="width:100%;background:#f59e0b;color:#fff" disabled>⏳ Waiting...</button>`;
+    } else if(curBat.canBy){
+      canBtn = `<button type="button" class="sm-btn btn-g" style="width:100%" onclick="accCanRoom(${curBat.id})">Accept Cancel ✅</button>`;
+    }
+
+    g('p-room').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <span style="font-weight:800;color:#0284c7;cursor:pointer" onclick="curBat=null;go('home')">← Back</span>
+      <span style="font-size:12px;color:#16a34a;font-weight:800">Rules ⓘ</span>
+    </div>
+    <div style="background:linear-gradient(135deg,#0284c7,#0f172a);color:#fff;border-radius:16px;padding:16px;text-align:center;margin-bottom:12px">
+      <div style="display:flex;justify-content:space-around;align-items:center">
+        <div><div class="avt" style="background:#ef4444;width:48px;height:48px;font-size:24px">👦</div><b>${curBat.n1}</b></div>
+        <div style="font-size:24px;font-weight:900;color:#f97316">VS</div>
+        <div><div class="avt" style="background:#6366f1;width:48px;height:48px;font-size:24px">🧑</div><b>${curBat.n2}</b></div>
+      </div>
+      <div style="margin-top:10px;font-size:14px">Playing for <b>₹${curBat.amt}</b> • Prize <b style="color:#4ade80">₹${curBat.prize}</b></div>
+    </div>
+    <div class="card">${rcHtml}</div>
+    <div class="card">
+      <h3>🏆 Game Result Submit</h3>
+      <input id="wFile" type="file" accept="image/*">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+        <button type="button" class="sm-btn btn-g" style="width:100%" onclick="subWin()">I Won ✅</button>
+        <button type="button" class="sm-btn btn-d" style="width:100%" onclick="iLost(${curBat.id})">I Lost ❌</button>
+        ${canBtn}
+      </div>
+      <div id="winStatus"></div>
+    </div>
+    <div class="card" style="font-size:12px;color:#475569">
+      <h3>Game Rules</h3>
+      <div class="row">Record every game while playing.</div>
+      <div class="row">For cancellation of game, video proof is necessary.</div>
+      <div class="row">गलत रिजल्ट अपडेट करने पर ₹50 पेनल्टी लगेगी।</div>
+    </div>`;
+    document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+    g('p-room').classList.add('active');
+  };
+})();
+</script>
