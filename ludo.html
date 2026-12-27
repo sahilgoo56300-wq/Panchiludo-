@@ -415,3 +415,31 @@ openAdm=async function(){
   };
 })();
 </script>
+<script>
+(()=>{
+  const rst=document.querySelector('#gate p');
+  if(rst)rst.style.display='none';
+
+  const admPg=document.getElementById('pg-admin');
+  if(admPg)admPg.insertAdjacentHTML('afterbegin','<div class="card"><h3>➕ नया खिलाड़ी बनाएं (Admin Only)</h3><input id="newN" placeholder="खिलाड़ी का पूरा नाम"><input id="newM" type="tel" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर"><input id="newP" type="tel" maxlength="4" placeholder="4-अंकों का PIN सेट करें"><button class="btn-g" onclick="admAddUser()">नया खिलाड़ी जोड़ें ✅</button></div>');
+
+  window.admAddUser=async function(){
+    let n=g('newN').value.trim(),m=g('newM').value.trim(),p=g('newP').value.trim();
+    if(!n||m.length!==10||p.length!==4)return alert('सही नाम, 10 अंकों का नंबर और 4-अंकों का PIN डालें!');
+    let ex=await api('users/'+m);
+    if(ex)return alert('यह नंबर पहले से रजिस्टर्ड है!');
+    await api('users/'+m,'PUT',{n:n,m:m,pin:p,c:0,w:0,k:false,refEarn:0});
+    alert('नया खिलाड़ी जुड़ गया! अब उसे नंबर '+m+' और PIN '+p+' दे दें।');
+    g('newN').value='';g('newM').value='';g('newP').value='';openAdm();
+  };
+
+  window.doAuth=async function(){
+    let n=g('un').value.trim(),m=g('um').value.trim(),p=g('up').value.trim();
+    if(!n||m.length!==10||p.length!==4)return alert('सही नाम, 10 अंकों का नंबर और 4-अंकों का PIN डालें!');
+    let u=await api('users/'+m);
+    if(!u)return alert('यह नंबर रजिस्टर्ड नहीं है! नया अकाउंट और PIN पाने के लिए Admin (9057608606) से संपर्क करें।');
+    if(String(u.pin)!==p)return alert('गलत PIN! सही PIN के लिए Admin (9057608606) से संपर्क करें।');
+    localStorage.setItem('pl_m',m);syncUser();
+  };
+})();
+</script>
