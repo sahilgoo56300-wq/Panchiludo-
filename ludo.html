@@ -686,3 +686,7 @@ openAdm=async function(){
   };
 })();
 </script>
+<script>
+window.setBatNew = window.setBatPro;
+document.querySelectorAll('.create-box button').forEach(b => b.onclick = () => window.setBatPro());
+</script>
