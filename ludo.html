@@ -354,3 +354,18 @@ async function admWin(id,m,p){let u=await api('users/'+m);await api('users/'+m,'
 function logout(){localStorage.removeItem('pl_m');location.reload();}
 syncUser();
 </script></body></html>
+<div class="modal" id="m-img" onclick="this.classList.remove('open')"><div class="mbox" style="text-align:center"><span class="close-x">✕</span><img id="bigImg" style="width:100%;max-height:75vh;object-fit:contain;border-radius:10px"></div></div>
+<script>
+function showImg(s){document.getElementById('bigImg').src=s;document.getElementById('m-img').classList.add('open');}
+const oldAdm=openAdm;
+openAdm=async function(){
+  await oldAdm();
+  document.querySelectorAll('#admDeps a').forEach(a=>{
+    let s=a.getAttribute('href');
+    a.removeAttribute('href');a.removeAttribute('target');
+    a.style.cssText='display:inline-block;margin-top:4px;background:#2563eb;color:#fff;padding:5px 10px;border-radius:6px;font-weight:700;cursor:pointer';
+    a.innerText='देखें Screenshot 🖼️';
+    a.onclick=()=>showImg(s);
+  });
+};
+</script>
