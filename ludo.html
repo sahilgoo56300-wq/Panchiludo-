@@ -443,3 +443,44 @@ openAdm=async function(){
   };
 })();
 </script>
+<script>
+(()=>{
+  const fCard=document.querySelector('#pg-admin .card');
+  if(fCard&&fCard.innerText.includes('नया खिलाड़ी बनाएं'))fCard.outerHTML='<div class="card"><h3>🆕 New Player PIN Requests</h3><div id="admReqs">लोड हो रहा है...</div></div>';
+
+  const gBox=document.querySelector('#gate .mbox');
+  if(gBox)gBox.insertAdjacentHTML('beforeend','<button class="btn-b" style="margin-top:8px" onclick="reqPinAccess()">🆕 नया खिलाड़ी? Admin से PIN मांगें</button><div id="pinMsg" style="display:none;margin-top:10px;padding:10px;background:#fef3c7;border-radius:8px;color:#92400e;font-size:12px;font-weight:700;text-align:center">PIN Admin (9057608606) से WhatsApp पर लें!<br><button class="btn-g" style="margin-top:6px;padding:7px" onclick="openWa()">💬 WhatsApp Admin (9057608606)</button></div>');
+
+  window.reqPinAccess=async function(){
+    let n=g('un').value.trim(),m=g('um').value.trim();
+    if(!n||m.length!==10)return alert('पहले ऊपर अपना पूरा नाम और 10 अंकों का मोबाइल नंबर लिखें!');
+    let u=await api('users/'+m);
+    if(u&&u.pin)return alert('आपका नंबर पहले से चालू है! अपना PIN डालकर Login करें, या Admin (9057608606) से PIN पूछें।');
+    await api('users/'+m,'PUT',{n:n,m:m,pin:'',c:0,w:0,k:false,refEarn:0,req:true});
+    g('pinMsg').style.display='block';
+  };
+
+  window.doAuth=async function(){
+    let n=g('un').value.trim(),m=g('um').value.trim(),p=g('up').value.trim();
+    if(!n||m.length!==10)return alert('सही नाम और 10 अंकों का मोबाइल नंबर डालें!');
+    let u=await api('users/'+m);
+    if(!u){
+      await api('users/'+m,'PUT',{n:n,m:m,pin:'',c:0,w:0,k:false,refEarn:0,req:true});
+      g('pinMsg').style.display='block';return;
+    }
+    if(!u.pin){g('pinMsg').style.display='block';return;}
+    if(p.length!==4||String(u.pin)!==p)return alert('गलत PIN! सही PIN Admin (9057608606) से लें।');
+    localStorage.setItem('pl_m',m);syncUser();
+  };
+
+  const prevAdm2=openAdm;
+  openAdm=async function(){
+    await prevAdm2();
+    let us=await api('users')||{},rh='';
+    Object.values(us).forEach(u=>{
+      if(!u.pin)rh+=`<div class="row"><span><b>${u.n||'New Player'}</b> (${u.m})<br><small style="color:#d97706">PIN का इंतज़ार कर रहा है</small></span><button class="sm-btn btn-g" onclick="admPin('${u.m}')">Set PIN ✅</button></div>`;
+    });
+    if(g('admReqs'))g('admReqs').innerHTML=rh||'कोई नई PIN रिक्वेस्ट नहीं।';
+  };
+})();
+</script>
