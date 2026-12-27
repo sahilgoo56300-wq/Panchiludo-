@@ -318,3 +318,79 @@ window.delBat = async function(id) {
   };
 })();
 </script>
+<script>
+(()=>{
+  const ntc=document.querySelector('.notice');
+  if(ntc)ntc.innerHTML='🙏 दोस्तों <b>PANCHI LUDO</b> वेबसाइट पर आपका विश्वास कभी नहीं तोड़ा जाएगा 🙏 दोस्तों Withdrawal में कोई प्रॉब्लम नहीं है (Super Fast Withdrawal ⏩) 👉 सपोर्ट के नंबर पर मैसेज करें 🙏 (<b>9057608606</b>) 🙏';
+
+  const ph=g('p-home');
+  if(ph&&!g('landBox')){
+    const oldH=ph.innerHTML;
+    const waSupport=['https:/','wa.me','919057608606'].join('/');
+    ph.innerHTML=`
+    <div id="landBox">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+        <div onclick="openClassic()" style="background:linear-gradient(135deg,#0f172a,#1e293b);border-radius:16px;padding:12px;text-align:center;color:#fff;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.15);border:1px solid #334155">
+          <div style="text-align:right;font-size:10px;color:#f87171;font-weight:800;margin-bottom:4px">• LIVE</div>
+          <div style="font-size:52px;margin:6px 0">🎲</div>
+          <div style="font-size:20px;font-weight:900;color:#facc15;line-height:1.1">LUDO</div>
+          <div style="font-size:16px;font-weight:800;color:#fff">Classic</div>
+        </div>
+        <a href="${waSupport}" target="_blank" style="text-decoration:none;background:linear-gradient(135deg,#0f172a,#1e293b);border-radius:16px;padding:12px;text-align:center;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.15);border:1px solid #334155;display:block">
+          <div style="text-align:right;font-size:10px;color:#f87171;font-weight:800;margin-bottom:4px">• LIVE</div>
+          <div style="width:62px;height:62px;border-radius:50%;background:#22c55e;display:flex;align-items:center;justify-content:center;font-size:34px;margin:8px auto">💬</div>
+          <div style="font-size:16px;font-weight:900;letter-spacing:.5px;margin-top:6px">SUPPORT</div>
+        </a>
+      </div>
+      <div style="text-align:center;font-size:16px;font-weight:800;color:#1e293b;margin-bottom:8px">Our Tournaments</div>
+      <div onclick="openClassic()" style="background:linear-gradient(135deg,#1e3a8a,#0f172a);border-radius:14px;padding:16px;color:#fff;display:flex;align-items:center;justify-content:space-between;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.15)">
+        <div style="font-size:40px">🏆</div>
+        <div style="text-align:right">
+          <div style="font-size:14px;font-weight:900;color:#facc15">24*7 SUPPORT</div>
+          <div style="font-size:13px;font-weight:800">DEPOSIT AND</div>
+          <div style="font-size:13px;font-weight:800">WITHDRAWAL</div>
+        </div>
+      </div>
+    </div>
+    <div id="batBox" style="display:none">
+      <button type="button" class="sm-btn btn-d" style="margin-bottom:10px" onclick="g('batBox').style.display='none';g('landBox').style.display='block'">← Back to Home</button>
+      ${oldH}
+    </div>`;
+  }
+
+  window.openClassic=function(){
+    g('landBox').style.display='none';
+    g('batBox').style.display='block';
+    loadBats();
+  };
+
+  const origGo=go;
+  go=function(p,el){
+    origGo(p,el);
+    if(p==='home'&&g('landBox')){g('landBox').style.display='block';g('batBox').style.display='none';}
+    if(p==='refer'&&U){
+      let code=(U.m||'27387').slice(-5);
+      let url=location.href.split('?')[0]+'?ref='+code;
+      let waShare=['https:/','wa.me','?text='+encodeURIComponent('Panchi Ludo खेलें और रोज़ जीतें! मेरा Referral Code: '+code+' लिंक: '+url)].join('/');
+      g('p-refer').innerHTML=`
+      <div class="card" style="text-align:center">
+        <h2 style="font-size:20px;color:#0f172a;margin-bottom:4px">Invite & Earn</h2>
+        <p style="font-size:12px;color:#64748b;margin-bottom:14px">Share your code and get 2% of your friend's winnings!</p>
+        <div style="font-size:11px;font-weight:800;color:#64748b;margin-bottom:6px">YOUR UNIQUE REFERRAL CODE</div>
+        <div style="display:inline-block;background:#f1f5f9;border:1px solid #cbd5e1;padding:10px 26px;border-radius:10px;font-size:20px;font-weight:900;letter-spacing:2px;margin-bottom:12px">${code}</div>
+        <button type="button" style="background:#1e293b;color:#fff;margin-bottom:8px" onclick="navigator.clipboard.writeText('${code}');alert('Referral Code Copied: ${code}')">📋 Copy</button>
+        <a href="${waShare}" target="_blank" style="text-decoration:none"><button type="button" class="btn-g">💬 WhatsApp</button></a>
+      </div>
+      <div style="text-align:center;font-size:11px;font-weight:800;color:#64748b;margin:10px 0 8px">YOUR STATS</div>
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center">
+        <div><div style="font-size:20px;font-weight:900">0</div><div style="font-size:12px;color:#64748b">Total Players</div></div>
+        <div style="font-size:28px">🏆</div>
+      </div>
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center">
+        <div><div style="font-size:20px;font-weight:900">₹ 0</div><div style="font-size:12px;color:#64748b">Total Earnings</div></div>
+        <div style="font-size:28px">💰</div>
+      </div>`;
+    }
+  };
+})();
+</script>
