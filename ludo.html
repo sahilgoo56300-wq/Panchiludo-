@@ -233,3 +233,9 @@ async function rejWd(id,m,a){let u=await api('users/'+m,'GET',null,true);await a
 async function admWin(id,m,p){let u=await api('users/'+m,'GET',null,true);await api('users/'+m,'PATCH',{w:(u.w||0)+p},true);await api('battles/'+id,'PATCH',{st:'DONE'},true);alert('🏆 विजेता को इनाम दे दिया गया!');openAdm();}
 if(U)initApp();
 </script></body></html>
+<script>
+window.delBat = async function(id) {
+  await api('battles/' + id, 'PATCH', { st: 'DEL' });
+  loadBats();
+};
+</script>
