@@ -1021,3 +1021,104 @@ window.delBat = async function(id) {
 })();
       </script>
       
+<script>
+(()=>{
+  const fmtFull = (ts) => {
+    let d = new Date(Number(ts) || Date.now());
+    return d.toLocaleDateString('en-US',{month:'long',day:'2-digit'}) + ' at ' + d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+  };
+
+  window.doRedeem = async function(){
+    let a = Number(g('rdAmt').value);
+    if(!a || a <= 95){
+      g('mMore95').style.display = 'flex';
+      return;
+    }
+    if(a > (U.w || 0)) return alert('आपकी Earning में पर्याप्त राशि नहीं है!');
+    let nw = (U.w || 0) - a;
+    let nc = (U.c || 0) + a;
+    let r = await api('users/' + U.m, 'PATCH', {w: nw, c: nc}, true);
+    if(r && r.error) r = await api('users/' + U.m, 'PATCH', {w: nw, c: nc}, false);
+    if(r && r.error){
+      localStorage.setItem('pl_bal_' + U.m, JSON.stringify({c: nc, w: nw}));
+    }
+    U.w = nw; U.c = nc;
+    localStorage.setItem('pl_u', JSON.stringify(U));
+    g('hCoin').innerText = nc; g('hWin').innerText = nw;
+    g('wCoin').innerText = nc; g('wWin').innerText = nw;
+    let id = Date.now();
+    await api('txns/' + id, 'PUT', {
+      id: id, m: U.m, n: U.n || 'Player',
+      type: 'deposit', amt: a, utr: 'Referral Redeem',
+      st: 'Approved', cb: nc
+    });
+    go('hist');
+    loadHist('wallet');
+  };
+
+  const origSync = syncUser;
+  syncUser = async function(){
+    await origSync();
+    let loc = JSON.parse(localStorage.getItem('pl_bal_' + U.m) || 'null');
+    if(loc){
+      U.c = loc.c; U.w = loc.w;
+      localStorage.setItem('pl_u', JSON.stringify(U));
+      g('hCoin').innerText = U.c; g('hWin').innerText = U.w;
+      g('wCoin').innerText = U.c; g('wWin').innerText = U.w;
+    }
+  };
+
+  if(!g('p-refhist')){
+    const rh = document.createElement('div');
+    rh.id = 'p-refhist';
+    rh.className = 'page';
+    rh.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <span style="font-weight:800;color:#0284c7;cursor:pointer" onclick="go('refer')">← Back</span>
+        <b style="font-size:15px">Refer History</b>
+        <span></span>
+      </div>
+      <div id="refHistList">लोड हो रहा है...</div>
+    `;
+    document.body.insertBefore(rh, document.querySelector('.nav'));
+  }
+
+  window.openRefHist = async function(){
+    document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+    g('p-refhist').classList.add('active');
+    let rf = await api('ref_hist') || {}, h = '';
+    Object.values(rf).reverse().forEach(x=>{
+      if(x && x.to === U.m){
+        h += `<div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:14px">
+          <div>
+            <div style="font-size:15px;font-weight:800;color:#0f172a;margin-bottom:4px">Referral Earning</div>
+            <div style="font-size:12px;color:#475569;font-weight:600">Earned by: <b>${x.fromName || 'Player'}</b></div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:16px;font-weight:900;color:#0f172a;margin-bottom:4px">₹ ${x.amt}</div>
+            <div style="font-size:11px;color:#475569">Closing Balance: ${x.cb}</div>
+            <div style="font-size:10px;color:#64748b">${fmtFull(x.id)}</div>
+          </div>
+        </div>`;
+      }
+    });
+    g('refHistList').innerHTML = h || '<div class="card" style="text-align:center">अभी कोई Referral Earning रिकॉर्ड नहीं है।</div>';
+  };
+
+  const origGoRef = go;
+  go = function(p, el){
+    origGoRef(p, el);
+    if(p === 'refer' && !g('btnRefHist')){
+      const b = document.createElement('button');
+      b.id = 'btnRefHist';
+      b.type = 'button';
+      b.className = 'btn-d';
+      b.style.marginTop = '10px';
+      b.innerText = '📜 Refer History देखें';
+      b.onclick = openRefHist;
+      g('p-refer').insertBefore(b, g('p-refer').children[1]);
+    }
+  };
+})();
+        </script>
+        
