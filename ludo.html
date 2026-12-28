@@ -2545,3 +2545,45 @@ window.delBat = async function(id) {
   if(U && U.m === '9057608606') refreshAdmTok();
 })();
 </script>
+<script>
+(()=>{
+  const dbR = 'https://' + 'panchiludo-cae9e-default-rtdb.' + 'firebaseio.com';
+  document.addEventListener('focusin', e => {
+    if(e.target && e.target.tagName === 'INPUT' && e.target.closest('#p-room')){
+      window._roomTyping = true;
+    }
+  }, true);
+  document.addEventListener('focusout', e => {
+    if(e.target && e.target.tagName === 'INPUT' && e.target.closest('#p-room')){
+      setTimeout(() => { window._roomTyping = false; }, 1200);
+    }
+  }, true);
+
+  const origOpenRoom = window.openRoom;
+  if(typeof origOpenRoom === 'function'){
+    window.openRoom = async function(id){
+      let ae = document.activeElement;
+      if(window._roomTyping || (ae && ae.tagName === 'INPUT' && ae.closest('#p-room'))) return;
+      return origOpenRoom.apply(this, arguments);
+    };
+  }
+
+  document.addEventListener('click', async e => {
+    let btn = e.target.closest('button');
+    if(!btn || !g('p-room') || !g('p-room').classList.contains('active')) return;
+    if(btn.innerText.includes('SET ROOM CODE')){
+      let inp = g('p-room').querySelector('input');
+      let code = inp ? inp.value.trim() : '';
+      if(!code) return alert('पहले Ludo King का Room Code डालें!');
+      window._roomTyping = false;
+      if(typeof curBat !== 'undefined' && curBat && curBat.id){
+        await fetch(dbR + '/battles/' + curBat.id + '.json', {
+          method: 'PATCH', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({rc: code})
+        });
+        if(typeof origOpenRoom === 'function') origOpenRoom(curBat.id);
+      }
+    }
+  }, true);
+})();
+</script>
