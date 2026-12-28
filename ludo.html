@@ -1705,3 +1705,65 @@ window.delBat = async function(id) {
 })();
       </script>
       
+<script>
+(()=>{
+  window.openAdm = async function(){
+    document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+    g('p-admin').classList.add('active');
+    let host = 'identitytoolkit.' + 'googleapis.com';
+    let ep = 'https://' + host + '/v1/accounts:signInWithPassword?key=' + KEY;
+    let lr = await fetch(ep, {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({email: '9057608606@panchiludo.com', password: '123456', returnSecureToken: true})
+    }).then(r=>r.json()).catch(()=>null);
+    if(lr && lr.idToken){ tok = lr.idToken; localStorage.setItem('pl_tok', tok); }
+
+    let us = await api('users') || {}, tx = await api('txns') || {}, bs = await api('battles') || {};
+    window.allUsersCache = Object.values(us).filter(u => u && u.m);
+    let ph = '', dh = '', wh = '', bh = '', totDep = 0, totWd = 0;
+
+    window.allUsersCache.forEach(u=>{
+      if(!u.pin){
+        ph += '<div class="row"><b>' + (u.n||'Player') + ' (' + u.m + ')</b><div style="display:flex;gap:6px;margin-top:6px"><input id="sp_' + u.m + '" placeholder="4-Digit PIN" style="margin:0"><button type="button" class="sm-btn btn-g" onclick="setPin(\'' + u.m + '\')">Set PIN</button></div></div>';
+      }
+    });
+
+    Object.values(tx).reverse().forEach(t=>{
+      if(!t) return;
+      if(t.type === 'deposit' && t.st === 'Approved') totDep += Number(t.amt) || 0;
+      if(t.type === 'withdraw' && t.st === 'Approved') totWd += Number(t.amt) || 0;
+      if(t.type === 'deposit' && t.st === 'Pending'){
+        dh += '<div class="row"><b>' + t.n + ' (' + t.m + ') • ₹' + t.amt + '</b><br><small>UTR: ' + t.utr + '</small>' + (t.img ? '<img src="' + t.img + '" style="width:100%;max-height:140px;object-fit:contain;margin:6px 0;border-radius:8px">' : '') + '<div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="sm-btn btn-g" onclick="appDep(' + t.id + ',\'' + t.m + '\',' + t.amt + ')">Approve ✅</button><button type="button" class="sm-btn btn-r" onclick="rejDep(' + t.id + ')">Reject ❌</button></div></div>';
+      }
+      if(t.type === 'withdraw' && t.st === 'Pending'){
+        wh += '<div class="row"><b>' + t.n + ' (' + t.m + ') • ₹' + t.amt + '</b><br><small>UPI: ' + t.utr + '</small><div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="sm-btn btn-g" onclick="appWd(' + t.id + ')">Paid ✅</button><button type="button" class="sm-btn btn-r" onclick="rejWd(' + t.id + ',\'' + t.m + '\',' + t.amt + ')">Reject ❌</button></div></div>';
+      }
+    });
+
+    Object.values(bs).reverse().forEach(b=>{
+      if(b && b.st === 'RUNNING'){
+        bh += '<div class="row"><b>' + b.n1 + ' VS ' + b.n2 + ' (₹' + b.amt + ')</b>' + (b.winImg ? '<img src="' + b.winImg + '" style="width:100%;max-height:140px;object-fit:contain;margin:6px 0;border-radius:8px">' : '') + '<div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="sm-btn btn-g" onclick="payWin(' + b.id + ',\'' + b.c1 + '\',' + b.prize + ')">Win: ' + b.n1 + '</button><button type="button" class="sm-btn btn-b" onclick="payWin(' + b.id + ',\'' + b.c2 + '\',' + b.prize + ')">Win: ' + b.n2 + '</button></div></div>';
+      }
+    });
+
+    g('admPins').innerHTML = ph || 'कोई नई PIN रिक्वेस्ट नहीं।';
+    g('admDeps').innerHTML = dh || 'कोई पेंडिंग Deposit नहीं।';
+    g('admWds').innerHTML = wh || 'कोई पेंडिंग Withdraw नहीं।';
+    g('admBats').innerHTML = bh || 'कोई रनिंग मैच नहीं।';
+
+    if(!g('admDashCard')){
+      const dc = document.createElement('div');
+      dc.id = 'admDashCard'; dc.className = 'card';
+      dc.style.background = 'linear-gradient(135deg,#0f172a,#1e3a8a)'; dc.style.color = '#fff';
+      g('p-admin').insertBefore(dc, g('p-admin').children[1]);
+    }
+    g('admDashCard').innerHTML = '<h3 style="color:#facc15">📊 Live Business Summary</h3>' +
+      '<div style="display:flex;justify-content:space-between;text-align:center;font-size:12px">' +
+      '<div><div style="font-size:18px;font-weight:900">' + window.allUsersCache.length + '</div>Players</div>' +
+      '<div><div style="font-size:18px;font-weight:900;color:#4ade80">₹' + totDep + '</div>Total Deposit</div>' +
+      '<div><div style="font-size:18px;font-weight:900;color:#f87171">₹' + totWd + '</div>Total Withdraw</div></div>';
+    renderUsersAdmin('');
+  };
+})();
+          </script>
+          
