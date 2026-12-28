@@ -3127,3 +3127,51 @@ window.subNewLostNow = async function(){
   }, 1500);
 })();
 </script>
+<script>
+(()=>{
+  const db = 'https://' + 'panchiludo-cae9e-default-rtdb.' + 'firebaseio.com';
+  const gJ = p => fetch(db + '/' + p + '.json').then(r=>r.json());
+  const pJ = (p, b) => fetch(db + '/' + p + '.json', {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)}).then(r=>r.json());
+
+  setInterval(async ()=>{
+    let m = '';
+    try { m = JSON.parse(localStorage.getItem('pl_u')||'{}').m || JSON.parse(localStorage.getItem('user')||'{}').m; } catch(e){}
+    if(!m && typeof U !== 'undefined' && U) m = U.m;
+    if(!m) m = '9057608606';
+    let u = await gJ('users/' + m);
+    if(u){
+      document.querySelectorAll('.bdg').forEach(el=>{
+        if(el.innerText.includes('Coin')) el.innerHTML = '🟡 Coin ' + (u.c || 0) + ' +';
+        if(el.innerText.includes('Earning')) el.innerHTML = '💰 Earning ' + (u.w || 0);
+      });
+    }
+  }, 1500);
+
+  document.addEventListener('click', async e => {
+    let btn = e.target.closest('button');
+    if(!btn || btn.id !== 'fpYesLost') return;
+    e.stopImmediatePropagation();
+    btn.innerText = '⏳ Processing...'; btn.disabled = true;
+    let bs = await gJ('battles') || {};
+    let rTxt = (document.getElementById('p-room')||{}).innerText || '';
+    let runs = Object.values(bs).filter(x => x && x.st === 'RUNNING');
+    let b = runs.find(x => rTxt.includes(x.n1) && rTxt.includes(x.n2)) || runs[0];
+    if(!b){ alert('कोई चालू मैच नहीं मिला!'); document.getElementById('plFastPop').remove(); return; }
+    let myM = '';
+    for(let i=0; i<localStorage.length; i++){
+      let v = String(localStorage.getItem(localStorage.key(i))||'');
+      if(v.includes(b.c1)){ myM = b.c1; break; }
+      if(v.includes(b.c2)){ myM = b.c2; break; }
+    }
+    if(!myM) myM = b.c1;
+    let winM = (b.c1 === myM) ? b.c2 : b.c1;
+    let winNm = (winM === b.c1) ? b.n1 : b.n2;
+    await pJ('battles/' + b.id, {st:'DONE', winner:winM, lostBy:myM});
+    let wu = await gJ('users/' + winM);
+    if(wu) await pJ('users/' + winM, {w:(Number(wu.w)||0) + Number(b.prize)});
+    document.getElementById('plFastPop').remove();
+    alert('✅ हार सबमिट हो गई! इनाम ₹' + b.prize + ' सामने वाले (' + winNm + ') के वॉलेट में जुड़ गया है।');
+    location.reload();
+  }, true);
+})();
+</script>
