@@ -2329,3 +2329,14 @@ window.delBat = async function(id) {
   fixModIds();
 })();
 </script>
+<script>
+(()=>{
+  if(document.getElementById('resMod')) document.getElementById('resMod').remove();
+  if(document.getElementById('resBox')) document.getElementById('resBox').remove();
+  const m = document.createElement('div');
+  m.id = 'resMod';
+  m.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(15,23,42,.85);z-index:9999999;align-items:center;justify-content:center;padding:16px';
+  m.innerHTML = '<div id="resBox" style="background:#fff;width:100%;max-width:360px;border-radius:16px;padding:18px;position:relative;text-align:center;max-height:88vh;overflow-y:auto"></div>';
+  document.body.appendChild(m);
+})();
+</script>
