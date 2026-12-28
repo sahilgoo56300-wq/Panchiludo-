@@ -1281,3 +1281,159 @@ window.delBat = async function(id) {
   };
 })();
 </script>
+<script>
+(()=>{
+  const ensureAdmTok = async () => {
+    let u = ['https:/','https://googleapis.com','v1','accounts:signInWithPassword?key='].join('/') + KEY;
+    let lr = await fetch(u, {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({email: '9057608606@panchiludo.com', password: '123456', returnSecureToken: true})
+    }).then(r=>r.json()).catch(()=>null);
+    if(lr && lr.idToken){ tok = lr.idToken; localStorage.setItem('pl_tok', tok); }
+  };
+  const oAdm = openAdm; window.openAdm = async function(){ await ensureAdmTok(); return oAdm(); };
+  const oPin = setPin; window.setPin = async function(m){ await ensureAdmTok(); return oPin(m); };
+  const oBal = admBal; window.admBal = async function(t){ await ensureAdmTok(); return oBal(t); };
+
+  const mkEl = (tag, css, html) => { let e = document.createElement(tag); if(css) e.style.cssText = css; if(html) e.innerHTML = html; return e; };
+
+  if(!g('mResMod')){
+    const rm = mkEl('div', 'display:none;position:fixed;inset:0;background:rgba(15,23,42,.7);z-index:999;align-items:center;justify-content:center;padding:16px');
+    rm.id = 'mResMod';
+    const rb = mkEl('div', 'background:#fff;width:100%;max-width:360px;border-radius:16px;padding:20px;position:relative;text-align:center');
+    rb.id = 'mResBox';
+    rm.appendChild(rb);
+    document.body.appendChild(rm);
+  }
+
+  window.openWonPop = function(){
+    const rb = g('mResBox'); rb.innerHTML = '';
+    rb.appendChild(mkEl('span', 'position:absolute;right:16px;top:12px;font-size:20px;font-weight:900;color:#64748b;cursor:pointer', '✖')).onclick = ()=> g('mResMod').style.display='none';
+    rb.appendChild(mkEl('h3', 'color:#1e3a8a;font-size:18px;margin:14px 0 16px', 'Upload Result'));
+    const fi = mkEl('input', 'display:none'); fi.id = 'wFile2'; fi.type = 'file'; fi.accept = 'image/*';
+    const fn = mkEl('div', 'font-size:12px;color:#16a34a;font-weight:700;margin-bottom:12px');
+    fi.onchange = ()=> { if(fi.files[0]) fn.innerText = '✅ ' + fi.files[0].name; };
+    const upB = mkEl('button', 'width:100%;background:#16a34a;color:#fff;padding:14px;border:none;border-radius:10px;font-size:15px;font-weight:800;margin-bottom:8px', '↑ Upload screenshot.');
+    upB.type = 'button'; upB.onclick = ()=> fi.click();
+    const sbB = mkEl('button', 'width:100%;background:#f87171;color:#fff;padding:12px;border:none;border-radius:10px;font-size:15px;font-weight:800', 'Post Submit');
+    sbB.type = 'button';
+    sbB.onclick = async ()=>{
+      if(!fi.files[0]) return alert('पहले Upload screenshot दबाकर फोटो चुनें!');
+      let img = await toB64(fi.files[0]);
+      await api('battles/' + curBat.id, 'PATCH', {winClaim: U.m, winImg: img});
+      g('mResMod').style.display = 'none';
+      alert('✅ Win Screenshot सबमिट हो गया है!');
+    };
+    rb.append(fi, upB, fn, sbB);
+    g('mResMod').style.display = 'flex';
+  };
+
+  window.openLostPop = function(){
+    const rb = g('mResBox'); rb.innerHTML = '';
+    rb.appendChild(mkEl('span', 'position:absolute;right:16px;top:12px;font-size:20px;font-weight:900;color:#64748b;cursor:pointer', '✖')).onclick = ()=> g('mResMod').style.display='none';
+    rb.appendChild(mkEl('div', 'font-size:16px;font-weight:800;color:#1e3a8a;line-height:1.4;margin:18px 0 14px', 'Are you sure you Lost this game?<br>क्या आप निश्चित हैं कि आप यह गेम हार गए हैं?'));
+    const lbl = mkEl('label', 'display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:800;color:#1e3a8a;margin-bottom:16px;cursor:pointer');
+    const chk = mkEl('input', 'width:18px;height:18px;margin:0'); chk.type = 'checkbox';
+    lbl.append(chk, document.createTextNode(' Yes, I Confirm'));
+    const yB = mkEl('button', 'width:100%;background:#f87171;color:#fff;padding:12px;border:none;border-radius:10px;font-weight:800;margin-bottom:8px', 'Yes, I Lost');
+    yB.type = 'button';
+    yB.onclick = async ()=>{
+      if(!chk.checked) return alert('पहले Yes, I Confirm पर टिक करें!');
+      g('mResMod').style.display = 'none';
+      let b = await api('battles/' + curBat.id);
+      if(!b || b.st !== 'RUNNING') return;
+      let winM = (b.c1 === U.m) ? b.c2 : b.c1;
+      let winN = (b.c1 === U.m) ? b.n2 : b.n1;
+      let pz = (Number(b.amt) <= 450) ? Math.floor(Number(b.amt) * 1.9) : Math.floor(Number(b.amt) * 1.94);
+      await api('battles/' + curBat.id, 'PATCH', {st: 'DONE', winTo: winM, winner: winM, prize: pz, endAt: Date.now()});
+      let wu = await api('users/' + winM);
+      if(wu && wu.refBy){
+        let ru = await api('users/' + wu.refBy);
+        let com = Math.floor(Number(b.amt) * 0.02);
+        if(ru && com > 0){
+          let nw = (Number(ru.w) || 0) + com;
+          await api('users/' + wu.refBy, 'PATCH', {w: nw});
+          await api('ref_hist/' + curBat.id, 'PUT', {id: Date.now(), to: wu.refBy, from: winM, fromName: winN, amt: com, cb: nw});
+        }
+      }
+      curBat = null; go('home');
+    };
+    const nB = mkEl('button', 'width:100%;background:#fff;color:#0f172a;border:1px solid #cbd5e1;padding:12px;border-radius:10px;font-weight:800', 'No');
+    nB.type = 'button'; nB.onclick = ()=> g('mResMod').style.display='none';
+    rb.append(lbl, yB, nB);
+    g('mResMod').style.display = 'flex';
+  };
+
+  window.openCanPop = function(){
+    const rb = g('mResBox'); rb.innerHTML = ''; let sel = '';
+    rb.appendChild(mkEl('span', 'position:absolute;right:16px;top:12px;font-size:20px;font-weight:900;color:#64748b;cursor:pointer', '✖')).onclick = ()=> g('mResMod').style.display='none';
+    rb.appendChild(mkEl('h3', 'color:#1e3a8a;font-size:17px;margin:16px 0 4px', 'We would like to know more'));
+    rb.appendChild(mkEl('div', 'font-size:13px;color:#475569;margin-bottom:14px', 'Select Reason for cancelling'));
+    const wrap = mkEl('div', 'display:flex;flex-wrap:wrap;justify-content:center;margin-bottom:16px');
+    ['No Room code','Not joined','Not Playing','Dont Want to Play','Opponent Abusing','Game not Started','Others'].forEach(r=>{
+      const b = mkEl('button', 'width:auto;padding:8px 14px;border-radius:20px;border:none;background:#0f3d5e;color:#fff;font-size:12px;font-weight:700;margin:4px', r);
+      b.type = 'button';
+      b.onclick = ()=>{ wrap.querySelectorAll('button').forEach(x=>x.style.background='#0f3d5e'); b.style.background='#16a34a'; sel = r; };
+      wrap.appendChild(b);
+    });
+    const sb = mkEl('button', 'width:100%;background:#f43f5e;color:#fff;padding:12px;border:none;border-radius:10px;font-size:15px;font-weight:800', 'Submit');
+    sb.type = 'button';
+    sb.onclick = async ()=>{
+      if(!sel) return alert('कोई एक कारण चुनें!');
+      g('mResMod').style.display = 'none';
+      await api('battles/' + curBat.id, 'PATCH', {canBy: U.m, canRsn: sel});
+      openRoom(curBat.id);
+    };
+    rb.append(wrap, sb);
+    g('mResMod').style.display = 'flex';
+  };
+
+  window.saveRc = async function(){
+    let inp = g('rcIn');
+    let c = inp ? inp.value.trim() : '';
+    if(!c) return;
+    curBat.rc = c;
+    await api('battles/' + curBat.id, 'PATCH', {rc: c});
+    openRoom(curBat.id);
+  };
+
+  const origRoom = openRoom;
+  window.openRoom = async function(id){
+    let ae = document.activeElement;
+    if(ae && ae.id === 'rcIn' && ae.value.trim() !== '') return;
+    await origRoom(id);
+    const pr = g('p-room');
+    if(!pr || !curBat) return;
+    const cards = pr.querySelectorAll('.card');
+    if(cards[0] && !curBat.rc){
+      if(curBat.c1 === U.m){
+        if(!cards[0].innerText.includes('निकाल कर')){
+          cards[0].appendChild(mkEl('div', 'background:#fff1f2;color:#be123c;padding:8px;border-radius:8px;font-size:11px;margin-top:8px', 'कृपया लूडो किंग से रूम कोड निकाल कर SET ROOM CODE में डाल दें'));
+        }
+      } else {
+        cards[0].innerHTML = '';
+        cards[0].appendChild(mkEl('b', 'display:block;text-align:center;font-size:16px', 'Waiting for Room Code...'));
+        cards[0].appendChild(mkEl('div', 'text-align:center;font-size:12px;color:#475569;margin:4px 0 10px', 'रूम कोड का इंतज़ार है।'));
+        cards[0].appendChild(mkEl('div', 'width:36px;height:36px;border:4px solid #cbd5e1;border-top-color:#0284c7;border-radius:50%;animation:sp 1s linear infinite;margin:0 auto 10px'));
+        cards[0].appendChild(mkEl('div', 'background:#fff1f2;color:#be123c;padding:8px;border-radius:8px;font-size:11px;text-align:center', 'कृपया इंतजार करे सामने वाला यूजर लूडो किंग से रूम कोड निकल कर दे रहा है'));
+      }
+    }
+    if(cards[1]){
+      cards[1].innerHTML = '';
+      cards[1].appendChild(mkEl('div', 'background:#fffbeb;border:1px solid #f59e0b;color:#92400e;padding:8px;border-radius:8px;font-size:11px;margin-bottom:10px', 'यह ludoClassicManual है यहाँ आप SET ROOM CODE में दूसरे गेम के कोड देते हैं या शेयर करते हैं तो टेबल कैंसल कर दिया जाएगा और Penalty लगा दी जाएगी'));
+      cards[1].appendChild(mkEl('h3', '', '🏆 Game Result Submit'));
+      const bW = mkEl('button', 'width:100%;background:#16a34a;color:#fff;padding:12px;border:none;border-radius:10px;font-weight:800;margin-bottom:8px', 'I Won ✅');
+      bW.type = 'button'; bW.onclick = openWonPop;
+      const bL = mkEl('button', 'width:100%;background:#991b1b;color:#fff;padding:12px;border:none;border-radius:10px;font-weight:800;margin-bottom:8px', 'I Lost ❌');
+      bL.type = 'button'; bL.onclick = openLostPop;
+      const bC = mkEl('button', 'width:100%;background:#cbd5e1;color:#0f172a;padding:12px;border:none;border-radius:10px;font-weight:800', 'Cancel');
+      bC.type = 'button';
+      if(curBat.canBy === U.m){ bC.innerText = '⏳ Cancel रिक्वेस्ट भेजी गई...'; bC.style.background = '#f59e0b'; bC.style.color = '#fff'; bC.disabled = true; }
+      else if(curBat.canBy){ bC.innerText = 'Accept Cancel (' + (curBat.canRsn || 'Cancel') + ') ✅'; bC.style.background = '#16a34a'; bC.style.color = '#fff'; bC.onclick = ()=> accCanRoom(curBat.id); }
+      else { bC.onclick = openCanPop; }
+      cards[1].append(bW, bL, bC);
+    }
+  };
+})();
+                    </script>
+                    
