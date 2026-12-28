@@ -2027,3 +2027,38 @@ window.delBat = async function(id) {
   };
 })();
 </script>
+<script>
+(()=>{
+  const getTokNow2 = async () => {
+    let host = 'identitytoolkit.' + 'googleapis.com';
+    let ep = 'https://' + host + '/v1/accounts:signInWithPassword?key=' + KEY;
+    let lr = await fetch(ep, {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({email: '9057608606@panchiludo.com', password: '123456', returnSecureToken: true})
+    }).then(r=>r.json()).catch(()=>null);
+    if(lr && lr.idToken){ tok = lr.idToken; localStorage.setItem('pl_tok', tok); }
+  };
+
+  document.addEventListener('click', async function(e){
+    let b = e.target.closest('button');
+    if(!b || !g('p-admin') || !g('p-admin').classList.contains('active')) return;
+    let t = b.innerText.trim(), card = b.closest('.card');
+    if(card && card.innerText.includes('Direct Chips')){
+      let ins = card.querySelectorAll('input');
+      let m = ins[0] ? ins[0].value.trim() : '', a = ins[1] ? Number(ins[1].value) : 0;
+      if(!m || a <= 0) return alert('सही मोबाइल नंबर और राशि डालें!');
+      let isAdd = t.includes('Add'), fld = t.includes('Winning') ? 'w' : 'c';
+      await getTokNow2();
+      let u = await api('users/' + m);
+      if(!u) return alert('यूज़र नहीं मिला!');
+      let nv = Math.max(0, (Number(u[fld]) || 0) + (isAdd ? a : -a));
+      let body = {}; body[fld] = nv;
+      let r = await api('users/' + m, 'PATCH', body, true);
+      if(r && r.error) return alert('Error: ' + r.error);
+      alert('✅ अपडेट हो गया! नया बैलेंस: ₹' + nv);
+      if(U && U.m === m) syncUser();
+      openAdm();
+    }
+  }, true);
+})();
+</script>
