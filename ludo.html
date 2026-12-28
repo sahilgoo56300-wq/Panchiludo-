@@ -2654,3 +2654,101 @@ window.delBat = async function(id) {
   }, 1800);
 })();
 </script>
+<script>
+(()=>{
+  const dbC = 'https://' + 'panchiludo-cae9e-default-rtdb.' + 'firebaseio.com';
+  const cGet = p => fetch(dbC + '/' + p + '.json').then(r=>r.json());
+  const cSet = (p, b) => fetch(dbC + '/' + p + '.json', {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)}).then(r=>r.json());
+
+  window.openNewCanBox = function(){
+    let rsns = ['No Room code','Not joined','Not Playing','Dont Want to Play','Opponent Abusing','Game not Started','Others'];
+    let tags = rsns.map(r => '<button type="button" class="sm-btn cRsnTag" style="background:#0f3d5e;color:#fff;padding:8px 14px;border-radius:20px;margin:4px;font-size:12px" onclick="document.querySelectorAll(\'.cRsnTag\').forEach(x=>x.style.background=\'#0f3d5e\');this.style.background=\'#16a34a\';window._selCanRsn=\'' + r + '\'">' + r + '</button>').join('');
+    window._selCanRsn = '';
+    g('resBox').innerHTML = '<span onclick="g(\'resMod\').style.display=\'none\'" style="position:absolute;right:14px;top:10px;font-size:20px;cursor:pointer">✖</span>' +
+      '<h3 style="color:#1e3a8a;margin:12px 0 4px;font-size:18px">We would like to know more</h3>' +
+      '<div style="font-size:13px;color:#475569;margin-bottom:12px">Select Reason for cancelling</div>' +
+      '<div style="text-align:left;margin-bottom:14px">' + tags + '</div>' +
+      '<button type="button" class="btn-r" style="padding:12px;font-size:15px" onclick="subAdminCanReq()">Submit</button>';
+    g('resMod').style.display = 'flex';
+  };
+
+  window.subAdminCanReq = async function(){
+    if(!window._selCanRsn) return alert('कृपया पहले कोई एक कारण चुनें!');
+    if(typeof curBat === 'undefined' || !curBat || !curBat.id) return;
+    g('resMod').style.display = 'none';
+    await cSet('battles/' + curBat.id, {canReqBy: U.m, canReqName: U.n, canRsn: window._selCanRsn});
+    alert('✅ आपकी Cancel रिक्वेस्ट और कारण (' + window._selCanRsn + ') Admin को भेज दिया गया है! Admin चेक करके फ़ैसला करेंगे।');
+    if(typeof openRoom === 'function') openRoom(curBat.id);
+  };
+
+  window.openNewLostBox = function(){
+    g('resBox').innerHTML = '<span onclick="g(\'resMod\').style.display=\'none\'" style="position:absolute;right:14px;top:10px;font-size:20px;cursor:pointer">✖</span>' +
+      '<h3 style="color:#1e3a8a;margin:14px 0 12px;font-size:17px;line-height:1.4">Are you sure you Lost this game?<br>क्या आप निश्चित हैं कि आप यह गेम हार गए हैं?</h3>' +
+      '<label style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:16px;font-size:15px;font-weight:800;color:#0284c7;cursor:pointer">' +
+        '<input id="newLostChk" type="checkbox" style="width:19px;height:19px;margin:0" onchange="let b=g(\'newLostYesBtn\');b.disabled=!this.checked;b.style.opacity=this.checked?\'1\':\'0.55\'"> Yes, I Confirm' +
+      '</label>' +
+      '<button id="newLostYesBtn" type="button" class="btn-r" disabled style="opacity:0.55;margin-bottom:10px;padding:12px;font-size:15px" onclick="subNewLostNow()">Yes, I Lost</button>' +
+      '<button type="button" style="background:#fff;color:#0f172a;border:1px solid #94a3b8;padding:11px;font-size:15px" onclick="g(\'resMod\').style.display=\'none\'">No</button>';
+    g('resMod').style.display = 'flex';
+  };
+
+  window.subNewLostNow = async function(){
+    if(!g('newLostChk') || !g('newLostChk').checked) return alert('पहले खाली डिब्बे (Yes, I Confirm) पर टिक करें!');
+    g('resMod').style.display = 'none';
+    if(typeof curBat === 'undefined' || !curBat || !curBat.id) return;
+    let b = await cGet('battles/' + curBat.id);
+    if(!b || b.st !== 'RUNNING') return;
+    let winM = (b.c1 === U.m) ? b.c2 : b.c1;
+    if(typeof payWin === 'function') await payWin(b.id, winM, b.prize);
+    curBat = null;
+    if(typeof go === 'function') go('home');
+  };
+
+  window.adminApproveCancel = async function(id){
+    if(!confirm('🔄 दोनों खिलाड़ियों को ₹ एंट्री वापस करके मैच Cancel करें?')) return;
+    let b = await cGet('battles/' + id);
+    if(!b || b.st !== 'RUNNING') return;
+    await cSet('battles/' + id, {st: 'CANCELLED'});
+    let u1 = await cGet('users/' + b.c1), u2 = await cGet('users/' + b.c2);
+    if(u1) await cSet('users/' + b.c1, {c: (Number(u1.c)||0) + Number(b.amt)});
+    if(u2) await cSet('users/' + b.c2, {c: (Number(u2.c)||0) + Number(b.amt)});
+    alert('✅ मैच Cancel हो गया और दोनों खिलाड़ियों के पैसे वापस जोड़ दिए गए!');
+  };
+
+  document.addEventListener('click', e => {
+    let btn = e.target.closest('button');
+    if(!btn || !g('p-room') || !g('p-room').classList.contains('active')) return;
+    let t = btn.innerText.trim();
+    if(t === 'Cancel' || t.includes('Waiting') || t.includes('Accept Cancel')){
+      e.stopImmediatePropagation();
+      openNewCanBox();
+    } else if(t.includes('I Lost')){
+      e.stopImmediatePropagation();
+      openNewLostBox();
+    }
+  }, true);
+
+  setInterval(async ()=>{
+    let bc = g('admBats');
+    if(!bc) return;
+    let bs = await cGet('battles') || {}, bh = '';
+    Object.values(bs).reverse().forEach(b=>{
+      if(b && b.st === 'RUNNING'){
+        bh += '<div style="display:block;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px;margin-bottom:10px">' +
+          '<div style="font-size:15px;font-weight:900">⚔️ ' + b.n1 + ' VS ' + b.n2 + ' • ₹' + b.amt + ' (Prize ₹' + b.prize + ')</div>' +
+          (b.canReqName ? '<div style="background:#fef3c7;border:1px solid #f59e0b;color:#92400e;padding:6px 8px;border-radius:8px;font-size:12px;font-weight:800;margin:6px 0">🚫 Cancel Request: ' + b.canReqName + ' (' + b.canReqBy + ')<br>📌 Reason: ' + b.canRsn + '</div>' : '') +
+          (b.winClaimName ? '<div style="font-size:12px;color:#16a34a;font-weight:800;margin:4px 0">🏆 Win Claim: ' + b.winClaimName + ' (' + b.winClaim + ')</div>' : '') +
+          (b.winImg ? '<img src="' + b.winImg + '" onclick="zoomAnyImg(this.src)" style="width:100%;max-height:150px;object-fit:contain;border-radius:8px;border:1px solid #94a3b8;margin:6px 0;background:#fff;cursor:pointer">' : '') +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px">' +
+            '<button type="button" class="btn-g" style="padding:8px;font-size:12px" onclick="payWin(' + b.id + ',\'' + b.c1 + '\',' + b.prize + ')">Win: ' + b.n1 + ' ✅</button>' +
+            '<button type="button" class="btn-b" style="padding:8px;font-size:12px" onclick="payWin(' + b.id + ',\'' + b.c2 + '\',' + b.prize + ')">Win: ' + b.n2 + ' ✅</button>' +
+          '</div>' +
+          '<button type="button" class="btn-r" style="padding:8px;font-size:12px;margin-top:6px" onclick="adminApproveCancel(' + b.id + ')">🔄 Approve Cancel (Refund Both)</button>' +
+        '</div>';
+      }
+    });
+    bc.innerHTML = bh || 'कोई रनिंग या विवादित मैच नहीं।';
+  }, 1900);
+})();
+    </script>
+    
