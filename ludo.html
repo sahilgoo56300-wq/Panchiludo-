@@ -2914,3 +2914,16 @@ window.delBat = async function(id) {
   };
 })();
 </script>
+<script>
+document.addEventListener('click', function(e){
+  if(e.target && (e.target.id === 'newLostChk' || e.target.closest('label'))){
+    let chk = document.getElementById('newLostChk');
+    let btn = document.getElementById('newLostYesBtn');
+    if(chk && btn){
+      if(e.target !== chk) chk.checked = !chk.checked;
+      btn.disabled = !chk.checked;
+      btn.style.opacity = chk.checked ? '1' : '0.55';
+    }
+  }
+}, true);
+</script>
