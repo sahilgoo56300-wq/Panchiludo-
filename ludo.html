@@ -1794,3 +1794,46 @@ window.delBat = async function(id) {
   setInterval(renderSuperPanel, 1200);
 })();
 </script>
+<script>
+(()=>{
+  for(let i = 1; i < 9999; i++) clearInterval(i);
+  setInterval(()=>{ if(U) syncUser(); if(curBat) openRoom(curBat.id); }, 2500);
+
+  g('p-admin').style.paddingBottom = '110px';
+
+  const getAdmTokFix = async () => {
+    let host = 'identitytoolkit.' + 'googleapis.com';
+    let ep = 'https://' + host + '/v1/accounts:signInWithPassword?key=' + KEY;
+    let lr = await fetch(ep, {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({email: '9057608606@panchiludo.com', password: '123456', returnSecureToken: true})
+    }).then(r=>r.json()).catch(()=>null);
+    if(lr && lr.idToken){ tok = lr.idToken; localStorage.setItem('pl_tok', tok); }
+  };
+
+  window.admBal = async function(t){
+    let m = g('aMob').value.trim(), a = Number(g('aAmt').value);
+    if(!m || !a || a <= 0) return alert('मोबाइल नंबर और सही राशि डालें!');
+    await getAdmTokFix();
+    let u = await api('users/' + m);
+    if(!u) return alert('यूज़र नहीं मिला!');
+    let isAdd = (t === 'add' || t === '+' || t === 'addW');
+    let isWin = (t === 'addW' || t === 'cutW');
+    let fld = isWin ? 'w' : 'c';
+    let curV = Number(u[fld]) || 0;
+    let nv = Math.max(0, curV + (isAdd ? a : -a));
+    let body = {}; body[fld] = nv;
+    let r = await api('users/' + m, 'PATCH', body, true);
+    if(r && r.error) return alert('Error: ' + r.error);
+    alert('✅ अपडेट हो गया! नया ' + (isWin ? 'Earning' : 'Coin') + ' बैलेंस: ₹' + nv);
+    openAdm();
+  };
+
+  g('p-admin').querySelectorAll('button').forEach(b=>{
+    if(b.innerText.includes('Add Chips')) b.onclick = ()=> admBal('add');
+    if(b.innerText.includes('Cut Chips')) b.onclick = ()=> admBal('cut');
+    if(b.innerText.includes('Add Winning')) b.onclick = ()=> admBal('addW');
+    if(b.innerText.includes('Cut Winning')) b.onclick = ()=> admBal('cutW');
+  });
+})();
+</script>
