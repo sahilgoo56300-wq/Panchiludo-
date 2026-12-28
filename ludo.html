@@ -1938,3 +1938,30 @@ window.delBat = async function(id) {
   setInterval(stopRef, 500);
 })();
 </script>
+<script>
+(()=>{
+  window.renderUsersAdmin = function(q = ''){
+    let box = g('admUsers') || Array.from(document.querySelectorAll('#p-admin .card')).find(c=>c.innerText.includes('All Registered Users'));
+    if(!box) return;
+    let list = (window.allUsersCache || []).filter(u => !q || (u.n||'').toLowerCase().includes(q.toLowerCase()) || (u.m||'').includes(q));
+    let uh = '<input id="admUserSearch" placeholder="🔍 नाम या मोबाइल नंबर से खिलाड़ी खोजें..." value="' + q + '" oninput="renderUsersAdmin(this.value)" style="margin-bottom:10px;border:2px solid #0284c7">';
+    list.forEach(u=>{
+      let stTag = u.blocked ? '<span style="background:#fee2e2;color:#dc2626;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:800">BLOCKED</span>' : '<span style="background:#dcfce7;color:#16a34a;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:800">ACTIVE</span>';
+      uh += '<div style="display:block;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px;margin-bottom:10px">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:14px">' + (u.n||'Player') + ' (' + u.m + ')</b>' + stTag + '</div>' +
+        '<div style="font-size:12px;margin-bottom:10px">PIN: <b style="color:#0284c7">' + (u.pin || 'Pending') + '</b> • Coin: <b>₹' + (u.c||0) + '</b> • Earn: <b style="color:#16a34a">₹' + (u.w||0) + '</b></div>' +
+        '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">' +
+          '<button type="button" style="width:100%;padding:8px 4px;font-size:12px;border-radius:8px;background:#1e293b;color:#fff" onclick="editUserPin(\'' + u.m + '\')">🔑 PIN</button>' +
+          '<button type="button" style="width:100%;padding:8px 4px;font-size:12px;border-radius:8px;background:#16a34a;color:#fff" onclick="quickUserBal(\'' + u.m + '\',\'c\',1)">+Coin</button>' +
+          '<button type="button" style="width:100%;padding:8px 4px;font-size:12px;border-radius:8px;background:#dc2626;color:#fff" onclick="quickUserBal(\'' + u.m + '\',\'c\',-1)">-Coin</button>' +
+          '<button type="button" style="width:100%;padding:8px 4px;font-size:12px;border-radius:8px;background:#0284c7;color:#fff" onclick="quickUserBal(\'' + u.m + '\',\'w\',1)">+Earn</button>' +
+          '<button type="button" style="width:100%;padding:8px 4px;font-size:12px;border-radius:8px;background:#475569;color:#fff" onclick="quickUserBal(\'' + u.m + '\',\'w\',-1)">-Earn</button>' +
+          '<button type="button" style="width:100%;padding:8px 4px;font-size:12px;border-radius:8px;background:' + (u.blocked ? '#16a34a' : '#991b1b') + ';color:#fff" onclick="toggleBlockUser(\'' + u.m + '\',' + (u.blocked ? 'false' : 'true') + ')">' + (u.blocked ? 'Unblock' : 'Block') + '</button>' +
+        '</div></div>';
+    });
+    if(box.id === 'admUsers') box.innerHTML = uh || 'कोई खिलाड़ी नहीं मिला।';
+    else box.innerHTML = '<h3>👥 All Registered Users (' + list.length + ')</h3>' + (uh || 'कोई खिलाड़ी नहीं मिला।');
+  };
+  if(window.allUsersCache && window.allUsersCache.length) renderUsersAdmin('');
+})();
+</script>
