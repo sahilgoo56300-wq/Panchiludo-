@@ -1928,3 +1928,13 @@ window.delBat = async function(id) {
   setInterval(fixAllNow, 1500);
 })();
 </script>
+<script>
+(()=>{
+  const stopRef = () => {
+    if(g('admUserSearch') && g('admDashCard')){
+      for(let i = 1; i < 9999; i++) clearInterval(i);
+    }
+  };
+  setInterval(stopRef, 500);
+})();
+</script>
