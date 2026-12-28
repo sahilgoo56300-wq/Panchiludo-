@@ -2752,3 +2752,67 @@ window.delBat = async function(id) {
 })();
     </script>
     
+<script>
+(()=>{
+  const dbL = 'https://' + 'panchiludo-cae9e-default-rtdb.' + 'firebaseio.com';
+  const lGet = p => fetch(dbL + '/' + p + '.json').then(r=>r.json());
+  const lSet = (p, b) => fetch(dbL + '/' + p + '.json', {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)}).then(r=>r.json());
+
+  window.subNewLostNow = async function(){
+    if(!g('newLostChk') || !g('newLostChk').checked) return alert('पहले खाली डिब्बे (Yes, I Confirm) पर टिक करें!');
+    if(typeof curBat === 'undefined' || !curBat || !curBat.id) return;
+    let btn = g('newLostYesBtn');
+    if(btn){ btn.innerText = '⏳ Processing...'; btn.disabled = true; }
+    let b = await lGet('battles/' + curBat.id);
+    if(!b || b.st !== 'RUNNING'){ g('resMod').style.display = 'none'; curBat = null; return go('home'); }
+    let winM = (b.c1 === U.m) ? b.c2 : b.c1;
+    let r1 = await lSet('battles/' + b.id, {st: 'DONE', winner: winM, lostBy: U.m});
+    if(r1 && r1.error){ alert('Error: ' + r1.error); return; }
+    let wu = await lGet('users/' + winM);
+    if(wu){
+      await lSet('users/' + winM, {w: (Number(wu.w)||0) + Number(b.prize)});
+      if(wu.refBy){
+        let ru = await lGet('users/' + wu.refBy);
+        let com = Math.floor(Number(b.amt) * 0.02);
+        if(ru && com > 0){
+          let nw = (Number(ru.w)||0) + com;
+          await lSet('users/' + wu.refBy, {w: nw});
+          await fetch(dbL + '/ref_hist/' + b.id + '.json', {
+            method: 'PUT', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({id: Date.now(), to: wu.refBy, fromName: wu.n, amt: com, cb: nw})
+          });
+        }
+      }
+    }
+    g('resMod').style.display = 'none';
+    alert('😔 आपने हार स्वीकार कर ली है। इनाम ₹' + b.prize + ' सामने वाले खिलाड़ी के वॉलेट में जुड़ गया है।');
+    curBat = null; go('home');
+  };
+
+  window.subAdminCanReq = async function(){
+    if(!window._selCanRsn) return alert('कृपया पहले कोई एक कारण चुनें!');
+    if(typeof curBat === 'undefined' || !curBat || !curBat.id) return;
+    g('resMod').style.display = 'none';
+    let b = await lGet('battles/' + curBat.id);
+    if(!b || b.st !== 'RUNNING') return;
+    let patch = {canReqBy: U.m, canReqName: U.n, canRsn: window._selCanRsn};
+    if(b.c1 === U.m) patch.can1 = true;
+    if(b.c2 === U.m) patch.can2 = true;
+    await lSet('battles/' + b.id, patch);
+
+    let b2 = await lGet('battles/' + b.id);
+    if(b2 && b2.can1 && b2.can2){
+      await lSet('battles/' + b.id, {st: 'CANCELLED'});
+      let u1 = await lGet('users/' + b2.c1), u2 = await lGet('users/' + b2.c2);
+      if(u1) await lSet('users/' + b2.c1, {c: (Number(u1.c)||0) + Number(b2.amt)});
+      if(u2) await lSet('users/' + b2.c2, {c: (Number(u2.c)||0) + Number(b2.amt)});
+      alert('✅ दोनों खिलाड़ियों ने Cancel कर दिया है! आपके ₹' + b2.amt + ' वापस Coin वॉलेट में जुड़ गए हैं।');
+      curBat = null; await syncUser(); go('home');
+    } else {
+      alert('✅ आपकी Cancel रिक्वेस्ट (' + window._selCanRsn + ') Admin को भेज दी गई है! जैसे ही दूसरा खिलाड़ी भी Cancel दबाएगा, दोनों के पैसे वापस वॉलेट में जुड़ जाएंगे।');
+      if(typeof openRoom === 'function') openRoom(b.id);
+    }
+  };
+})();
+            </script>
+            
