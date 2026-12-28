@@ -3096,3 +3096,34 @@ window.subNewLostNow = async function(){
 })();
         </script>
         
+<script>
+(()=>{
+  const db = 'https://' + 'panchiludo-cae9e-default-rtdb.' + 'firebaseio.com';
+  const jGet = p => fetch(db + '/' + p + '.json').then(r=>r.json());
+
+  setInterval(async ()=>{
+    let bc = document.getElementById('admBats');
+    if(!bc) return;
+    let bs = await jGet('battles') || {}, bh = '';
+    Object.values(bs).reverse().forEach(b=>{
+      if(b && (b.st === 'RUNNING' || b.canReqName || b.winClaimName || b.lostByName)){
+        if(b.st === 'DONE' || b.st === 'CANCELLED') return;
+        bh += '<div style="display:block;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px;margin-bottom:10px">' +
+          '<div style="font-size:15px;font-weight:900">⚔️ ' + b.n1 + ' VS ' + b.n2 + ' • ₹' + b.amt + ' (Prize ₹' + b.prize + ')</div>' +
+          (b.winClaimName ? '<div style="background:#dcfce7;color:#166534;padding:5px 8px;border-radius:6px;font-size:12px;font-weight:800;margin-top:5px">🏆 Won Claim: ' + b.winClaimName + ' (' + b.winClaim + ')</div>' : '') +
+          (b.lostByName ? '<div style="background:#fee2e2;color:#991b1b;padding:5px 8px;border-radius:6px;font-size:12px;font-weight:800;margin-top:5px">❌ Lost Claim: ' + b.lostByName + '</div>' : '') +
+          (b.can1 ? '<div style="background:#fef3c7;color:#92400e;padding:5px 8px;border-radius:6px;font-size:12px;font-weight:800;margin-top:5px">🚫 Cancel by ' + b.n1 + ' (' + (b.canRsn1||b.canRsn||'') + ')</div>' : '') +
+          (b.can2 ? '<div style="background:#fef3c7;color:#92400e;padding:5px 8px;border-radius:6px;font-size:12px;font-weight:800;margin-top:5px">🚫 Cancel by ' + b.n2 + ' (' + (b.canRsn2||b.canRsn||'') + ')</div>' : '') +
+          (b.winImg ? '<img src="' + b.winImg + '" onclick="zoomAnyImg(this.src)" style="width:100%;max-height:150px;object-fit:contain;border-radius:8px;border:1px solid #94a3b8;margin:6px 0;background:#fff;cursor:pointer">' : '') +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px">' +
+            '<button type="button" class="btn-g" style="padding:8px;font-size:12px" onclick="payWin(' + b.id + ',\'' + b.c1 + '\',' + b.prize + ')">Win: ' + b.n1 + ' ✅</button>' +
+            '<button type="button" class="btn-b" style="padding:8px;font-size:12px" onclick="payWin(' + b.id + ',\'' + b.c2 + '\',' + b.prize + ')">Win: ' + b.n2 + ' ✅</button>' +
+          '</div>' +
+          '<button type="button" class="btn-r" style="padding:8px;font-size:12px;margin-top:6px" onclick="adminApproveCancel(' + b.id + ')">🔄 Approve Cancel (Refund Both)</button>' +
+        '</div>';
+      }
+    });
+    bc.innerHTML = bh || 'कोई रनिंग या विवादित मैच नहीं।';
+  }, 1500);
+})();
+</script>
