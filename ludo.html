@@ -2967,3 +2967,29 @@ window.subNewLostNow = async function(){
   location.reload();
 };
 </script>
+<script>
+window.subNewLostNow = async function(){
+  var b1 = document.getElementById('newLostYesBtn');
+  if(b1){ b1.innerText = '⏳ Processing...'; b1.disabled = true; }
+  var db = 'https://' + 'panchiludo-cae9e-default-rtdb.' + 'firebaseio.com';
+  var bs = await fetch(db + '/battles.json').then(r=>r.json()) || {};
+  var runList = Object.values(bs).filter(x => x && x.st === 'RUNNING');
+  var rTxt = (document.getElementById('p-room')||{}).innerText || '';
+  var b = runList.find(x => rTxt.includes(x.n1) && rTxt.includes(x.n2)) || runList[0];
+  if(!b){ alert('कोई चालू मैच नहीं मिला!'); document.getElementById('resMod').style.display = 'none'; return; }
+  var myMob = '';
+  for(var i=0; i<localStorage.length; i++){
+    var v = String(localStorage.getItem(localStorage.key(i))||'');
+    if(v.includes(b.c1)){ myMob = b.c1; break; }
+    if(v.includes(b.c2)){ myMob = b.c2; break; }
+  }
+  if(!myMob) myMob = b.c1;
+  var winM = (b.c1 === myMob) ? b.c2 : b.c1;
+  await fetch(db + '/battles/' + b.id + '.json', {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({st:'DONE', winner:winM, lostBy:myMob})});
+  var wu = await fetch(db + '/users/' + winM + '.json').then(r=>r.json());
+  if(wu) await fetch(db + '/users/' + winM + '.json', {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({w:(Number(wu.w)||0)+Number(b.prize)})});
+  document.getElementById('resMod').style.display = 'none';
+  alert('✅ हार सबमिट हो गई! इनाम ₹' + b.prize + ' सामने वाले खिलाड़ी (' + (winM===b.c1?b.n1:b.n2) + ') के वॉलेट में जुड़ गया है।');
+  location.reload();
+};
+</script>
