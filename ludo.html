@@ -1897,3 +1897,34 @@ window.delBat = async function(id) {
   }, 1500);
 })();
 </script>
+<script>
+(()=>{
+  const fixAllNow = async () => {
+    let pa = g('p-admin');
+    if(!pa || !pa.classList.contains('active')) return;
+    let uBox = g('admUsers');
+    if(uBox && !uBox.innerText.includes('लोड हो रहा है') && g('admDashCard')) return;
+    let us = await api('users') || {}, tx = await api('txns') || {};
+    let list = Object.values(us).filter(u => u && u.m);
+    window.allUsersCache = list;
+    let totDep = 0, totWd = 0;
+    Object.values(tx).forEach(t=>{
+      if(t && t.type === 'deposit' && t.st === 'Approved') totDep += Number(t.amt) || 0;
+      if(t && t.type === 'withdraw' && t.st === 'Approved') totWd += Number(t.amt) || 0;
+    });
+    if(!g('admDashCard')){
+      const dc = document.createElement('div');
+      dc.id = 'admDashCard'; dc.className = 'card';
+      dc.style.background = 'linear-gradient(135deg,#0f172a,#1e3a8a)'; dc.style.color = '#fff';
+      pa.insertBefore(dc, pa.firstChild);
+    }
+    g('admDashCard').innerHTML = '<h3 style="color:#facc15">📊 Live Business Summary</h3>' +
+      '<div style="display:flex;justify-content:space-between;text-align:center;font-size:12px">' +
+      '<div><div style="font-size:18px;font-weight:900">' + list.length + '</div>Players</div>' +
+      '<div><div style="font-size:18px;font-weight:900;color:#4ade80">₹' + totDep + '</div>Total Deposit</div>' +
+      '<div><div style="font-size:18px;font-weight:900;color:#f87171">₹' + totWd + '</div>Total Withdraw</div></div>';
+    if(typeof renderUsersAdmin === 'function') renderUsersAdmin('');
+  };
+  setInterval(fixAllNow, 1500);
+})();
+</script>
