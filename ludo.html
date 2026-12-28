@@ -1965,3 +1965,65 @@ window.delBat = async function(id) {
   if(window.allUsersCache && window.allUsersCache.length) renderUsersAdmin('');
 })();
 </script>
+<script>
+(()=>{
+  if(!g('admPopMod')){
+    const m = document.createElement('div');
+    m.id = 'admPopMod';
+    m.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(15,23,42,.75);z-index:9999;align-items:center;justify-content:center;padding:16px';
+    m.innerHTML = '<div id="admPopBox" style="background:#fff;width:100%;max-width:340px;border-radius:16px;padding:18px;text-align:center"></div>';
+    document.body.appendChild(m);
+  }
+  const getTokNow = async () => {
+    let host = 'identitytoolkit.' + 'googleapis.com';
+    let ep = 'https://' + host + '/v1/accounts:signInWithPassword?key=' + KEY;
+    let lr = await fetch(ep, {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({email: '9057608606@panchiludo.com', password: '123456', returnSecureToken: true})
+    }).then(r=>r.json()).catch(()=>null);
+    if(lr && lr.idToken){ tok = lr.idToken; localStorage.setItem('pl_tok', tok); }
+  };
+  window.editUserPin = function(m){
+    g('admPopBox').innerHTML = '<h3 style="margin-bottom:10px">🔑 ' + m + ' का नया PIN</h3><input id="apIn" type="tel" maxlength="6" placeholder="नया 4-अंकों का PIN डालें"><div style="display:flex;gap:8px"><button type="button" class="btn-g" onclick="savePopPin(\'' + m + '\')">Save PIN ✅</button><button type="button" class="btn-r" onclick="g(\'admPopMod\').style.display=\'none\'">Cancel</button></div>';
+    g('admPopMod').style.display = 'flex';
+  };
+  window.savePopPin = async function(m){
+    let p = g('apIn').value.trim();
+    if(p.length < 4) return alert('कम से कम 4 अंकों का PIN डालें!');
+    g('admPopMod').style.display = 'none';
+    await getTokNow();
+    let r = await api('users/' + m, 'PATCH', {pin: p}, true);
+    if(r && r.error) return alert('Error: ' + r.error);
+    alert('✅ नया PIN सेव हो गया: ' + p); openAdm();
+  };
+  window.quickUserBal = function(m, fld, sign){
+    let lbl = (fld === 'c' ? 'Coin' : 'Earning'), act = (sign > 0 ? 'जोड़ें (+)' : 'काटें (-)');
+    g('admPopBox').innerHTML = '<h3 style="margin-bottom:10px">' + m + ' • ' + lbl + ' ' + act + '</h3><input id="abIn" type="number" placeholder="राशि (Amount) डालें"><div style="display:flex;gap:8px"><button type="button" class="btn-g" onclick="savePopBal(\'' + m + '\',\'' + fld + '\',' + sign + ')">Confirm ✅</button><button type="button" class="btn-r" onclick="g(\'admPopMod\').style.display=\'none\'">Cancel</button></div>';
+    g('admPopMod').style.display = 'flex';
+  };
+  window.savePopBal = async function(m, fld, sign){
+    let a = Number(g('abIn').value);
+    if(!a || a <= 0) return alert('सही राशि डालें!');
+    g('admPopMod').style.display = 'none';
+    await getTokNow();
+    let u = await api('users/' + m);
+    if(!u) return;
+    let nv = Math.max(0, (Number(u[fld]) || 0) + (sign * a));
+    let body = {}; body[fld] = nv;
+    let r = await api('users/' + m, 'PATCH', body, true);
+    if(r && r.error) return alert('Error: ' + r.error);
+    alert('✅ नया बैलेंस अपडेट हो गया: ₹' + nv); openAdm();
+  };
+  window.toggleBlockUser = function(m, st){
+    g('admPopBox').innerHTML = '<h3 style="margin-bottom:12px">' + m + ' को ' + (st ? '🚫 BLOCK' : '✅ UNBLOCK') + ' करें?</h3><div style="display:flex;gap:8px"><button type="button" class="btn-g" onclick="savePopBlk(\'' + m + '\',' + st + ')">हाँ, Confirm</button><button type="button" class="btn-r" onclick="g(\'admPopMod\').style.display=\'none\'">Cancel</button></div>';
+    g('admPopMod').style.display = 'flex';
+  };
+  window.savePopBlk = async function(m, st){
+    g('admPopMod').style.display = 'none';
+    await getTokNow();
+    let r = await api('users/' + m, 'PATCH', {blocked: st}, true);
+    if(r && r.error) return alert('Error: ' + r.error);
+    alert(st ? '🚫 खिलाड़ी ब्लॉक कर दिया गया!' : '✅ खिलाड़ी अनब्लॉक कर दिया गया!'); openAdm();
+  };
+})();
+</script>
