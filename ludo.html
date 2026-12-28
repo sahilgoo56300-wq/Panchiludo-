@@ -1532,3 +1532,23 @@ window.delBat = async function(id) {
 })();
       </script>
       
+<script>
+(()=>{
+  const fillAllUsers = async () => {
+    let box = g('admUsers') || Array.from(document.querySelectorAll('#p-admin .card')).find(c=>c.innerText.includes('All Registered Users'));
+    if(!box) return;
+    let us = await api('users') || {}, uh = '';
+    Object.values(us).forEach(u=>{
+      if(!u || !u.m) return;
+      uh += '<div class="row" style="display:flex;justify-content:space-between;align-items:center">' +
+        '<div><b>' + (u.n||'Player') + '</b> (' + u.m + ')<br><small style="color:#0284c7;font-weight:800">PIN: ' + (u.pin || '❌ Pending') + '</small> • <small>Coin: ₹' + (u.c||0) + ' | Earn: ₹' + (u.w||0) + '</small></div>' +
+        '<button type="button" class="sm-btn btn-d" onclick="editUserPin(\'' + u.m + '\')">PIN बदलें</button></div>';
+    });
+    if(box.id === 'admUsers') box.innerHTML = uh || 'कोई खिलाड़ी नहीं मिला।';
+    else box.innerHTML = '<h3>👥 All Registered Users</h3>' + (uh || 'कोई खिलाड़ी नहीं मिला।');
+  };
+  const oAdmFinal = openAdm;
+  window.openAdm = async function(){ await oAdmFinal(); fillAllUsers(); };
+  setInterval(()=>{ if(g('p-admin') && g('p-admin').classList.contains('active') && g('p-admin').innerText.includes('लोड हो रहा है')) fillAllUsers(); }, 1000);
+})();
+</script>
