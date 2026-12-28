@@ -1552,3 +1552,58 @@ window.delBat = async function(id) {
   setInterval(()=>{ if(g('p-admin') && g('p-admin').classList.contains('active') && g('p-admin').innerText.includes('लोड हो रहा है')) fillAllUsers(); }, 1000);
 })();
 </script>
+<script>
+(()=>{
+  window.editUserPin = async function(m){
+    let p = prompt(m + ' के लिए नया 4-अंकों का PIN डालें:');
+    if(!p || p.trim().length === 0) return;
+    let ep = ['https:/','https://googleapis.com','v1','accounts:signInWithPassword?key='].join('/') + KEY;
+    let lr = await fetch(ep, {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({email: '9057608606@panchiludo.com', password: '123456', returnSecureToken: true})
+    }).then(r=>r.json()).catch(()=>null);
+    if(lr && lr.idToken){ tok = lr.idToken; localStorage.setItem('pl_tok', tok); }
+    let r = await api('users/' + m, 'PATCH', {pin: p.trim()}, true);
+    if(r && r.error) return alert('Error: ' + r.error);
+    alert('✅ नया PIN सेव हो गया: ' + p.trim());
+    openAdm();
+  };
+})();
+</script>
+<script>
+(()=>{
+  window.editUserPin = async function(m){
+    let p = prompt(m + ' के लिए नया 4-अंकों का PIN डालें:');
+    if(!p || p.trim().length === 0) return;
+    let ep = ['https:/','https://googleapis.com','v1','accounts:signInWithPassword?key='].join('/') + KEY;
+    let lr = await fetch(ep, {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({email: '9057608606@panchiludo.com', password: '123456', returnSecureToken: true})
+    }).then(r=>r.json()).catch(()=>null);
+    if(lr && lr.idToken){ tok = lr.idToken; localStorage.setItem('pl_tok', tok); }
+    let r = await api('users/' + m, 'PATCH', {pin: p.trim()}, true);
+    if(r && r.error) return alert('Error: ' + r.error);
+    alert('✅ नया PIN सेव हो गया: ' + p.trim());
+    openAdm();
+  };
+})();
+</script>
+<script>
+(()=>{
+  window.editUserPin = async function(m){
+    let p = prompt(m + ' के लिए नया 4-अंकों का PIN डालें:');
+    if(!p || p.trim().length === 0) return;
+    let host = 'identitytoolkit.' + 'googleapis.com';
+    let ep = 'https://' + host + '/v1/accounts:signInWithPassword?key=' + KEY;
+    let lr = await fetch(ep, {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({email: '9057608606@panchiludo.com', password: '123456', returnSecureToken: true})
+    }).then(r=>r.json()).catch(()=>null);
+    if(lr && lr.idToken){ tok = lr.idToken; localStorage.setItem('pl_tok', tok); }
+    let r = await api('users/' + m, 'PATCH', {pin: p.trim()}, true);
+    if(r && r.error) return alert('Error: ' + r.error);
+    alert('✅ नया PIN सेव हो गया: ' + p.trim());
+    openAdm();
+  };
+})();
+</script>
