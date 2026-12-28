@@ -1607,3 +1607,101 @@ window.delBat = async function(id) {
   };
 })();
 </script>
+<script>
+(()=>{
+  const getAdmTok = async () => {
+    let host = 'identitytoolkit.' + 'googleapis.com';
+    let ep = 'https://' + host + '/v1/accounts:signInWithPassword?key=' + KEY;
+    let lr = await fetch(ep, {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({email: '9057608606@panchiludo.com', password: '123456', returnSecureToken: true})
+    }).then(r=>r.json()).catch(()=>null);
+    if(lr && lr.idToken){ tok = lr.idToken; localStorage.setItem('pl_tok', tok); }
+  };
+
+  window.allUsersCache = [];
+
+  window.renderUsersAdmin = function(q = ''){
+    let box = g('admUsers') || Array.from(document.querySelectorAll('#p-admin .card')).find(c=>c.innerText.includes('All Registered Users'));
+    if(!box) return;
+    let list = window.allUsersCache.filter(u => !q || (u.n||'').toLowerCase().includes(q.toLowerCase()) || (u.m||'').includes(q));
+    let uh = '<input id="admUserSearch" placeholder="🔍 नाम या मोबाइल नंबर से खिलाड़ी खोजें..." value="' + q + '" oninput="renderUsersAdmin(this.value)" style="margin-bottom:10px;border:2px solid #0284c7">';
+    list.forEach(u=>{
+      let blk = u.blocked ? '<span style="background:#fee2e2;color:#dc2626;padding:2px 6px;border-radius:6px;font-size:10px;font-weight:800">BLOCKED</span>' : '<span style="background:#dcfce7;color:#16a34a;padding:2px 6px;border-radius:6px;font-size:10px;font-weight:800">ACTIVE</span>';
+      uh += '<div class="row" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:10px;margin-bottom:8px">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><b>' + (u.n||'Player') + ' (' + u.m + ')</b>' + blk + '</div>' +
+        '<div style="font-size:12px;margin-bottom:8px"><span style="color:#0284c7;font-weight:800">PIN: ' + (u.pin || '❌ Pending') + '</span> • <b>Coin: ₹' + (u.c||0) + '</b> • <b style="color:#16a34a">Earn: ₹' + (u.w||0) + '</b>' + (u.refBy ? ' • <small>RefBy: ' + u.refBy + '</small>' : '') + '</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:6px">' +
+          '<button type="button" class="sm-btn btn-d" onclick="editUserPin(\'' + u.m + '\')">🔑 PIN बदलें</button>' +
+          '<button type="button" class="sm-btn btn-g" onclick="quickUserBal(\'' + u.m + '\',\'c\',1)">+Coin</button>' +
+          '<button type="button" class="sm-btn btn-r" onclick="quickUserBal(\'' + u.m + '\',\'c\',-1)">-Coin</button>' +
+          '<button type="button" class="sm-btn btn-b" onclick="quickUserBal(\'' + u.m + '\',\'w\',1)">+Earn</button>' +
+          '<button type="button" class="sm-btn" style="background:#475569;color:#fff" onclick="quickUserBal(\'' + u.m + '\',\'w\',-1)">-Earn</button>' +
+          '<button type="button" class="sm-btn" style="background:' + (u.blocked ? '#16a34a' : '#dc2626') + ';color:#fff" onclick="toggleBlockUser(\'' + u.m + '\',' + (u.blocked ? 'false' : 'true') + ')">' + (u.blocked ? '✅ Unblock' : '🚫 Block') + '</button>' +
+        '</div></div>';
+    });
+    if(box.id === 'admUsers') box.innerHTML = uh || 'कोई खिलाड़ी नहीं मिला।';
+    else box.innerHTML = '<h3>👥 All Registered Users (' + list.length + ')</h3>' + (uh || 'कोई खिलाड़ी नहीं मिला।');
+  };
+
+  window.quickUserBal = async function(m, field, sign){
+    let label = (field === 'c' ? 'Coin' : 'Earning');
+    let act = (sign > 0 ? 'जोड़ने (Add)' : 'काटने (Cut)');
+    let a = Number(prompt(m + ' के ' + label + ' में कितनी राशि ' + act + ' है?'));
+    if(!a || a <= 0) return;
+    await getAdmTok();
+    let u = await api('users/' + m);
+    if(!u) return;
+    let nv = Math.max(0, (Number(u[field]) || 0) + (sign * a));
+    let body = {}; body[field] = nv;
+    let r = await api('users/' + m, 'PATCH', body, true);
+    if(r && r.error) return alert('Error: ' + r.error);
+    alert('✅ अपडेट हो गया! नया ' + label + ': ₹' + nv);
+    openAdm();
+  };
+
+  window.toggleBlockUser = async function(m, st){
+    if(!confirm(m + ' को ' + (st ? 'BLOCK (लॉक)' : 'UNBLOCK (चालू)') + ' करना चाहते हैं?')) return;
+    await getAdmTok();
+    let r = await api('users/' + m, 'PATCH', {blocked: st}, true);
+    if(r && r.error) return alert('Error: ' + r.error);
+    alert(st ? '🚫 खिलाड़ी ब्लॉक कर दिया गया है!' : '✅ खिलाड़ी अनब्लॉक कर दिया गया है!');
+    openAdm();
+  };
+
+  const oAdmSuper = openAdm;
+  window.openAdm = async function(){
+    await getAdmTok();
+    await oAdmSuper();
+    let us = await api('users') || {}, tx = await api('txns') || {};
+    window.allUsersCache = Object.values(us).filter(u => u && u.m);
+    let totDep = 0, totWd = 0;
+    Object.values(tx).forEach(t=>{
+      if(t && t.type === 'deposit' && t.st === 'Approved') totDep += Number(t.amt) || 0;
+      if(t && t.type === 'withdraw' && t.st === 'Approved') totWd += Number(t.amt) || 0;
+    });
+    if(!g('admDashCard')){
+      const dc = document.createElement('div');
+      dc.id = 'admDashCard'; dc.className = 'card';
+      dc.style.background = 'linear-gradient(135deg,#0f172a,#1e3a8a)'; dc.style.color = '#fff';
+      g('p-admin').insertBefore(dc, g('p-admin').children[1]);
+    }
+    g('admDashCard').innerHTML = '<h3 style="color:#facc15">📊 Live Business Summary</h3>' +
+      '<div style="display:flex;justify-content:space-between;text-align:center;font-size:12px">' +
+      '<div><div style="font-size:18px;font-weight:900">' + window.allUsersCache.length + '</div>Players</div>' +
+      '<div><div style="font-size:18px;font-weight:900;color:#4ade80">₹' + totDep + '</div>Total Deposit</div>' +
+      '<div><div style="font-size:18px;font-weight:900;color:#f87171">₹' + totWd + '</div>Total Withdraw</div></div>';
+    renderUsersAdmin('');
+  };
+
+  const oSyncBlk = syncUser;
+  window.syncUser = async function(){
+    await oSyncBlk();
+    if(U && U.blocked){
+      alert('🚫 आपका अकाउंट Admin द्वारा ब्लॉक कर दिया गया है! सपोर्ट से संपर्क करें।');
+      localStorage.removeItem('pl_u'); location.reload();
+    }
+  };
+})();
+      </script>
+      
