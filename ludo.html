@@ -2927,3 +2927,15 @@ document.addEventListener('click', function(e){
   }
 }, true);
 </script>
+<script>
+window.openNewLostBox = function(){
+  g('resBox').innerHTML = '<span onclick="g(\'resMod\').style.display=\'none\'" style="position:absolute;right:14px;top:10px;font-size:20px;cursor:pointer">✖</span>' +
+    '<h3 style="color:#1e3a8a;margin:14px 0 12px;font-size:17px;line-height:1.4">Are you sure you Lost this game?<br>क्या आप निश्चित हैं कि आप यह गेम हार गए हैं?</h3>' +
+    '<div id="lostBoxRow" onclick="let c=g(\'newLostChk\'),b=g(\'newLostYesBtn\');c.checked=!c.checked;b.disabled=!c.checked;b.style.opacity=c.checked?\'1\':\'0.55\'" style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:16px;font-size:16px;font-weight:800;color:#0284c7;cursor:pointer;padding:6px">' +
+      '<input id="newLostChk" type="checkbox" style="width:20px;height:20px;margin:0;pointer-events:none"> Yes, I Confirm' +
+    '</div>' +
+    '<button id="newLostYesBtn" type="button" class="btn-r" disabled style="opacity:0.55;margin-bottom:10px;padding:12px;font-size:15px" onclick="subNewLostNow()">Yes, I Lost</button>' +
+    '<button type="button" style="background:#fff;color:#0f172a;border:1px solid #94a3b8;padding:11px;font-size:15px" onclick="g(\'resMod\').style.display=\'none\'">No</button>';
+  g('resMod').style.display = 'flex';
+};
+</script>
