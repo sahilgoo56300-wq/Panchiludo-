@@ -2340,3 +2340,84 @@ window.delBat = async function(id) {
   document.body.appendChild(m);
 })();
 </script>
+<script>
+(()=>{
+  const dbK = 'https://' + 'panchiludo-cae9e-default-rtdb.' + 'firebaseio.com';
+  const kGet = p => fetch(dbK + '/' + p + '.json').then(r=>r.json());
+  const kSet = (p, b) => fetch(dbK + '/' + p + '.json', {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)}).then(r=>r.json());
+
+  window.openWdStep2 = function(){
+    let a = Number(g('wdS1').value);
+    let winBal = Number(U.w) || 0;
+    if(!a || a < 95) return alert('कम से कम ₹95 Withdraw कर सकते हैं!');
+    if(a > winBal) return alert('⚠️ आप केवल Winning Chips (₹' + winBal + ') ही Withdraw कर सकते हैं! Deposit Chips (₹' + (U.c || 0) + ') को Withdraw नहीं किया जा सकता।');
+    g('resBox').innerHTML = '<span onclick="g(\'resMod\').style.display=\'none\'" style="position:absolute;right:14px;top:10px;font-size:20px;cursor:pointer">✖</span><h3 style="margin-bottom:8px">Step 2: पेमेंट तरीका चुनें (₹' + a + ')</h3>' +
+      (a <= 2000 ? '<button type="button" class="btn-g" style="margin-bottom:8px" onclick="openWdForm(' + a + ',\'qr\')">📱 QR Code / UPI (₹2000 तक)</button>' : '<div style="background:#fee2e2;color:#dc2626;padding:8px;border-radius:8px;font-size:12px;font-weight:800;margin-bottom:8px">⚠️ ₹2,000 से ऊपर QR बंद है — नीचे Bank Account चुनें।</div>') +
+      '<button type="button" class="btn-b" onclick="openWdForm(' + a + ',\'bank\')">🏦 Bank Account (IFSC + Name)</button>';
+  };
+
+  const shrinkImg = file => new Promise(res => {
+    const r = new FileReader();
+    r.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        const maxW = 500, sc = Math.min(1, maxW / img.width);
+        c.width = img.width * sc; c.height = img.height * sc;
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        res(c.toDataURL('image/jpeg', 0.6));
+      };
+      img.src = e.target.result;
+    };
+    r.readAsDataURL(file);
+  });
+
+  window.subKycAll = async function(){
+    let nm = g('kyNm').value.trim(), ad = g('kyAd').value.trim(), ml = g('kyMl').value.trim();
+    let f1 = g('kyF1').files[0], f2 = g('kyF2').files[0];
+    if(!nm || ad.length !== 12 || !ml || !f1 || !f2) return alert('नाम, 12-अंकों का आधार नंबर, Gmail और दोनों आधार फोटो भरें!');
+    let btn = g('resBox').querySelector('button');
+    if(btn){ btn.innerText = '⏳ Uploading...'; btn.disabled = true; }
+    let i1 = await shrinkImg(f1), i2 = await shrinkImg(f2);
+    await kSet('users/' + U.m, {kyc:'Pending', kycName:nm, kycAadh:ad, kycMail:ml, kycF:i1, kycB:i2});
+    g('resMod').style.display = 'none';
+    await syncUser(); renderNewWallet();
+    alert('✅ KYC सबमिट हो गई! Admin Approve करते ही चालू हो जाएगी।');
+  };
+
+  setInterval(()=>{
+    if(!U) return;
+    document.querySelectorAll('.bdg').forEach(el=>{
+      if(el.innerText.includes('Coin')) el.innerHTML = '🟡 Coin ' + (U.c || 0) + ' +';
+      if(el.innerText.includes('Earning')) el.innerHTML = '💰 Earning ' + (U.w || 0);
+    });
+  }, 800);
+
+  const loadKycAdmNow = async () => {
+    let pa = g('p-admin');
+    if(!pa || !pa.classList.contains('active')) return;
+    let us = await kGet('users') || {}, kh = '';
+    Object.values(us).forEach(u=>{
+      if(u && u.kyc === 'Pending'){
+        kh += '<div class="row" style="background:#f8fafc;padding:10px;border-radius:10px;margin-bottom:8px"><b>' + u.kycName + ' (' + u.m + ')</b><br><small>Aadhaar: ' + u.kycAadh + ' | Gmail: ' + u.kycMail + '</small>' +
+          '<div style="display:flex;gap:6px;margin:6px 0"><img src="' + u.kycF + '" style="width:48%;max-height:100px;object-fit:contain;border:1px solid #cbd5e1"><img src="' + u.kycB + '" style="width:48%;max-height:100px;object-fit:contain;border:1px solid #cbd5e1"></div>' +
+          '<div style="display:flex;gap:6px"><button type="button" class="sm-btn btn-g" onclick="approveKycBox(\'' + u.m + '\',\'Approved\')">Approve KYC ✅</button><button type="button" class="sm-btn btn-r" onclick="approveKycBox(\'' + u.m + '\',\'Rejected\')">Reject ❌</button></div></div>';
+      }
+    });
+    if(!g('admKycCard')){
+      let kc = document.createElement('div'); kc.id = 'admKycCard'; kc.className = 'card';
+      pa.insertBefore(kc, pa.children[1] || pa.firstChild);
+    }
+    g('admKycCard').innerHTML = '<h3>🪪 Pending KYC Requests</h3>' + (kh || 'कोई पेंडिंग KYC नहीं।');
+  };
+
+  window.approveKycBox = async function(m, st){
+    await kSet('users/' + m, {kyc: st});
+    alert('✅ KYC ' + st + ' कर दी गई!');
+    if(U && U.m === m) await syncUser();
+    loadKycAdmNow();
+  };
+
+  setInterval(loadKycAdmNow, 1500);
+})();
+</script>
