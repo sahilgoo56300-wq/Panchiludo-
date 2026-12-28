@@ -2310,3 +2310,22 @@ window.delBat = async function(id) {
   window.appKyc = async function(m, st){ await wSet('users/' + m, {kyc:st}); alert('✅ KYC ' + st); openAdm(); };
 })();
 </script>
+<script>
+(()=>{
+  if(!g('kycWdMod')){
+    const m = document.createElement('div');
+    m.id = 'kycWdMod';
+    m.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(15,23,42,.8);z-index:999999;align-items:center;justify-content:center;padding:16px';
+    m.innerHTML = '<div id="kycWdBox" style="background:#fff;width:100%;max-width:360px;border-radius:16px;padding:18px;position:relative;text-align:center;max-height:88vh;overflow-y:auto"></div>';
+    document.body.appendChild(m);
+  }
+  const fixModIds = () => {
+    window.g = (id) => {
+      if(id === 'resMod') return document.getElementById('kycWdMod');
+      if(id === 'resBox') return document.getElementById('kycWdBox');
+      return document.getElementById(id);
+    };
+  };
+  fixModIds();
+})();
+</script>
