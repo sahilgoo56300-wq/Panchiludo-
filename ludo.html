@@ -2062,3 +2062,87 @@ window.delBat = async function(id) {
   }, true);
 })();
 </script>
+<script>
+(()=>{
+  const dbUrl = 'https://' + 'panchiludo-cae9e-default-rtdb.' + 'firebaseio.com';
+  const dbSet = (p, b) => fetch(dbUrl + '/' + p + '.json', {
+    method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(b)
+  }).then(r => r.json());
+  const dbGet = (p) => fetch(dbUrl + '/' + p + '.json').then(r => r.json());
+
+  if(!g('finPop')){
+    let d = document.createElement('div'); d.id = 'finPop';
+    d.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:99999;align-items:center;justify-content:center;padding:16px';
+    d.innerHTML = '<div id="finBox" style="background:#fff;width:100%;max-width:340px;border-radius:16px;padding:18px;text-align:center"></div>';
+    document.body.appendChild(d);
+  }
+
+  const showPop = (title, ph, onOk) => {
+    g('finBox').innerHTML = '<h3 style="margin-bottom:10px">' + title + '</h3>' +
+      (ph ? '<input id="finIn" type="number" placeholder="' + ph + '" style="margin-bottom:10px">' : '') +
+      '<div style="display:flex;gap:8px"><button id="finYes" type="button" class="btn-g">Confirm ✅</button>' +
+      '<button id="finNo" type="button" class="btn-r">Cancel</button></div>';
+    g('finPop').style.display = 'flex';
+    g('finNo').onclick = () => { g('finPop').style.display = 'none'; };
+    g('finYes').onclick = async () => {
+      let v = ph ? g('finIn').value.trim() : '1';
+      g('finPop').style.display = 'none';
+      await onOk(v);
+    };
+  };
+
+  document.addEventListener('click', async (e) => {
+    let btn = e.target.closest('button');
+    if(!btn || !g('p-admin') || !g('p-admin').classList.contains('active')) return;
+    let txt = btn.innerText.trim(), card = btn.closest('.card');
+
+    if(card && card.innerText.includes('Direct Chips')){
+      e.stopImmediatePropagation();
+      let ins = card.querySelectorAll('input');
+      let m = ins[0] ? ins[0].value.trim() : '', a = ins[1] ? Number(ins[1].value) : 0;
+      if(m.length !== 10 || a <= 0) return alert('सही 10-अंकों का नंबर और राशि डालें!');
+      let isAdd = txt.includes('Add'), fld = txt.includes('Winning') ? 'w' : 'c';
+      let u = await dbGet('users/' + m);
+      if(!u || !u.m) return alert('यह नंबर रजिस्टर नहीं है!');
+      let nv = Math.max(0, (Number(u[fld]) || 0) + (isAdd ? a : -a));
+      let body = {}; body[fld] = nv;
+      await dbSet('users/' + m, body);
+      alert('✅ सफल! ' + m + ' का नया बैलेंस: ₹' + nv);
+      if(U && U.m === m) syncUser();
+      openAdm(); return;
+    }
+
+    let uCard = btn.parentElement && btn.parentElement.parentElement;
+    if(uCard && uCard.innerText.includes('PIN:') && uCard.innerText.includes('Coin:')){
+      e.stopImmediatePropagation();
+      let match = uCard.innerText.match(/\((\d{10})\)/);
+      if(!match) return;
+      let m = match[1];
+      if(txt.includes('PIN')){
+        showPop('🔑 ' + m + ' का नया PIN', '4-अंकों का PIN डालें', async (p) => {
+          if(p.length < 4) return alert('4 अंकों का PIN डालें!');
+          await dbSet('users/' + m, {pin: p});
+          alert('✅ नया PIN सेव हो गया: ' + p); openAdm();
+        });
+      } else if(txt.includes('Coin') || txt.includes('Earn')){
+        let fld = txt.includes('Coin') ? 'c' : 'w', sign = txt.startsWith('+') ? 1 : -1;
+        showPop(m + ' • ' + (fld==='c'?'Coin':'Earning') + (sign>0?' जोड़ें (+)':' काटें (-)'), 'राशि डालें', async (val) => {
+          let a = Number(val); if(!a || a <= 0) return;
+          let u = await dbGet('users/' + m);
+          let nv = Math.max(0, (Number(u[fld]) || 0) + (sign * a));
+          let body = {}; body[fld] = nv;
+          await dbSet('users/' + m, body);
+          alert('✅ नया बैलेंस: ₹' + nv); if(U && U.m === m) syncUser(); openAdm();
+        });
+      } else if(txt.includes('Block') || txt.includes('Unblock')){
+        let st = txt === 'Block';
+        showPop(m + ' को ' + (st ? '🚫 BLOCK' : '✅ UNBLOCK') + ' करें?', '', async () => {
+          await dbSet('users/' + m, {blocked: st});
+          alert(st ? '🚫 ब्लॉक हो गया!' : '✅ अनब्लॉक हो गया!'); openAdm();
+        });
+      }
+    }
+  }, true);
+})();
+                </script>
+                
