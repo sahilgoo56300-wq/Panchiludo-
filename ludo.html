@@ -2146,3 +2146,167 @@ window.delBat = async function(id) {
 })();
                 </script>
                 
+<script>
+(()=>{
+  const dbW = 'https://' + 'panchiludo-cae9e-default-rtdb.' + 'firebaseio.com';
+  const wSet = (p, b) => fetch(dbW + '/' + p + '.json', {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)}).then(r=>r.json());
+  const wPut = (p, b) => fetch(dbW + '/' + p + '.json', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)}).then(r=>r.json());
+  const wGet = (p) => fetch(dbW + '/' + p + '.json').then(r=>r.json());
+
+  window.renderNewWallet = function(){
+    if(!U || !g('p-wallet')) return;
+    let kOk = (U.kyc === 'Approved'), kPd = (U.kyc === 'Pending');
+    let stH = kOk
+      ? '<div style="display:flex;align-items:center;gap:12px"><div style="width:42px;height:42px;border-radius:50%;background:#e0f2fe;display:flex;align-items:center;justify-content:center;font-size:22px;position:relative">👤<span style="position:absolute;bottom:0;right:0;width:12px;height:12px;background:#16a34a;border-radius:50%;border:2px solid #fff"></span></div><div><div style="font-size:11px;color:#64748b;font-weight:800">ACCOUNT STATUS</div><div style="font-size:16px;font-weight:900">Verification Completed</div></div></div>'
+      : '<div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:11px;color:#dc2626;font-weight:800">ACCOUNT STATUS</div><div style="font-size:15px;font-weight:900">' + (kPd ? '⏳ KYC Pending Review' : '⚠️ KYC Not Completed') + '</div></div>' + (kPd ? '' : '<button type="button" class="sm-btn btn-b" onclick="openKycStep()">New KYC</button>') + '</div>';
+
+    g('p-wallet').innerHTML = '<h2 style="text-align:center;margin:4px 0 12px;font-size:20px">My wallet</h2>' +
+      '<div class="card">' + stH + '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">' +
+        '<div style="background:linear-gradient(160deg,#334155,#1e293b);color:#fff;border-radius:16px;padding:14px;position:relative">' +
+          '<span style="position:absolute;top:12px;right:12px;background:#f59e0b;color:#fff;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px">₹</span>' +
+          '<div style="font-size:11px;font-weight:800;color:#cbd5e1">DEPOSIT CHIPS</div><div style="font-size:22px;font-weight:900;margin:10px 0 6px">₹ ' + (U.c||0) + '</div>' +
+          '<div style="font-size:12px;color:#cbd5e1;margin-bottom:12px">Available for play</div>' +
+          '<button type="button" style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;padding:9px;border-radius:10px;font-size:13px" onclick="openAddChipsBox()">Add Chips</button>' +
+        '</div>' +
+        '<div style="background:linear-gradient(160deg,#0f4c5c,#083344);color:#fff;border-radius:16px;padding:14px;position:relative">' +
+          '<span style="position:absolute;top:12px;right:12px;background:#f59e0b;color:#fff;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px">₹</span>' +
+          '<div style="font-size:11px;font-weight:800;color:#bae6fd">WINNING CHIPS</div><div style="font-size:22px;font-weight:900;margin:10px 0 6px">₹ ' + (U.w||0) + '</div>' +
+          '<div style="font-size:12px;color:#bae6fd;margin-bottom:12px">Withdrawable balance</div>' +
+          '<button type="button" style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;padding:9px;border-radius:10px;font-size:13px" onclick="openWdStep1()">Withdraw</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="card" style="background:#f8fafc;border:1px solid #cbd5e1"><h3>🔄 Earning को पहले Add Chips (Coin) में लें</h3>' +
+        '<div style="display:flex;gap:8px"><input id="e2cIn" type="number" placeholder="Amount (₹50+)" style="margin:0"><button type="button" class="btn-g" style="width:135px" onclick="convEarnToChip()">Add to Chips</button></div>' +
+      '</div>' +
+      '<div class="card" style="text-align:center;color:#475569;font-size:13px;font-weight:700">Your transactions are 100% secure and encrypted.</div>';
+  };
+
+  window.convEarnToChip = async function(){
+    let a = Number(g('e2cIn').value);
+    if(!a || a < 50) return alert('कम से कम ₹50 डालें!');
+    await syncUser();
+    if((U.w||0) < a) return alert('Earning में पर्याप्त बैलेंस नहीं है!');
+    await wSet('users/' + U.m, {w:(U.w||0)-a, c:(U.c||0)+a});
+    await syncUser(); renderNewWallet();
+    alert('✅ ₹' + a + ' आपकी Earning से Add Chips (Coin) में जुड़ गए हैं!');
+  };
+
+  window.openAddChipsBox = function(){
+    g('resBox').innerHTML = '<span onclick="g(\'resMod\').style.display=\'none\'" style="position:absolute;right:14px;top:10px;font-size:20px;cursor:pointer">✖</span><h3>➕ Add Chips (QR / UPI)</h3><div style="background:#f1f5f9;padding:8px;border-radius:8px;font-size:13px;margin:8px 0">UPI ID: <b>9057608606@ybl</b></div><input id="ndAmt" type="number" placeholder="Amount (₹50+)"><input id="ndUtr" placeholder="12-अंकों का UTR नंबर"><input id="ndImg" type="file" accept="image/*"><button type="button" class="btn-g" onclick="subNewDep()">Submit Deposit</button>';
+    g('resMod').style.display = 'flex';
+  };
+
+  window.subNewDep = async function(){
+    let a = Number(g('ndAmt').value), utr = g('ndUtr').value.trim(), f = g('ndImg').files[0];
+    if(a < 50 || !utr) return alert('Amount और UTR डालें!');
+    let img = f ? await toB64(f) : '', id = Date.now();
+    await wPut('txns/' + id, {id, m:U.m, n:U.n, type:'deposit', amt:a, utr, img, st:'Pending'});
+    g('resMod').style.display = 'none'; alert('✅ Deposit Request भेज दी गई है!');
+  };
+
+  window.openWdStep1 = function(){
+    if(U.kyc !== 'Approved'){ if(confirm('⚠️ Withdraw के लिए पहले New KYC पूरा करें! अभी करें?')) openKycStep(); return; }
+    g('resBox').innerHTML = '<span onclick="g(\'resMod\').style.display=\'none\'" style="position:absolute;right:14px;top:10px;font-size:20px;cursor:pointer">✖</span><h3>💸 Step 1: Withdraw राशि डालें</h3><div style="font-size:12px;color:#64748b;margin:6px 0">उपलब्ध Winning: <b>₹' + (U.w||0) + '</b> (Min ₹95)</div><input id="wdS1" type="number" placeholder="Amount (₹95+)"><div style="font-size:11px;color:#0284c7;margin-bottom:8px;font-weight:700">₹2000 तक QR Code या Bank दोनों। ₹2000 से ऊपर केवल Bank Account।</div><button type="button" class="btn-b" onclick="openWdStep2()">Next →</button>';
+    g('resMod').style.display = 'flex';
+  };
+
+  window.openWdStep2 = function(){
+    let a = Number(g('wdS1').value);
+    if(!a || a < 95) return alert('कम से कम ₹95 डालें!');
+    if((U.w||0) < a) return alert('कम Winning बैलेंस!');
+    g('resBox').innerHTML = '<span onclick="g(\'resMod\').style.display=\'none\'" style="position:absolute;right:14px;top:10px;font-size:20px;cursor:pointer">✖</span><h3 style="margin-bottom:8px">Step 2: पेमेंट तरीका चुनें (₹' + a + ')</h3>' +
+      (a <= 2000 ? '<button type="button" class="btn-g" style="margin-bottom:8px" onclick="openWdForm(' + a + ',\'qr\')">📱 QR Code / UPI (₹2000 तक)</button>' : '<div style="background:#fee2e2;color:#dc2626;padding:8px;border-radius:8px;font-size:12px;font-weight:800;margin-bottom:8px">⚠️ ₹2000 से ऊपर QR बंद है — नीचे Bank Account चुनें।</div>') +
+      '<button type="button" class="btn-b" onclick="openWdForm(' + a + ',\'bank\')">🏦 Bank Account (IFSC + Name)</button>';
+  };
+
+  window.openWdForm = function(a, md){
+    if(md === 'qr'){
+      g('resBox').innerHTML = '<span onclick="g(\'resMod\').style.display=\'none\'" style="position:absolute;right:14px;top:10px;font-size:20px;cursor:pointer">✖</span><h3 style="margin-bottom:8px">📱 QR Code / UPI (₹' + a + ')</h3><input id="wdUpiIn" placeholder="UPI ID या फोन नंबर"><div style="font-size:12px;text-align:left;margin-bottom:4px">QR Code फोटो अपलोड करें:</div><input id="wdQrF" type="file" accept="image/*"><button type="button" class="btn-g" onclick="subWdAll(' + a + ',\'qr\')">Submit Withdraw ✅</button>';
+    } else {
+      g('resBox').innerHTML = '<span onclick="g(\'resMod\').style.display=\'none\'" style="position:absolute;right:14px;top:10px;font-size:20px;cursor:pointer">✖</span><h3 style="margin-bottom:8px">🏦 Bank Details (₹' + a + ')</h3><input id="bkNm" placeholder="Account Holder Name"><input id="bkAc" type="tel" placeholder="Bank Account Number"><input id="bkIf" placeholder="IFSC Code"><button type="button" class="btn-g" onclick="subWdAll(' + a + ',\'bank\')">Submit Withdraw ✅</button>';
+    }
+  };
+
+  window.subWdAll = async function(a, md){
+    let info = '', img = '';
+    if(md === 'qr'){
+      let u = g('wdUpiIn').value.trim(), f = g('wdQrF').files[0];
+      if(!u && !f) return alert('UPI ID डालें या QR फोटो अपलोड करें!');
+      if(f) img = await toB64(f);
+      info = 'QR/UPI: ' + (u || 'QR Photo');
+    } else {
+      let nm = g('bkNm').value.trim(), ac = g('bkAc').value.trim(), ifc = g('bkIf').value.trim().toUpperCase();
+      if(!nm || !ac || !ifc) return alert('नाम, अकाउंट नंबर और IFSC Code तीनों भरें!');
+      info = 'BANK | Name: ' + nm + ' | A/C: ' + ac + ' | IFSC: ' + ifc;
+    }
+    await syncUser();
+    if((U.w||0) < a) return alert('कम Winning बैलेंस!');
+    await wSet('users/' + U.m, {w:(U.w||0)-a});
+    let id = Date.now();
+    await wPut('txns/' + id, {id, m:U.m, n:U.n, type:'withdraw', amt:a, utr:info, img, st:'Pending'});
+    g('resMod').style.display = 'none'; await syncUser(); renderNewWallet();
+    alert('✅ ₹' + a + ' की Withdraw Request भेज दी गई है!');
+  };
+
+  window.openKycStep = function(){
+        g('resBox').innerHTML = '<span onclick="g(\'resMod\').style.display=\'none\'" style="position:absolute;right:14px;top:10px;font-size:20px;cursor:pointer">✖</span>' +
+      '<h3 style="margin-bottom:10px">🪪 New KYC Verification</h3>' +
+      '<input id="kyNm" placeholder="आधार में लिखा पूरा नाम (Full Name)">' +
+      '<input id="kyAd" type="tel" maxlength="12" placeholder="12-अंकों का आधार नंबर (Aadhaar Number)">' +
+      '<input id="kyMl" type="email" placeholder="आपका Gmail ID">' +
+      '<div style="font-size:12px;text-align:left;margin:4px 0">1. आधार फ्रंट फोटो (आगे की तरफ़):</div><input id="kyF1" type="file" accept="image/*">' +
+      '<div style="font-size:12px;text-align:left;margin:4px 0">2. आधार बैक फोटो (पीछे की तरफ़):</div><input id="kyF2" type="file" accept="image/*">' +
+      '<button type="button" class="btn-g" onclick="subKycAll()">Submit KYC ✅</button>';
+    g('resMod').style.display = 'flex';
+  };
+
+  window.subKycAll = async function(){
+    let nm = g('kyNm').value.trim(), ad = g('kyAd').value.trim(), ml = g('kyMl').value.trim();
+    let f1 = g('kyF1').files[0], f2 = g('kyF2').files[0];
+    if(!nm || ad.length !== 12 || !ml || !f1 || !f2) return alert('नाम, 12-अंकों का आधार नंबर, Gmail और दोनों आधार फोटो भरें!');
+    let i1 = await toB64(f1), i2 = await toB64(f2);
+    await wSet('users/' + U.m, {kyc:'Pending', kycName:nm, kycAadh:ad, kycMail:ml, kycF:i1, kycB:i2});
+    g('resMod').style.display = 'none'; await syncUser(); renderNewWallet();
+    alert('✅ KYC सबमिट हो गई! Admin Approve करते ही चालू हो जाएगी।');
+  };
+
+  const oGo2 = go;
+  window.go = function(p){
+    oGo2(p);
+    if(p === 'wallet') renderNewWallet();
+    if(p === 'prof' && U && !g('pKycBtn')){
+      let b = document.createElement('button'); b.id = 'pKycBtn'; b.type = 'button'; b.className = 'btn-b'; b.style.marginBottom = '8px';
+      b.innerText = (U.kyc === 'Approved' ? '✅ KYC Verified' : '🪪 New KYC Verify करें');
+      b.onclick = () => openKycStep();
+      g('p-prof').querySelector('.card').insertBefore(b, g('admEnterBtn'));
+    }
+  };
+
+  const oAdm2 = openAdm;
+  window.openAdm = async function(){
+    await oAdm2();
+    let us = await wGet('users') || {}, tx = await wGet('txns') || {}, kh = '', wh = '';
+    Object.values(us).forEach(u=>{
+      if(u && u.kyc === 'Pending'){
+        kh += '<div class="row"><b>' + u.kycName + ' (' + u.m + ')</b><br><small>Aadhaar: ' + u.kycAadh + ' | Gmail: ' + u.kycMail + '</small>' +
+          '<div style="display:flex;gap:6px;margin:6px 0"><img src="' + u.kycF + '" style="width:48%;max-height:90px;object-fit:contain"><img src="' + u.kycB + '" style="width:48%;max-height:90px;object-fit:contain"></div>' +
+          '<div style="display:flex;gap:6px"><button type="button" class="sm-btn btn-g" onclick="appKyc(\'' + u.m + '\',\'Approved\')">Approve ✅</button><button type="button" class="sm-btn btn-r" onclick="appKyc(\'' + u.m + '\',\'Rejected\')">Reject ❌</button></div></div>';
+      }
+    });
+    if(!g('admKycCard')){
+      let kc = document.createElement('div'); kc.id = 'admKycCard'; kc.className = 'card';
+      g('p-admin').insertBefore(kc, g('p-admin').children[2]);
+    }
+    g('admKycCard').innerHTML = '<h3>🪪 Pending KYC Requests</h3>' + (kh || 'कोई पेंडिंग KYC नहीं।');
+    Object.values(tx).reverse().forEach(t=>{
+      if(t && t.type === 'withdraw' && t.st === 'Pending'){
+        wh += '<div class="row"><b>' + t.n + ' (' + t.m + ') • ₹' + t.amt + '</b><br><small>' + t.utr + '</small>' + (t.img ? '<img src="' + t.img + '" style="width:100%;max-height:130px;object-fit:contain;margin:6px 0">' : '') + '<div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="sm-btn btn-g" onclick="appWd(' + t.id + ')">Paid ✅</button><button type="button" class="sm-btn btn-r" onclick="rejWd(' + t.id + ',\'' + t.m + '\',' + t.amt + ')">Reject ❌</button></div></div>';
+      }
+    });
+    if(g('admWds')) g('admWds').innerHTML = wh || 'कोई पेंडिंग Withdraw नहीं।';
+  };
+
+  window.appKyc = async function(m, st){ await wSet('users/' + m, {kyc:st}); alert('✅ KYC ' + st); openAdm(); };
+})();
+</script>
