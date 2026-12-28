@@ -2886,3 +2886,31 @@ window.delBat = async function(id) {
 })();
     </script>
     
+<script>
+(()=>{
+  const dbZ = 'https://' + 'panchiludo-cae9e-default-rtdb.' + 'firebaseio.com';
+  const zGet = p => fetch(dbZ + '/' + p + '.json').then(r=>r.json());
+  const zSet = (p, b) => fetch(dbZ + '/' + p + '.json', {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)}).then(r=>r.json());
+  const myMob = () => {
+    try { return (typeof U !== 'undefined' && U && U.m) ? U.m : JSON.parse(localStorage.getItem('pl_u')||'{}').m; } catch(e){ return ''; }
+  };
+
+  window.subNewLostNow = async function(){
+    if(!g('newLostChk') || !g('newLostChk').checked) return alert('पहले खाली डिब्बे (Yes, I Confirm) पर टिक करें!');
+    let m = myMob();
+    if(!m) return alert('कृपया पहले Login करें!');
+    let btn = g('newLostYesBtn');
+    if(btn){ btn.innerText = '⏳ Processing...'; btn.disabled = true; }
+    let bs = await zGet('battles') || {};
+    let b = Object.values(bs).find(x => x && x.st === 'RUNNING' && (x.c1 === m || x.c2 === m));
+    if(!b){ g('resMod').style.display = 'none'; return go('home'); }
+    let winM = (b.c1 === m) ? b.c2 : b.c1;
+    await zSet('battles/' + b.id, {st: 'DONE', winner: winM, lostBy: m});
+    let wu = await zGet('users/' + winM);
+    if(wu) await zSet('users/' + winM, {w: (Number(wu.w)||0) + Number(b.prize)});
+    g('resMod').style.display = 'none';
+    alert('😔 हार सबमिट हो गई! इनाम ₹' + b.prize + ' सामने वाले के वॉलेट में जुड़ गया है।');
+    go('home');
+  };
+})();
+</script>
