@@ -4171,3 +4171,134 @@ setInterval(async () => {
   }, true);
 })();
 </script>
+<script>
+(()=>{
+  const db = 'https://' + 'panchiludo-cae9e-default-rtdb.' + 'firebaseio.com';
+  const gJ = p => fetch(db + '/' + p + '.json').then(r=>r.json());
+  const pJ = (p, b) => fetch(db + '/' + p + '.json', {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)}).then(r=>r.json());
+
+  const getMob = () => {
+    if(typeof U !== 'undefined' && U && U.m) return String(U.m);
+    for(let st of [sessionStorage, localStorage]){
+      try {
+        for(let i=0; i<st.length; i++){
+          let x = String(st.getItem(st.key(i))||'').match(/\b[6-9]\d{9}\b/);
+          if(x) return x[0];
+        }
+      } catch(e){}
+    }
+    return '';
+  };
+
+  window.actWinAdm = async (bid, winMob, prize) => {
+    let b = await gJ('battles/' + bid);
+    if(!b || b.st === 'DONE') return alert('यह मैच पहले ही सेटल हो चुका है!');
+    let realWinMob = String(winMob);
+    let winName = (realWinMob === String(b.c1)) ? b.n1 : b.n2;
+    await pJ('battles/' + bid, {st:'DONE', winner:realWinMob, winnerName:winName});
+    let wu = await gJ('users/' + realWinMob);
+    if(wu) await pJ('users/' + realWinMob, {w:(Number(wu.w)||0) + Number(prize)});
+    alert('✅ विजेता ' + winName + ' (' + realWinMob + ') के वॉलेट में ₹' + prize + ' जोड़ दिए गए!');
+  };
+  window.payWin = window.actWinAdm;
+
+  const lockRoomBtns = (msg) => {
+    let pr = document.getElementById('p-room');
+    if(!pr) return;
+    pr.querySelectorAll('button').forEach(b => {
+      let t = b.innerText.trim();
+      if(t.includes('Won') || t.includes('Submitted') || t.includes('Submitting') || t.includes('Lost') || t === 'Cancel' || t.includes('Waiting') || t.includes('Accept Cancel')){
+        b.style.setProperty('display', 'none', 'important');
+      }
+    });
+    let fInp = pr.querySelector('input[type="file"]');
+    if(fInp) fInp.style.setProperty('display', 'none', 'important');
+    if(!document.getElementById('plAllInOneLock')){
+      let box = document.createElement('div');
+      box.id = 'plAllInOneLock';
+      box.style.cssText = 'background:#fef3c7;border:1px solid #f59e0b;color:#92400e;padding:12px;border-radius:10px;font-weight:800;font-size:13px;text-align:center;margin:10px 0';
+      box.innerText = msg || '⏳ आपने अपना फ़ैसला सबमिट कर दिया है — अब दोबारा कोई ऑप्शन नहीं आएगा।';
+      let target = pr.querySelector('input[type="file"]')?.parentElement || pr.querySelector('.card') || pr;
+      target.appendChild(box);
+    }
+  };
+
+  let qrB64 = '';
+  document.addEventListener('change', e => {
+    if(e.target && e.target.type === 'file'){
+      let f = e.target.files[0];
+      if(!f) return;
+      let rd = new FileReader();
+      rd.onload = ev => {
+        let im = new Image();
+        im.onload = () => {
+          let cv = document.createElement('canvas');
+          let sc = Math.min(1, 500 / im.width);
+          cv.width = im.width * sc; cv.height = im.height * sc;
+          cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+          qrB64 = cv.toDataURL('image/jpeg', 0.6);
+        };
+        im.src = ev.target.result;
+      };
+      rd.readAsDataURL(f);
+    }
+  }, true);
+
+  document.addEventListener('click', async e => {
+    let btn = e.target.closest('button');
+    if(!btn) return;
+    let txt = btn.innerText.trim();
+
+    if(btn.id === 'fpYesLost' || txt.includes('Yes, I Lost')){
+      e.stopImmediatePropagation();
+      btn.innerText = '⏳ Processing...'; btn.disabled = true;
+      let m = getMob();
+      let bs = await gJ('battles') || {};
+      let runs = Object.values(bs).filter(x => x && x.st === 'RUNNING');
+      let rTxt = (document.getElementById('p-room')||{}).innerText || '';
+      let b = runs.find(x => String(x.c1) === m || String(x.c2) === m) || runs.find(x => rTxt.includes(x.n1) && rTxt.includes(x.n2)) || runs[0];
+      if(!b){
+        document.querySelectorAll('#plFastPop,#resMod').forEach(x=>x.remove());
+        return alert('कोई चालू मैच नहीं मिला!');
+      }
+      if(!m || (String(b.c1) !== m && String(b.c2) !== m)) m = String(b.c1);
+      let winM = (String(b.c1) === m) ? String(b.c2) : String(b.c1);
+      let winNm = (winM === String(b.c1)) ? b.n1 : b.n2;
+      let lostNm = (m === String(b.c1)) ? b.n1 : b.n2;
+      await pJ('battles/' + b.id, {st:'DONE', winner:winM, winnerName:winNm, lostBy:m, lostByName:lostNm});
+      let wu = await gJ('users/' + winM);
+      if(wu) await pJ('users/' + winM, {w:(Number(wu.w)||0) + Number(b.prize)});
+      document.querySelectorAll('#plFastPop,#resMod').forEach(x=>x.style.display='none');
+      let rc = (rTxt.match(/\b\d{6,10}\b/)||['room'])[0];
+      let msg = '✅ आपने I Lost सबमिट कर दिया है — इनाम ' + winNm + ' के वॉलेट में जुड़ गया।';
+      localStorage.setItem('pl_locked_' + rc, msg);
+      lockRoomBtns(msg);
+      alert('✅ हार सबमिट हो गई! इनाम ₹' + b.prize + ' सामने वाले (' + winNm + ') के वॉलेट में जुड़ गया है।');
+      return;
+    }
+
+    if(txt.includes('Submit Withdraw')){
+      e.stopImmediatePropagation();
+      let modal = btn.closest('div');
+      let upiInp = modal ? modal.querySelector('input[type="text"],input:not([type="file"])') : null;
+      let upiVal = upiInp ? upiInp.value.trim() : '';
+      let amtMatch = modal ? modal.innerText.match(/₹\s*(\d+)/) : null;
+      let wAmt = amtMatch ? Number(amtMatch[1]) : 0;
+      let m = getMob();
+      if(!m) return alert('कृपया पहले लॉगिन करें!');
+      let u = await gJ('users/' + m);
+      if(!u) return alert('यूज़र डेटा नहीं मिला!');
+      if(!wAmt || wAmt > Number(u.w||0)) return alert('पर्याप्त Earning बैलेंस नहीं है!');
+      if(!upiVal && !qrB64) return alert('कृपया UPI ID डालें या QR Code फोटो चुनें!');
+      btn.innerText = '⏳ Submitting...'; btn.disabled = true;
+      let tid = 'W' + Date.now();
+      await pJ('users/' + m, {w: Number(u.w||0) - wAmt});
+      await pJ('txns/' + tid, {id:tid, mob:m, name:u.n||'Player', type:'Withdraw', amt:wAmt, upi:upiVal, img:qrB64, st:'Pending', time:new Date().toLocaleString()});
+      qrB64 = '';
+      if(modal && modal.parentElement) modal.parentElement.style.display = 'none';
+      alert('✅ ₹' + wAmt + ' की Withdraw रिक्वेस्ट Admin को भेज दी गई है!');
+    }
+  }, true);
+})();
+        </script>
+        
