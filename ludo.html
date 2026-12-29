@@ -4302,3 +4302,38 @@ setInterval(async () => {
 })();
         </script>
         
+<script>
+(()=>{
+  const db = 'https://' + 'panchiludo-cae9e-default-rtdb.' + 'firebaseio.com';
+  const gJ = p => fetch(db + '/' + p + '.json').then(r=>r.json());
+  const pJ = (p, b) => fetch(db + '/' + p + '.json', {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)}).then(r=>r.json());
+
+  const fixExistingTxns = async () => {
+    let tx = await gJ('txns') || {};
+    for(let [k, v] of Object.entries(tx)){
+      if(v && v.type === 'Withdraw' && !v.t){
+        await pJ('txns/' + k, {
+          m: v.mob || '9057608606',
+          n: v.name || 'Sahil',
+          t: 'withdraw',
+          a: Number(v.amt || 0),
+          s: v.st || 'Pending',
+          upi: v.upi || '',
+          img: v.img || '',
+          d: v.time || new Date().toLocaleString()
+        });
+      }
+    }
+  };
+  fixExistingTxns();
+
+  document.addEventListener('click', async e => {
+    let btn = e.target.closest('button');
+    if(!btn) return;
+    if(btn.innerText.includes('Submit Withdraw')){
+      setTimeout(fixExistingTxns, 900);
+      setTimeout(fixExistingTxns, 2200);
+    }
+  }, true);
+})();
+</script>
