@@ -3175,3 +3175,216 @@ window.subNewLostNow = async function(){
   }, true);
 })();
 </script>
+<script>
+(()=>{
+  for(let i = 1; i < 9999; i++) clearInterval(i);
+
+  const db = 'https://' + 'panchiludo-cae9e-default-rtdb.' + 'firebaseio.com';
+  const gJ = p => fetch(db + '/' + p + '.json').then(r=>r.json());
+  const pJ = (p, b) => fetch(db + '/' + p + '.json', {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)}).then(r=>r.json());
+
+  const getMob = () => {
+    try {
+      let s = JSON.parse(localStorage.getItem('pl_u') || localStorage.getItem('user') || '{}');
+      if(s && s.m) return s.m;
+    } catch(e){}
+    if(typeof U !== 'undefined' && U && U.m) return U.m;
+    return '';
+  };
+
+  const showPop = (html) => {
+    let old = document.getElementById('plFastPop');
+    if(old) old.remove();
+    let d = document.createElement('div');
+    d.id = 'plFastPop';
+    d.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.88);z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:16px';
+    d.innerHTML = '<div style="background:#fff;width:100%;max-width:350px;border-radius:16px;padding:18px;position:relative;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4)">' +
+      '<button id="fpClose" type="button" style="position:absolute;right:10px;top:8px;width:32px;height:32px;border-radius:50%;background:#f1f5f9;color:#0f172a;font-size:16px;padding:0">✖</button>' + html + '</div>';
+    document.body.appendChild(d);
+    document.getElementById('fpClose').onclick = () => d.remove();
+  };
+
+  const lockMyRoomBtns = (msg) => {
+    let pr = document.getElementById('p-room');
+    if(!pr) return;
+    pr.querySelectorAll('button').forEach(b => {
+      let t = b.innerText.trim();
+      if(t.includes('I Won') || t.includes('I Lost') || t === 'Cancel' || t.includes('Waiting') || t.includes('Accept Cancel')){
+        b.style.display = 'none';
+      }
+    });
+    let fInp = pr.querySelector('input[type="file"]');
+    if(fInp) fInp.style.display = 'none';
+    if(!document.getElementById('plLockedMsg')){
+      let box = document.createElement('div');
+      box.id = 'plLockedMsg';
+      box.style.cssText = 'background:#fef3c7;border:1px solid #f59e0b;color:#92400e;padding:12px;border-radius:10px;font-weight:800;font-size:13px;text-align:center;margin:10px 0';
+      box.innerText = msg || '⏳ आपने अपना फ़ैसला सबमिट कर दिया है — प्रतीक्षा करें...';
+      let target = pr.querySelector('.card') || pr;
+      target.appendChild(box);
+    }
+  };
+
+  const findMyMatch = async () => {
+    let m = getMob();
+    let bs = await gJ('battles') || {};
+    let runs = Object.values(bs).filter(x => x && x.st === 'RUNNING');
+    if(m){
+      let exact = runs.find(x => x.c1 === m || x.c2 === m);
+      if(exact) return {b: exact, m: m};
+    }
+    let rTxt = (document.getElementById('p-room')||{}).innerText || '';
+    let byName = runs.find(x => rTxt.includes(x.n1) && rTxt.includes(x.n2)) || runs[0];
+    return byName ? {b: byName, m: m || byName.c1} : null;
+  };
+
+  const syncAllClean = async () => {
+    let m = getMob();
+    if(m){
+      let u = await gJ('users/' + m);
+      if(u){
+        if(typeof U !== 'undefined' && U){ U.c = u.c; U.w = u.w; }
+        document.querySelectorAll('.bdg').forEach(el => {
+          if(el.innerText.includes('Coin')) el.innerHTML = '🟡 Coin ' + (u.c || 0) + ' +';
+          if(el.innerText.includes('Earning')) el.innerHTML = '💰 Earning ' + (u.w || 0);
+        });
+      }
+    }
+    let pr = document.getElementById('p-room');
+    if(pr && pr.classList.contains('active')){
+      let res = await findMyMatch();
+      if(res && res.b){
+        let b = res.b, me = res.m;
+        if((b.c1 === me && b.act1) || (b.c2 === me && b.act2)){
+          lockMyRoomBtns('⏳ आपने अपना फ़ैसला (' + (b.c1 === me ? b.act1 : b.act2) + ') सबमिट कर दिया है — अब दोबारा बटन नहीं दिखेगा।');
+        }
+      }
+    }
+  };
+  syncAllClean();
+  setInterval(syncAllClean, 2500);
+
+  let savedWinPic = '';
+  document.addEventListener('change', e => {
+    if(e.target && e.target.type === 'file' && e.target.closest('#p-room')){
+      let f = e.target.files[0];
+      if(!f) return;
+      let rd = new FileReader();
+      rd.onload = ev => {
+        let im = new Image();
+        im.onload = () => {
+          let cv = document.createElement('canvas');
+          let sc = Math.min(1, 550 / im.width);
+          cv.width = im.width * sc; cv.height = im.height * sc;
+          cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+          savedWinPic = cv.toDataURL('image/jpeg', 0.65);
+        };
+        im.src = ev.target.result;
+      };
+      rd.readAsDataURL(f);
+    }
+  }, true);
+
+  document.addEventListener('click', async e => {
+    let btn = e.target.closest('button');
+    if(!btn) return;
+    let txt = btn.innerText.trim();
+
+    if(txt.includes('+ Add Chips') || txt.includes('- Cut Chips') || txt.includes('+ Add Winning') || txt.includes('- Cut Winning')){
+      setTimeout(syncAllClean, 900);
+    }
+
+    if(!document.getElementById('p-room') || !document.getElementById('p-room').classList.contains('active')) return;
+
+    if(txt.includes('I Won')){
+      e.stopImmediatePropagation();
+      if(!savedWinPic) return alert('पहले जीतने का Screenshot चुनें!');
+      let res = await findMyMatch();
+      if(!res) return alert('कोई चालू मैच नहीं मिला!');
+      let b = res.b, m = res.m;
+      let nm = (m === b.c1) ? b.n1 : b.n2;
+      let patch = {winClaim: m, winClaimName: nm, winImg: savedWinPic};
+      if(b.c1 === m) patch.act1 = 'WON';
+      if(b.c2 === m) patch.act2 = 'WON';
+      await pJ('battles/' + b.id, patch);
+      savedWinPic = '';
+      lockMyRoomBtns('⏳ आपने I Won सबमिट कर दिया है — Admin चेक करके इनाम देंगे।');
+      alert('✅ आपका Win Screenshot Admin को भेज दिया गया है!');
+    }
+
+    else if(txt.includes('I Lost') && btn.id !== 'fpYesLost'){
+      e.stopImmediatePropagation();
+      showPop(
+        '<h3 style="color:#1e3a8a;margin:14px 0 18px;font-size:17px;line-height:1.4">Are you sure you Lost this game?<br>क्या आप निश्चित हैं कि आप यह गेम हार गए हैं?</h3>' +
+        '<button id="fpYesLost" type="button" class="btn-r" style="margin-bottom:10px;padding:13px;font-size:16px">Yes, I Lost ✅</button>' +
+        '<button id="fpNoLost" type="button" style="background:#fff;color:#0f172a;border:1px solid #94a3b8;padding:11px;font-size:15px">No</button>'
+      );
+      document.getElementById('fpNoLost').onclick = () => document.getElementById('plFastPop').remove();
+      document.getElementById('fpYesLost').onclick = async function(){
+        this.innerText = '⏳ Processing...'; this.disabled = true;
+        let res = await findMyMatch();
+        if(!res){ document.getElementById('plFastPop').remove(); return alert('कोई चालू मैच नहीं मिला!'); }
+        let b = res.b, m = res.m;
+        let winM = (b.c1 === m) ? b.c2 : b.c1;
+        let winNm = (winM === b.c1) ? b.n1 : b.n2;
+        let lostNm = (m === b.c1) ? b.n1 : b.n2;
+        let patch = {st: 'DONE', winner: winM, lostBy: m, lostByName: lostNm};
+        if(b.c1 === m) patch.act1 = 'LOST';
+        if(b.c2 === m) patch.act2 = 'LOST';
+        await pJ('battles/' + b.id, patch);
+        let wu = await gJ('users/' + winM);
+        if(wu) await pJ('users/' + winM, {w: (Number(wu.w)||0) + Number(b.prize)});
+        document.getElementById('plFastPop').remove();
+        lockMyRoomBtns('✅ आपने I Lost सबमिट कर दिया है — इनाम सामने वाले को दे दिया गया।');
+        alert('✅ हार सबमिट हो गई! इनाम ₹' + b.prize + ' सामने वाले (' + winNm + ') के वॉलेट में जुड़ गया है।');
+        syncAllClean();
+      };
+    }
+
+    else if(txt === 'Cancel' || txt.includes('Waiting') || txt.includes('Accept Cancel')){
+      e.stopImmediatePropagation();
+      let rsns = ['No Room code','Not joined','Not Playing','Dont Want to Play','Opponent Abusing','Game not Started','Others'];
+      let sel = '';
+      let tags = rsns.map(r => '<button type="button" class="sm-btn fpTag" style="background:#0f3d5e;color:#fff;padding:8px 13px;border-radius:20px;margin:4px;font-size:12px">' + r + '</button>').join('');
+      showPop(
+        '<h3 style="color:#1e3a8a;margin:12px 0 4px;font-size:18px">We would like to know more</h3>' +
+        '<div style="font-size:13px;color:#475569;margin-bottom:12px">Select Reason for cancelling</div>' +
+        '<div style="text-align:left;margin-bottom:14px">' + tags + '</div>' +
+        '<button id="fpSubCan" type="button" class="btn-r" style="padding:12px;font-size:15px">Submit</button>'
+      );
+      document.querySelectorAll('.fpTag').forEach(el => {
+        el.onclick = () => {
+          document.querySelectorAll('.fpTag').forEach(x => x.style.background = '#0f3d5e');
+          el.style.background = '#16a34a';
+          sel = el.innerText.trim();
+        };
+      });
+      document.getElementById('fpSubCan').onclick = async function(){
+        if(!sel) return alert('कृपया पहले कोई एक कारण चुनें!');
+        this.innerText = '⏳ Submitting...'; this.disabled = true;
+        let res = await findMyMatch();
+        if(!res){ document.getElementById('plFastPop').remove(); return; }
+        let b = res.b, m = res.m;
+        let nm = (m === b.c1) ? b.n1 : b.n2;
+        let patch = {canReqBy: m, canReqName: nm, canRsn: sel};
+        if(b.c1 === m){ patch.can1 = true; patch.canRsn1 = sel; patch.act1 = 'CANCEL'; }
+        if(b.c2 === m){ patch.can2 = true; patch.canRsn2 = sel; patch.act2 = 'CANCEL'; }
+        await pJ('battles/' + b.id, patch);
+        let b2 = await gJ('battles/' + b.id);
+        document.getElementById('plFastPop').remove();
+        lockMyRoomBtns('⏳ आपने Cancel (' + sel + ') सबमिट कर दिया है — प्रतीक्षा करें...');
+        if(b2 && b2.can1 && b2.can2){
+          await pJ('battles/' + b.id, {st: 'CANCELLED'});
+          let u1 = await gJ('users/' + b2.c1), u2 = await gJ('users/' + b2.c2);
+          if(u1) await pJ('users/' + b2.c1, {c: (Number(u1.c)||0) + Number(b2.amt)});
+          if(u2) await pJ('users/' + b2.c2, {c: (Number(u2.c)||0) + Number(b2.amt)});
+                    alert('✅ दोनों खिलाड़ियों ने Cancel कर दिया! आपके ₹' + b2.amt + ' वापस वॉलेट में जुड़ गए हैं।');
+          syncAllClean();
+        } else {
+          alert('✅ आपकी Cancel रिक्वेस्ट (' + sel + ') Admin को भेज दी गई है! दूसरा खिलाड़ी भी Cancel दबाएगा तो दोनों के पैसे तुरंत वापस जुड़ जाएंगे।');
+        }
+      };
+    }
+  }, true);
+})();
+</script>
