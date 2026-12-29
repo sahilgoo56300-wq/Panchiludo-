@@ -1274,3 +1274,69 @@ window.doLogin = async function(){
   if(typeof syncLoop === 'function'){ syncLoop(); setInterval(syncLoop, 3500); }
 })();
 </script>
+<script>
+(()=>{
+  const buildStaticView = () => {
+    if(typeof U === 'undefined' || !U) return setTimeout(buildStaticView, 300);
+    let pHome = document.getElementById('p-home');
+    if(pHome && !document.getElementById('classicLandingBox')){
+      let box = document.createElement('div');
+      box.id = 'classicLandingBox';
+      box.innerHTML =
+        '<div class="hero-grid">' +
+          '<div class="hero-card" onclick="document.getElementById(\'classicLandingBox\').style.display=\'none\';document.getElementById(\'battleArenaWrap\').style.display=\'block\'">' +
+            '<span class="live-dot">● LIVE</span>' +
+            '<div style="font-size:48px;margin:6px 0">🎲</div>' +
+            '<div style="font-size:19px;font-weight:900">LUDO</div>' +
+            '<div style="font-size:13px;color:#38bdf8;font-weight:800">Classic</div>' +
+          '</div>' +
+          '<div class="hero-card" onclick="window.open(\'https://wa.\'+\'me/919057608606\')">' +
+            '<span class="live-dot">● LIVE</span>' +
+            '<div style="width:54px;height:54px;border-radius:50%;background:#22c55e;color:#fff;font-size:30px;display:flex;align-items:center;justify-content:center;margin:6px auto;box-shadow:0 4px 10px rgba(34,197,94,.4)">📞</div>' +
+            '<div style="font-size:17px;font-weight:900">SUPPORT</div>' +
+            '<div style="font-size:11px;color:#4ade80;font-weight:800">9057608606</div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="text-align:center;font-weight:900;color:#0f2942;margin-bottom:8px">Our Tournaments</div>' +
+        '<div class="tour-banner">24×7 SUPPORT • DEPOSIT AND WITHDRAWAL</div>';
+
+      let arena = document.createElement('div');
+      arena.id = 'battleArenaWrap';
+      arena.style.display = 'none';
+      let bk = document.createElement('button');
+      bk.className = 'sm-btn btn-d'; bk.style.marginBottom = '10px';
+      bk.innerText = '← Back to Home';
+      bk.onclick = () => { arena.style.display = 'none'; box.style.display = 'block'; };
+      arena.appendChild(bk);
+      while(pHome.children.length > 1){ arena.appendChild(pHome.children[1]); }
+      pHome.appendChild(box);
+      pHome.appendChild(arena);
+    }
+
+    let pProf = document.getElementById('p-profile');
+    if(pProf){
+      let html = (String(U.m) === ADMIN_MOB ? '<button class="btn-d" style="margin-bottom:12px" onclick="go(\'admin\')">👑 Owner Admin Panel खोलें</button>' : '') +
+        '<div class="prof-card" style="text-align:center">' +
+          '<div style="width:68px;height:68px;border-radius:50%;background:#dbeafe;color:#1d4ed8;font-size:32px;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;border:3px solid #0284c7">👤</div>' +
+          '<div class="prof-row" style="text-align:left"><div class="prof-lbl">FULL NAME</div><div class="prof-val">' + (U.kycName||U.n||'Player') + '</div></div>' +
+          '<div class="prof-row" style="text-align:left"><div class="prof-lbl">PHONE NUMBER</div><div class="prof-val">' + U.m + '</div></div>' +
+          '<div class="prof-row" style="text-align:left;border:none"><div class="prof-lbl">EMAIL ADDRESS</div><div class="prof-val">' + (U.gmail||'Not Added') + '</div></div>' +
+        '</div>' +
+        '<div class="prof-card" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" onclick="go(\'wallet\')">' +
+          '<div><b>💳 Wallet</b><br><small style="color:#64748b">Manage Funds (Coins: ₹'+(U.c||0)+')</small></div><b>›</b>' +
+        '</div>' +
+        '<div class="prof-card" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" onclick="go(\'wallet\')">' +
+          '<div><b>🪪 KYC STATUS</b><br><small style="color:'+(U.kyc==='Verified'?'#16a34a':'#dc2626')+';font-weight:800">'+(U.kyc==='Verified'?'KYC Verified ✅':(U.kyc==='Pending'?'Verification Pending ⏳':'Complete Verification'))+'</small></div><b>›</b>' +
+        '</div>' +
+        '<div style="text-align:center;font-size:12px;font-weight:900;color:#475569;margin:8px 0">GAME DETAILS</div>' +
+        '<div class="grid2" style="margin-bottom:12px">' +
+          '<div class="prof-card" style="margin:0;text-align:center"><small style="color:#64748b;font-weight:800">COIN BALANCE</small><div style="font-size:18px;font-weight:900;color:#16a34a">₹'+(U.c||0)+'</div></div>' +
+          '<div class="prof-card" style="margin:0;text-align:center"><small style="color:#64748b;font-weight:800">REFERRAL</small><div style="font-size:18px;font-weight:900;color:#0284c7">₹'+(U.w||0)+'</div></div>' +
+        '</div>' +
+        '<button class="btn-r" onclick="doLogout()">🚪 Log Out of Account</button>';
+      pProf.innerHTML = html;
+    }
+  };
+  buildStaticView();
+})();
+</script>
