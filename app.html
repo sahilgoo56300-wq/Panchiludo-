@@ -836,3 +836,103 @@ window.doLogin = async function(){
   setInterval(upgradeUI, 800);
 })();
 </script>
+<script>
+(()=>{
+  const REAL_UPI = 'paytmqr5o26t0@ptys';
+  const REAL_NAME = 'Panchi';
+
+  window.downloadPayQr = () => {
+    let img = document.getElementById('livePayQr');
+    if(!img) return;
+    let a = document.createElement('a');
+    a.href = img.src;
+    a.download = 'Panchi_Ludo_QR.png';
+    a.target = '_blank';
+    a.click();
+  };
+
+  window.submitDep = async () => {
+    let a = Number(document.getElementById('depAmt')?.value || 0);
+    let utr = (document.getElementById('depUtr')?.value || '').trim();
+    if(!a || a < 50) return alert('❌ कम से कम ₹50 डालना अनिवार्य है!');
+    if(a > 50000) return alert('❌ एक बार में अधिकतम ₹50,000 तक ही जमा कर सकते हैं!');
+    if(!/^\d{12}$/.test(utr) || /^(\d)\1{11}$/.test(utr) || utr === '123456789012' || utr === '012345678901'){
+      return alert('❌ गलत या नकली UTR नंबर! पेमेंट के बाद ऐप से असली 12-अंकों का UTR नंबर देखकर डालें।');
+    }
+    let allTx = await gJ('txns') || {};
+    let dup = Object.values(allTx).find(x => x && String(x.utr) === utr);
+    if(dup) return alert('❌ यह UTR नंबर (' + utr + ') पहले ही इस्तेमाल हो चुका है! कृपया नए पेमेंट का असली UTR डालें।');
+    let id = 'D' + Date.now();
+    await pJ('txns/' + id, {id, m:U.m, n:U.n, t:'deposit', mode:'QR_ONLY', a, utr, s:'Pending', d:new Date().toLocaleString()});
+    closeModal('depMod');
+    alert('✅ ₹' + a + ' की QR Deposit रिक्वेस्ट (UTR: ' + utr + ') सही जाँच के बाद Admin को भेज दी गई है!');
+  };
+
+  window.submitFullKyc = async () => {
+    if(U && U.kyc === 'Verified') return alert('✅ आपकी KYC पहले से Verified है!');
+    let kName = (document.getElementById('kycFullName')?.value || '').trim();
+    let aadhaar = (document.getElementById('kycAadhaar')?.value || '').trim();
+    let gmail = (document.getElementById('kycGmail')?.value || '').trim();
+
+    if(!/^[a-zA-Z\u0900-\u097F\s]{3,40}$/.test(kName)) return alert('❌ गलत नाम! आधार कार्ड पर लिखा सही पूरा नाम डालें।');
+    if(!/^\d{12}$/.test(aadhaar) || /^(\d)\1{11}$/.test(aadhaar) || /^[01]/.test(aadhaar)){
+      return alert('❌ गलत Aadhaar नंबर! 12 अंकों का असली आधार नंबर डालें।');
+    }
+    if(!/^[^\s@]+@gmail\.com$/i.test(gmail)) return alert('❌ गलत Gmail! केवल सही @gmail.com पता डालें।');
+    if(!imgs.kycFront || !imgs.kycBack) return alert('❌ आधार कार्ड के दोनों तरफ़ (Front और Back) के फ़ोटो अपलोड करना अनिवार्य है!');
+
+    let allUsers = await gJ('users') || {};
+    let dupAadhaar = Object.values(allUsers).find(x => x && String(x.m) !== String(U.m) && String(x.kycNum) === aadhaar);
+    if(dupAadhaar){
+      return alert('❌ इस Aadhaar नंबर (' + aadhaar + ') से पहले ही एक खाता (' + (dupAadhaar.n||'User') + ') KYC कर चुका है! एक आधार से केवल एक ही KYC हो सकती है।');
+    }
+
+    await pJ('users/' + U.m, {
+      n: kName,
+      kyc: 'Pending',
+      kycName: kName,
+      kycNum: aadhaar,
+      gmail: gmail,
+      kycImg: imgs.kycFront,
+      kycBackImg: imgs.kycBack,
+      kycDate: new Date().toLocaleString()
+    });
+    imgs.kycFront = ''; imgs.kycBack = '';
+    alert('✅ आपका KYC डेटा (नाम + एकमात्र Aadhaar + Gmail + दोनों फ़ोटो) सही जाँच के बाद Admin को भेज दिया गया है!');
+    syncLoop();
+  };
+
+  setInterval(() => {
+    let depBox = document.querySelector('#depMod .modal-box');
+    if(depBox && !document.getElementById('qrOnlyTag')){
+      depBox.innerHTML =
+        '<button class="close-x" onclick="closeModal(\'depMod\')">✖</button>' +
+        '<h3 id="qrOnlyTag">📷 Scan QR & Add Coins (Min ₹50)</h3>' +
+        '<div style="font-size:12px;color:#16a34a;font-weight:800;margin-bottom:4px">केवल नीचे दिए QR Code को स्कैन करके पेमेंट करें</div>' +
+        '<img id="livePayQr" src="https://qrserver.com' + encodeURIComponent('upi://pay?pa='+REAL_UPI+'&pn='+REAL_NAME+'&cu=INR') + '" style="width:190px;height:190px;border:2px solid #0284c7;border-radius:12px;padding:6px;background:#fff;margin:4px auto;display:block">' +
+        '<button type="button" class="sm-btn btn-d" style="margin-bottom:8px" onclick="downloadPayQr()">Download QR Code 📥</button>' +
+        '<input id="depAmt" type="number" placeholder="1. कितने Coins लेने हैं? (Min ₹50)" oninput="updateDepQr()">' +
+        '<input id="depUtr" type="tel" maxlength="12" placeholder="2. पेमेंट का 12-अंकों का असली UTR नंबर डालें">' +
+        '<button class="btn-g" onclick="submitDep()">Verify UTR & Submit ✅</button>';
+    }
+
+    let kCard = document.getElementById('fullKycCard');
+    if(kCard && !document.getElementById('kycFullName')){
+      if(U && U.kyc === 'Verified'){
+        kCard.innerHTML = '<h3>🪪 KYC Verification (<span style="color:#16a34a">Verified ✅</span>)</h3><div style="font-size:13px;color:#166534;font-weight:700">नाम: ' + (U.kycName||U.n) + ' • Aadhaar: ' + U.kycNum + ' (सत्यापित व लॉक)</div>';
+      } else {
+        kCard.innerHTML =
+          '<h3>🪪 Complete KYC Verification (<span id="kycStText">' + ((U&&U.kyc)||'Pending') + '</span>)</h3>' +
+          '<input id="kycFullName" type="text" value="' + ((U&&U.n)||'') + '" placeholder="आधार कार्ड पर लिखा पूरा सही नाम">' +
+          '<input id="kycAadhaar" type="tel" maxlength="12" placeholder="12 अंकों का Aadhaar नंबर (1 आधार = 1 KYC)">' +
+          '<input id="kycGmail" type="email" placeholder="आपका सही Gmail (example@gmail.com)">' +
+          '<div style="font-size:12px;font-weight:800;margin:4px 0">📄 आधार कार्ड Front फोटो (आगे का हिस्सा):</div>' +
+          '<input type="file" accept="image/*" onchange="readImg(this,\'kycFront\')">' +
+          '<div style="font-size:12px;font-weight:800;margin:4px 0">📄 आधार कार्ड Back फोटो (पीछे का हिस्सा):</div>' +
+          '<input type="file" accept="image/*" onchange="readImg(this,\'kycBack\')">' +
+          '<button class="btn-d" onclick="submitFullKyc()">Verify & Submit KYC ✅</button>';
+      }
+    }
+  }, 700);
+})();
+</script>
