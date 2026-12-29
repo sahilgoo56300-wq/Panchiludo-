@@ -1112,3 +1112,159 @@ window.doLogin = async function(){
   setInterval(applyNewDesign, 900);
 })();
 </script>
+<script>
+(()=>{
+  const fmtBattleTime = (b) => {
+    if(b.time) return b.time;
+    let rawId = String(b.id || '').replace(/\D/g, '');
+    if(rawId.length >= 13){
+      let dt = new Date(Number(rawId.slice(0, 13)));
+      if(!isNaN(dt.getTime())) return dt.toLocaleString('en-IN', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:true});
+    }
+    return '29 Dec 2026, 08:30 PM';
+  };
+
+  window.openClassicArena = () => {
+    let land = document.getElementById('classicLandingBox');
+    let arena = document.getElementById('battleArenaWrap');
+    if(land) land.style.display = 'none';
+    if(arena) arena.style.display = 'block';
+  };
+
+  window.closeClassicArena = () => {
+    let land = document.getElementById('classicLandingBox');
+    let arena = document.getElementById('battleArenaWrap');
+    if(arena) arena.style.display = 'none';
+    if(land) land.style.display = 'block';
+  };
+
+  window.createBattle = async () => {
+    let amt = Number(document.getElementById('bAmt').value);
+    if(amt < 50) return alert('❌ कम से कम ₹50 का मैच लगाएं!');
+    if(Number(U.c || 0) < amt) return alert('❌ पर्याप्त Coin नहीं हैं!');
+
+    let bs = await gJ('battles') || {};
+    let myOpenCount = Object.values(bs).filter(x => x && x.st === 'OPEN' && String(x.c1) === String(U.m)).length;
+    if(myOpenCount >= 2){
+      return alert('❌ आप एक साथ अधिकतम 2 Open Table ही लगा सकते हैं! तीसरी टेबल लगाने के लिए पहले किसी एक टेबल को Delete करें या मैच पूरा होने दें।');
+    }
+
+    let id = 'B' + Date.now();
+    let prize = Math.floor(amt * 1.9);
+    let nowStr = new Date().toLocaleString('en-IN', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:true});
+    await pJ('users/' + U.m, {c: Number(U.c) - amt});
+    await pJ('battles/' + id, {id, c1:U.m, n1:U.n, amt, prize, st:'OPEN', code:'', time:nowStr});
+    document.getElementById('bAmt').value = '';
+    syncLoop();
+  };
+
+  let curHistTab2 = 'wallet';
+  window.switchHistTab = (t) => { curHistTab2 = t; loadHistory(); };
+
+  window.loadHistory = async () => {
+    let [tx, bs] = await Promise.all([gJ('txns'), gJ('battles')]);
+    let tabs = ['wallet','game','penalty','bonus'].map(t =>
+      '<div class="h-tab '+(curHistTab2===t?'act':'')+'" onclick="switchHistTab(\''+t+'\')">'+t[0].toUpperCase()+t.slice(1)+'</div>'
+    ).join('');
+    let h = '<div class="h-tabs">' + tabs + '</div>';
+    let rows = '';
+
+    if(curHistTab2 === 'wallet'){
+      Object.values(tx||{}).reverse().forEach(x => {
+        if(x && String(x.m||x.mob)===String(U.m) && x.t!=='bonus' && x.t!=='penalty'){
+          rows += '<div class="bat-row"><div><b>'+String(x.t||'TXN').toUpperCase()+' • ₹'+(x.a||x.amt||0)+'</b><br><small style="color:#475569">🕒 '+(x.d||x.time||'29 Dec 2026')+'</small></div><b style="color:#0284c7">'+(x.s||x.st||'Pending')+'</b></div>';
+        }
+      });
+    } else if(curHistTab2 === 'game'){
+      Object.values(bs||{}).reverse().forEach(b => {
+        if(b && (String(b.c1)===String(U.m) || String(b.c2)===String(U.m)) && (b.st==='DONE' || b.st==='CANCELLED')){
+          let won = String(b.winner)===String(U.m);
+          let stTxt = b.st==='CANCELLED' ? 'CANCELLED 🔄' : (won ? 'WON 🏆 +₹'+b.prize : 'LOST ❌');
+          let clr = b.st==='CANCELLED' ? '#d97706' : (won ? '#16a34a' : '#dc2626');
+          rows += '<div class="bat-row"><div><b>'+b.n1+' VS '+b.n2+'</b><br><small style="color:#475569">Entry ₹'+b.amt+' • 🕒 '+fmtBattleTime(b)+'</small></div><b style="color:'+clr+'">'+stTxt+'</b></div>';
+        }
+      });
+    } else if(curHistTab2 === 'penalty'){
+      Object.values(tx||{}).reverse().forEach(x => {
+        if(x && String(x.m)===String(U.m) && x.t==='penalty'){
+          rows += '<div class="bat-row"><div><b>PENALTY • -₹'+x.a+'</b><br><small>🕒 '+(x.d||'')+'</small></div><b style="color:#dc2626">DEDUCTED</b></div>';
+        }
+      });
+    } else if(curHistTab2 === 'bonus'){
+      Object.values(tx||{}).reverse().forEach(x => {
+        if(x && String(x.m)===String(U.m) && (x.t==='bonus' || x.t==='earn_to_coin')){
+          rows += '<div class="bat-row"><div><b>REFER BONUS • +₹'+x.a+'</b><br><small>🕒 '+(x.d||'')+'</small></div><b style="color:#16a34a">CREDITED</b></div>';
+        }
+      });
+    }
+    document.getElementById('histList').innerHTML = h + (rows || '<div style="text-align:center;padding:24px;color:#64748b"><b>No ' + curHistTab2.toUpperCase() + ' History</b><br><small>अभी तक कोई रिकॉर्ड नहीं है।</small></div>');
+  };
+
+  let lastProfSig = '';
+  const stabilizeUI = () => {
+    let land = document.getElementById('classicLandingBox');
+    let arena = document.getElementById('battleArenaWrap');
+    if(land && arena && !land.dataset.ready){
+      land.dataset.ready = '1';
+      land.innerHTML =
+        '<div class="hero-grid">' +
+          '<div class="hero-card" onclick="openClassicArena()">' +
+            '<span class="live-dot">● LIVE</span>' +
+            '<div style="font-size:48px;margin:6px 0">🎲</div>' +
+            '<div style="font-size:19px;font-weight:900">LUDO</div>' +
+            '<div style="font-size:13px;color:#38bdf8;font-weight:800">Classic</div>' +
+          '</div>' +
+          '<div class="hero-card" onclick="window.open(\'https://wa.\'+\'me/919057608606\')">' +
+            '<span class="live-dot">● LIVE</span>' +
+            '<div style="width:54px;height:54px;border-radius:50%;background:#22c55e;color:#fff;font-size:30px;display:flex;align-items:center;justify-content:center;margin:6px auto;box-shadow:0 4px 10px rgba(34,197,94,.4)">📞</div>' +
+            '<div style="font-size:17px;font-weight:900">SUPPORT</div>' +
+            '<div style="font-size:11px;color:#4ade80;font-weight:800">9057608606</div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="text-align:center;font-weight:900;color:#0f2942;margin-bottom:8px">Our Tournaments</div>' +
+        '<div class="tour-banner">24×7 SUPPORT • DEPOSIT AND WITHDRAWAL</div>';
+
+      let backBtn = document.createElement('button');
+      backBtn.className = 'sm-btn btn-d';
+      backBtn.style.marginBottom = '10px';
+      backBtn.innerText = '← Back to Home';
+      backBtn.onclick = closeClassicArena;
+      arena.insertBefore(backBtn, arena.firstChild);
+      arena.style.display = 'none';
+    }
+
+    let pProf = document.getElementById('p-profile');
+    if(pProf && U){
+      let sig = [U.m, U.n, U.kycName, U.gmail, U.kyc, U.c, U.w].join('|');
+      if(sig !== lastProfSig){
+        lastProfSig = sig;
+        let html = '';
+        if(String(U.m) === ADMIN_MOB){
+          html += '<button class="btn-d" style="margin-bottom:12px" onclick="go(\'admin\')">👑 Owner Admin Panel खोलें</button>';
+        }
+        html +=
+          '<div class="prof-card" style="text-align:center">' +
+            '<div style="width:68px;height:68px;border-radius:50%;background:#dbeafe;color:#1d4ed8;font-size:32px;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;border:3px solid #0284c7">👤</div>' +
+            '<div class="prof-row" style="text-align:left"><div class="prof-lbl">FULL NAME</div><div class="prof-val">' + (U.kycName||U.n||'Player') + '</div></div>' +
+            '<div class="prof-row" style="text-align:left"><div class="prof-lbl">PHONE NUMBER</div><div class="prof-val">' + U.m + '</div></div>' +
+            '<div class="prof-row" style="text-align:left;border:none"><div class="prof-lbl">EMAIL ADDRESS</div><div class="prof-val">' + (U.gmail||'Not Added') + '</div></div>' +
+          '</div>' +
+          '<div class="prof-card" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" onclick="go(\'wallet\')">' +
+            '<div><b>💳 Wallet</b><br><small style="color:#64748b">Manage Funds (Coins: ₹'+(U.c||0)+')</small></div><b>›</b>' +
+          '</div>' +
+          '<div class="prof-card" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" onclick="go(\'wallet\')">' +
+            '<div><b>🪪 KYC STATUS</b><br><small style="color:'+(U.kyc==='Verified'?'#16a34a':'#dc2626')+';font-weight:800">'+(U.kyc==='Verified'?'KYC Verified ✅':(U.kyc==='Pending'?'Verification Pending ⏳':'Complete Verification'))+'</small></div><b>›</b>' +
+          '</div>' +
+          '<div style="text-align:center;font-size:12px;font-weight:900;color:#475569;margin:8px 0">GAME DETAILS</div>' +
+          '<div class="grid2" style="margin-bottom:12px">' +
+            '<div class="prof-card" style="margin:0;text-align:center"><small style="color:#64748b;font-weight:800">COIN BALANCE</small><div style="font-size:18px;font-weight:900;color:#16a34a">₹'+(U.c||0)+'</div></div>' +
+            '<div class="prof-card" style="margin:0;text-align:center"><small style="color:#64748b;font-weight:800">REFERRAL</small><div style="font-size:18px;font-weight:900;color:#0284c7">₹'+(U.w||0)+'</div></div>' +
+          '</div>' +
+          '<button class="btn-r" onclick="doLogout()">🚪 Log Out of Account</button>';
+        pProf.innerHTML = html;
+      }
+    }
+  };
+  setInterval(stabilizeUI, 500);
+})();
+</script>
