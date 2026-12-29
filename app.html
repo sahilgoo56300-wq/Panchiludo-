@@ -1778,3 +1778,19 @@ window.doLogin = async function(){
   };
 })();
 </script>
+<script>
+(()=>{
+  window.open = function(url){
+    if(String(url || '').startsWith('data:image')){
+      let ov = document.getElementById('plImgZoom') || document.createElement('div');
+      ov.id = 'plImgZoom';
+      ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px';
+      ov.innerHTML = '<button onclick="document.getElementById(\'plImgZoom\').remove()" style="position:absolute;top:14px;right:14px;width:auto;padding:8px 16px;background:#dc2626;color:#fff;border-radius:20px;font-weight:900">✖ Close</button>' +
+        '<img src="' + url + '" style="max-width:100%;max-height:85vh;border-radius:12px;border:2px solid #fff;object-fit:contain">';
+      document.body.appendChild(ov);
+      return null;
+    }
+    location.href = url;
+  };
+})();
+</script>
