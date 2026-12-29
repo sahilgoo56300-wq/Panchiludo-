@@ -1632,3 +1632,38 @@ window.doLogin = async function(){
   renderHomeDesign();
 })();
 </script>
+<script>
+(()=>{
+  const getTs = (k, x) => {
+    let n = String(k || x.id || '').replace(/\D/g, '');
+    if(n.length >= 13) return Number(n.slice(0, 13));
+    let p = Date.parse(x.d || x.time || '');
+    return isNaN(p) ? 0 : p;
+  };
+
+  const prevHist = window.loadHistory;
+  window.loadHistory = async () => {
+    let [tx, bs] = await Promise.all([gJ('txns'), gJ('battles')]);
+    let tabs = ['wallet','game','penalty','bonus'].map(t =>
+      '<div class="h-tab '+(document.querySelector('.h-tab.act')?.innerText.toLowerCase()===t?'act':'')+'" onclick="switchHistTab(\''+t+'\')">'+t[0].toUpperCase()+t.slice(1)+'</div>'
+    ).join('');
+    let activeTab = (document.querySelector('.h-tab.act')?.innerText || 'wallet').toLowerCase();
+    let h = '<div class="h-tabs">' + tabs + '</div>';
+    let rows = '';
+
+    if(activeTab === 'wallet'){
+      let sorted = Object.entries(tx||{}).map(([k,v]) => ({k, v, ts: getTs(k, v||{})})).sort((a,b) => b.ts - a.ts);
+      sorted.forEach(({v:x}) => {
+        if(x && String(x.m||x.mob)===String(U.m) && x.t!=='bonus' && x.t!=='penalty'){
+          let lbl = String(x.t||'DEPOSIT').toUpperCase();
+          if(lbl.includes('ADMIN ADD')) lbl = 'DEPOSIT (ADMIN)';
+          rows += '<div class="bat-row"><div><b>'+lbl+' • ₹'+(x.a||x.amt||0)+'</b><br><small style="color:#475569">🕒 '+(x.d||x.time||'')+'</small></div><b style="color:'+(String(x.s).includes('CREDIT')||String(x.s)==='PAID'?'#16a34a':'#0284c7')+'">'+(x.s||x.st||'Pending')+'</b></div>';
+        }
+      });
+      document.getElementById('histList').innerHTML = h + (rows || '<div style="text-align:center;padding:24px;color:#64748b"><b>No WALLET History</b></div>');
+    } else if(typeof prevHist === 'function'){
+      await prevHist();
+    }
+  };
+})();
+</script>
