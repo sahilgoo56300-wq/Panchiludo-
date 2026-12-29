@@ -2600,3 +2600,48 @@ window.verifyOtpAndLogin = async () => {
   };
 })();
 </script>
+<script type="module">
+let curOtp = '', curMob = '', isNewPlayer = false;
+window.sendLoginOtp = async () => {
+  let m = (document.getElementById('aMob')?.value || '').trim();
+  if(!/^[6-9]\d{9}$/.test(m)) return alert('❌ कृपया सही 10-अंकों का मोबाइल नंबर डालें!');
+  let u = await gJ('users/' + m);
+  if(u && u.blocked) return alert('🚫 आपका अकाउंट Block है!');
+  curMob = m; isNewPlayer = !u;
+  curOtp = String(Math.floor(100000 + Math.random() * 900000));
+  let box = document.getElementById('otpStepBox');
+  box.style.display = 'block';
+  document.getElementById('aMob').readOnly = true;
+  document.getElementById('sendOtpBtn').innerText = 'Resend OTP 🔄';
+  if(!document.getElementById('aSecPin')){
+    let pinInp = document.createElement('input');
+    pinInp.id = 'aSecPin'; pinInp.type = 'tel'; pinInp.maxLength = 4;
+    pinInp.style.cssText = 'text-align:center;font-size:18px;letter-spacing:4px;font-weight:900';
+    box.insertBefore(pinInp, document.getElementById('newPlayerFields'));
+  }
+  let pEl = document.getElementById('aSecPin');
+  pEl.placeholder = isNewPlayer ? 'नया 4-अंकों का गुप्त PIN बनाएं (Coins सुरक्षा के लिए)' : 'अपना 4-अंकों का गुप्त PIN डालें';
+  document.getElementById('newPlayerFields').style.display = isNewPlayer ? 'block' : 'none';
+  alert('📲 🦜 TOTA LUDO OTP (' + m + '):\nआपका 6-अंकों का OTP है: ' + curOtp);
+};
+window.verifyOtpAndLogin = async () => {
+  let code = (document.getElementById('aOtpInp')?.value || '').trim();
+  let pin = (document.getElementById('aSecPin')?.value || '').trim();
+  let n = (document.getElementById('aName')?.value || '').trim();
+  let ref = (document.getElementById('aRef')?.value || localStorage.getItem('pl_pending_ref') || '').trim();
+  if(!curOtp || code !== curOtp) return alert('❌ गलत OTP! कृपया सही 6-अंकों का OTP डालें।');
+  if(!/^\d{4}$/.test(pin)) return alert('❌ कृपया सही 4-अंकों का गुप्त PIN डालें!');
+  let u = await gJ('users/' + curMob);
+  if(!u){
+    if(n.length < 2) return alert('❌ नए खिलाड़ी कृपया अपना नाम लिखें!');
+    let myCode = String(100000 + (Number(curMob.slice(-6)) % 899999));
+    u = {m:curMob, n, pin, c:0, w:0, kyc:'Pending', refCode:myCode, ref:(ref && ref!==curMob ? ref : '')};
+    await pJ('users/' + curMob, u);
+  } else {
+    if(u.pin && String(u.pin) !== pin) return alert('🔒 गलत 4-अंकों का गुप्त PIN! Coins सुरक्षा के लिए सही PIN डालें।');
+    if(!u.pin) await pJ('users/' + curMob, {pin});
+  }
+  localStorage.setItem('pl_clean_mob', curMob);
+  U = u; curOtp = ''; initApp();
+};
+</script>
