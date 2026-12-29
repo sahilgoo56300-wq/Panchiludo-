@@ -1399,3 +1399,26 @@ window.doLogin = async function(){
   setInterval(() => { if(typeof U !== 'undefined' && U) syncLoop(); }, 2500);
 })();
 </script>
+<script>
+(()=>{
+  const renderBattlesFast = async () => {
+    if(typeof U === 'undefined' || !U) return;
+    let bs = await gJ('battles') || {};
+    let list = Object.values(bs).filter(Boolean);
+    let openH = '', runH = '';
+    list.reverse().forEach(b => {
+      if(b.st === 'OPEN'){
+        openH += '<div class="bat-row"><div><b>' + b.n1 + '</b><br><small style="color:#16a34a">Entry ₹' + b.amt + ' • Prize ₹' + b.prize + '</small></div>' +
+          (String(b.c1) === String(U.m) ? '<button class="sm-btn btn-r" onclick="delBattle(\'' + b.id + '\',' + b.amt + ')">Delete</button>' : '<button class="sm-btn btn-g" onclick="joinBattle(\'' + b.id + '\')">Play ▶</button>') + '</div>';
+      } else if(b.st === 'RUNNING'){
+        let mine = (String(b.c1) === String(U.m) || String(b.c2) === String(U.m));
+        runH += '<div class="bat-row"><div><b>' + b.n1 + ' VS ' + b.n2 + '</b><br><small style="color:#0284c7">₹' + b.amt + ' • Prize ₹' + b.prize + '</small></div>' +
+          (mine ? '<button class="sm-btn btn-b" onclick="openRoom(\'' + b.id + '\')">Open Room</button>' : '<span style="font-size:12px;color:#16a34a;font-weight:800">Live</span>') + '</div>';
+      }
+    });
+    document.querySelectorAll('#openList').forEach(el => el.innerHTML = openH || 'अभी कोई ओपन मैच नहीं है।');
+    document.querySelectorAll('#runList').forEach(el => el.innerHTML = runH || 'कोई चालू मैच नहीं है।');
+  };
+  setInterval(renderBattlesFast, 1500);
+})();
+</script>
