@@ -3742,3 +3742,104 @@ window.subNewLostNow = async function(){
   setInterval(renderAllAdmReqs, 2500);
 })();
 </script>
+<script>
+(()=>{
+  const db = 'https://' + 'panchiludo-cae9e-default-rtdb.' + 'firebaseio.com';
+  const gJ = p => fetch(db + '/' + p + '.json').then(r=>r.json());
+  const pJ = (p, b) => fetch(db + '/' + p + '.json', {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)}).then(r=>r.json());
+
+  window.uQuickAct = async (mob, type) => {
+    let u = await gJ('users/' + mob);
+    if(!u) return;
+    if(type === 'pin'){
+      let np = prompt(u.n + ' (' + mob + ') का नया 4-अंकों का PIN डालें:', u.pin || '');
+      if(np && np.trim()){ await pJ('users/' + mob, {pin: np.trim()}); alert('✅ PIN बदलकर ' + np.trim() + ' कर दिया गया!'); }
+    } else if(type === '+c' || type === '-c'){
+      let v = Number(prompt((type==='+c'?'कितने Coin जोड़ें?':'कितने Coin काटें?'), '100'));
+      if(v > 0){
+        let nc = type === '+c' ? (Number(u.c)||0) + v : Math.max(0, (Number(u.c)||0) - v);
+        await pJ('users/' + mob, {c: nc});
+        alert('✅ नया Coin बैलेंस: ₹' + nc);
+      }
+    } else if(type === '+w' || type === '-w'){
+      let v = Number(prompt((type==='+w'?'कितनी Earning जोड़ें?':'कितनी Earning काटें?'), '100'));
+      if(v > 0){
+        let nw = type === '+w' ? (Number(u.w)||0) + v : Math.max(0, (Number(u.w)||0) - v);
+        await pJ('users/' + mob, {w: nw});
+        alert('✅ नया Earning बैलेंस: ₹' + nw);
+      }
+    } else if(type === 'blk'){
+      let nb = !u.blocked;
+      await pJ('users/' + mob, {blocked: nb});
+      alert(nb ? '🚫 खिलाड़ी को Block कर दिया गया!' : '✅ खिलाड़ी को Unblock (ACTIVE) कर दिया गया!');
+    }
+    renderRichUsers();
+    syncHeaderWallet();
+  };
+
+  const syncHeaderWallet = async () => {
+    let m = (typeof U !== 'undefined' && U && U.m) ? String(U.m) : '';
+    if(!m){
+      for(let st of [sessionStorage, localStorage]){
+        try {
+          for(let i=0; i<st.length; i++){
+            let x = String(st.getItem(st.key(i))||'').match(/\b[6-9]\d{9}\b/);
+            if(x){ m = x[0]; break; }
+          }
+        } catch(e){}
+        if(m) break;
+      }
+    }
+    if(!m) m = '9057608606';
+    let u = await gJ('users/' + m);
+    if(!u) return;
+    if(typeof U !== 'undefined' && U){ U.c = u.c; U.w = u.w; }
+    document.querySelectorAll('div, span, button').forEach(el => {
+      if(el.children.length === 0){
+        let t = el.innerText.trim();
+        if(/^🟡?\s*Coin\s*\d+\s*\+?$/i.test(t)) el.innerText = '🟡 Coin ' + (u.c || 0) + ' +';
+        if(/^💰?\s*Earning\s*\d+$/i.test(t)) el.innerText = '💰 Earning ' + (u.w || 0);
+      }
+    });
+  };
+  setInterval(syncHeaderWallet, 2000);
+
+  let allUsersCache = [];
+  const drawFilteredUsers = () => {
+    let q = (document.getElementById('plUserSearchInp')?.value || '').toLowerCase().trim();
+    let listBox = document.getElementById('plRichUserList');
+    if(!listBox) return;
+    let filtered = allUsersCache.filter(u => !q || String(u.n||'').toLowerCase().includes(q) || String(u.m||'').includes(q));
+    listBox.innerHTML = filtered.map(u =>
+      '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px;margin-bottom:10px">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center">' +
+          '<b style="font-size:15px;color:#0f172a">' + (u.n||'Player') + ' (' + u.m + ')</b>' +
+          '<span style="background:'+(u.blocked?'#fee2e2;color:#b91c1c':'#dcfce7;color:#15803d')+';padding:3px 9px;border-radius:12px;font-size:11px;font-weight:900">'+(u.blocked?'BLOCKED':'ACTIVE')+'</span>' +
+        '</div>' +
+        '<div style="font-size:13px;color:#334155;margin:6px 0 10px">PIN: <b>' + (u.pin||'----') + '</b> • Coin: <b style="color:#16a34a">₹' + (u.c||0) + '</b> • Earn: <b style="color:#0284c7">₹' + (u.w||0) + '</b></div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">' +
+          '<button type="button" style="background:#1e293b;color:#fff;padding:8px;font-size:12px;border-radius:8px" onclick="uQuickAct(\''+u.m+'\',\'pin\')">🔑 PIN</button>' +
+          '<button type="button" class="btn-g" style="padding:8px;font-size:12px;border-radius:8px" onclick="uQuickAct(\''+u.m+'\',\'+c\')">+Coin</button>' +
+          '<button type="button" class="btn-r" style="padding:8px;font-size:12px;border-radius:8px" onclick="uQuickAct(\''+u.m+'\',\'-c\')">-Coin</button>' +
+          '<button type="button" class="btn-b" style="padding:8px;font-size:12px;border-radius:8px" onclick="uQuickAct(\''+u.m+'\',\'+w\')">+Earn</button>' +
+          '<button type="button" style="background:#334155;color:#fff;padding:8px;font-size:12px;border-radius:8px" onclick="uQuickAct(\''+u.m+'\',\'-w\')">-Earn</button>' +
+          '<button type="button" style="background:'+(u.blocked?'#16a34a':'#dc2626')+';color:#fff;padding:8px;font-size:12px;border-radius:8px" onclick="uQuickAct(\''+u.m+'\',\'blk\')">'+(u.blocked?'Unblock':'Block')+'</button>' +
+        '</div>' +
+      '</div>'
+    ).join('') || '<div style="font-size:12px;color:#64748b">कोई खिलाड़ी नहीं मिला।</div>';
+  };
+
+  const renderRichUsers = async () => {
+    let ul = document.getElementById('admUsers');
+    if(!ul) return;
+    if(!document.getElementById('plUserSearchInp')){
+      ul.innerHTML = '<input id="plUserSearchInp" type="text" placeholder="🔍 नाम या मोबाइल नंबर से खिलाड़ी खोजें..." style="margin-bottom:10px;border:2px solid #0284c7;border-radius:10px"><div id="plRichUserList"></div>';
+      document.getElementById('plUserSearchInp').oninput = drawFilteredUsers;
+    }
+    let us = await gJ('users') || {};
+    allUsersCache = Object.values(us).filter(u => u && u.m);
+    drawFilteredUsers();
+  };
+  setInterval(renderRichUsers, 3000);
+})();
+</script>
