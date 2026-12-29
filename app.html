@@ -535,3 +535,25 @@ window.onload = async () => {
 </script>
 </body>
 </html>
+<script>
+window.doLogin = async function(){
+  let m = document.getElementById('aMob').value.trim();
+  let n = document.getElementById('aName').value.trim();
+  let pin = document.getElementById('aPin').value.trim();
+  let ref = document.getElementById('aRef').value.trim();
+  if(m.length !== 10 || pin.length !== 4) return alert('सही 10 अंकों का मोबाइल और 4 अंकों का PIN डालें!');
+  let u = await gJ('users/' + m);
+  if(u){
+    if(u.blocked) return alert('🚫 आपका अकाउंट Block है!');
+    if(u.pin && String(u.pin) !== pin && String(u.p || '') !== pin) return alert('❌ गलत PIN!');
+    if(!u.pin){ u.pin = pin; await pJ('users/' + m, {pin}); }
+  } else {
+    if(!n) return alert('नए खाते के लिए अपना नाम लिखें!');
+    u = {m, n, pin, c:0, w:0, kyc:'Pending', ref: ref.length===10 ? ref : ''};
+    await pJ('users/' + m, u);
+  }
+  localStorage.setItem('pl_clean_mob', m);
+  U = u;
+  initApp();
+};
+</script>
