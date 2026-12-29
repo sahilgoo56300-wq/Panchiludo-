@@ -2328,3 +2328,78 @@ window.doLogin = async function(){
   setTimeout(renderRoyalRunning, 500);
 })();
 </script>
+<script>
+(()=>{
+  const renameToTotaLudo = () => {
+    document.title = 'Tota Ludo';
+    document.querySelectorAll('.logo, #plDrawer b, .notice, .pol-card p, .pol-card b').forEach(el => {
+      if(el.innerHTML.includes('PANCHI LUDO')){
+        el.innerHTML = el.innerHTML.replace(/PANCHI LUDO/g, '🦜 TOTA LUDO');
+      }
+      if(el.innerHTML.includes('Panchi Ludo')){
+        el.innerHTML = el.innerHTML.replace(/Panchi Ludo/g, 'Tota Ludo');
+      }
+    });
+  };
+
+  let curOtpCode = '';
+  let curOtpMob = '';
+
+  window.sendLoginOtp = async () => {
+    let m = (document.getElementById('aMob')?.value || '').trim();
+    if(!/^[6-9]\d{9}$/.test(m)) return alert('❌ कृपया सही 10-अंकों का मोबाइल नंबर डालें!');
+    let u = await gJ('users/' + m);
+    if(u && u.blocked) return alert('🚫 आपका अकाउंट Block है!');
+    curOtpMob = m;
+    curOtpCode = String(Math.floor(100000 + Math.random() * 900000));
+    document.getElementById('otpStepBox').style.display = 'block';
+    document.getElementById('aMob').readOnly = true;
+    document.getElementById('sendOtpBtn').innerText = 'Resend OTP 🔄';
+    if(!u) document.getElementById('newPlayerFields').style.display = 'block';
+    alert('📲 TOTA LUDO SMS OTP (' + m + '):\nआपका 6-अंकों का OTP है: ' + curOtpCode + '\n(असली नेटवर्क SMS के लिए Firebase Phone Auth API Key जोड़ें)');
+  };
+
+  window.verifyOtpAndLogin = async () => {
+    let m = curOtpMob || (document.getElementById('aMob')?.value || '').trim();
+    let code = (document.getElementById('aOtpInp')?.value || '').trim();
+    let n = (document.getElementById('aName')?.value || '').trim();
+    let ref = (document.getElementById('aRef')?.value || localStorage.getItem('pl_pending_ref') || '').trim();
+    if(!curOtpCode || code !== curOtpCode) return alert('❌ गलत OTP! कृपया सही 6-अंकों का OTP डालें।');
+
+    let u = await gJ('users/' + m);
+    if(!u){
+      if(n.length < 2) return alert('❌ नए खिलाड़ी कृपया अपना नाम लिखें!');
+      let myCode = String(100000 + (Number(m.slice(-6)) % 899999));
+      u = {m, n, c:0, w:0, kyc:'Pending', refCode:myCode, ref:(ref && ref!==m ? ref : '')};
+      await pJ('users/' + m, u);
+    }
+    localStorage.setItem('pl_clean_mob', m);
+    U = u;
+    curOtpCode = '';
+    initApp();
+    renameToTotaLudo();
+  };
+
+  const setupOtpLoginBox = () => {
+    renameToTotaLudo();
+    let authCard = document.querySelector('#p-auth .card');
+    if(authCard && !document.getElementById('sendOtpBtn')){
+      let savedRef = localStorage.getItem('pl_pending_ref') || '';
+      authCard.innerHTML =
+        '<h3 style="text-align:center;color:#0f2942">🦜 TOTA LUDO • SMS OTP Login</h3>' +
+        '<input id="aMob" type="tel" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर डालें">' +
+        '<button id="sendOtpBtn" type="button" class="btn-d" style="margin-bottom:10px" onclick="sendLoginOtp()">Send SMS OTP 📲</button>' +
+        '<div id="otpStepBox" style="display:none">' +
+          '<input id="aOtpInp" type="tel" maxlength="6" placeholder="6 अंकों का OTP डालें" style="text-align:center;font-size:18px;letter-spacing:4px;font-weight:900">' +
+          '<div id="newPlayerFields" style="display:none">' +
+            '<input id="aName" type="text" placeholder="नए खिलाड़ी का नाम लिखें">' +
+            '<input id="aRef" type="text" value="' + savedRef + '" placeholder="Refer Code (वैकल्पिक)">' +
+          '</div>' +
+          '<button type="button" class="btn-g" onclick="verifyOtpAndLogin()">Verify OTP & Login ✅</button>' +
+        '</div>';
+    }
+  };
+
+  setInterval(setupOtpLoginBox, 800);
+})();
+</script>
