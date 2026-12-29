@@ -1945,3 +1945,173 @@ window.doLogin = async function(){
 })();
                                  </script>
                                  
+<script>
+(()=>{
+  const drawerCss = document.createElement('style');
+  drawerCss.innerHTML = `
+    #plMenuOv{position:fixed;inset:0;background:rgba(15,23,42,.65);z-index:300;display:none}
+    #plDrawer{position:fixed;top:0;left:0;bottom:0;width:275px;background:#fff;z-index:301;overflow-y:auto;padding:14px;box-shadow:4px 0 20px rgba(0,0,0,.25)}
+    .dr-item{display:flex;justify-content:space-between;align-items:center;padding:12px 6px;border-bottom:1px solid #f1f5f9;font-size:15px;font-weight:700;color:#0f172a;cursor:pointer}
+    .pol-card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;line-height:1.65;font-size:13px;color:#334155}
+    .pol-card h2{text-align:center;color:#0f2942;margin-bottom:10px;font-size:20px}
+    .pol-card h4{color:#0f2942;margin:10px 0 4px;font-size:14px}
+  `;
+  document.head.appendChild(drawerCss);
+
+  window.toggleSideMenu = (show) => {
+    let ov = document.getElementById('plMenuOv');
+    if(!ov) return;
+    if(show && typeof U !== 'undefined' && U){
+      document.getElementById('drUserName').innerText = (U.n || 'Player') + ' 👋';
+    }
+    ov.style.display = show ? 'block' : 'none';
+  };
+
+  window.navMenu = (pg) => { toggleSideMenu(false); go(pg); };
+
+  window.editUserNameBtn = async () => {
+    let inp = document.getElementById('profNameInp');
+    let btn = document.getElementById('profEditSaveBtn');
+    if(!inp || !btn) return;
+    if(inp.readOnly){
+      inp.readOnly = false;
+      inp.style.border = '2px solid #0284c7';
+      inp.focus();
+      btn.innerText = 'Save';
+      btn.style.background = '#16a34a';
+    } else {
+      let nw = inp.value.trim();
+      if(nw.length < 2) return alert('❌ कृपया कम से कम 2 अक्षरों का सही नाम लिखें!');
+      await pJ('users/' + U.m, {n: nw});
+      U.n = nw;
+      inp.readOnly = true;
+      inp.style.border = '1px solid #cbd5e1';
+      btn.innerText = 'Edit';
+      btn.style.background = '#1e293b';
+      alert('✅ आपका नया नाम (' + nw + ') सेव हो गया है!');
+    }
+  };
+
+  window.viewMyKycDetail = () => {
+    if(!U || !U.kycNum) return alert('अभी आपकी KYC विवरण दर्ज नहीं है।');
+    alert('🪪 KYC Details:\nनाम: ' + (U.kycName||U.n) + '\nAadhaar: ' + U.kycNum + '\nGmail: ' + (U.gmail||'-') + '\nStatus: ' + U.kyc);
+  };
+
+  const setupExtraPagesAndMenu = async () => {
+    if(typeof U === 'undefined' || !U) return;
+
+    let hdr = document.querySelector('.hdr');
+    if(hdr && !document.getElementById('menuHambBtn')){
+      let btn = document.createElement('div');
+      btn.id = 'menuHambBtn';
+      btn.style.cssText = 'font-size:22px;font-weight:900;cursor:pointer;padding:2px 8px 2px 0;color:#fff';
+      btn.innerText = '☰';
+      btn.onclick = () => toggleSideMenu(true);
+      hdr.insertBefore(btn, hdr.firstChild);
+    }
+
+    if(!document.getElementById('plMenuOv')){
+      let ov = document.createElement('div');
+      ov.id = 'plMenuOv';
+      ov.onclick = (e) => { if(e.target === ov) toggleSideMenu(false); };
+      ov.innerHTML =
+        '<div id="plDrawer">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid #e2e8f0">' +
+            '<b style="color:#0284c7;font-size:16px">PANCHI LUDO</b>' +
+            '<span style="font-size:20px;cursor:pointer;padding:4px 8px" onclick="toggleSideMenu(false)">✖</span>' +
+          '</div>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;padding:14px 4px">' +
+            '<b id="drUserName" style="font-size:20px;color:#0f172a">' + (U.n||'Player') + ' 👋</b>' +
+            '<div style="width:40px;height:40px;border-radius:50%;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-size:20px">👤</div>' +
+          '</div>' +
+          '<div class="dr-item" onclick="navMenu(\'home\')"><span>🎲 Play</span><span>›</span></div>' +
+          '<div class="dr-item" onclick="navMenu(\'wallet\')"><span>💳 Wallet</span><span>›</span></div>' +
+          '<div class="dr-item" onclick="navMenu(\'history\')"><span>🕒 History</span><span>›</span></div>' +
+          '<div class="dr-item" onclick="navMenu(\'profile\')"><span>👥 Profile</span><span>›</span></div>' +
+          '<div class="dr-item" onclick="navMenu(\'refer\')"><span>🎁 Refer & Earn</span><span>›</span></div>' +
+          '<div class="dr-item" onclick="navMenu(\'terms\')"><span>📄 Term & Conditions</span><span>›</span></div>' +
+          '<div class="dr-item" onclick="navMenu(\'gst\')"><span>🧾 GST Policy</span><span>›</span></div>' +
+          '<div class="dr-item" onclick="navMenu(\'privacy\')"><span>🔒 Privacy Policy</span><span>›</span></div>' +
+          '<div class="dr-item" onclick="navMenu(\'refund\')"><span>🔄 Refund Policy</span><span>›</span></div>' +
+          '<div class="dr-item" onclick="navMenu(\'support\')"><span>🎧 Support</span><span>›</span></div>' +
+        '</div>';
+      document.body.appendChild(ov);
+    }
+
+    const addPage = (id, html) => {
+      if(document.getElementById('p-' + id)) return;
+      let d = document.createElement('div');
+      d.id = 'p-' + id; d.className = 'page';
+      d.innerHTML = '<button class="sm-btn btn-d" style="margin-bottom:10px" onclick="go(\'home\')">← Back</button>' + html;
+      document.body.appendChild(d);
+    };
+
+    addPage('terms', '<div class="pol-card"><h2>Terms and Conditions</h2><p>These Terms and Conditions form a legally binding agreement between You and <b>PANCHI LUDO</b>.</p><h4>A. USERS\' APPROVAL</h4><p>1. You confirm that you are 18 years or older.<br>2. Users from restricted states (Tamil Nadu, Andhra Pradesh, Telangana, Assam, Odisha, Sikkim, Nagaland) are not permitted.<br>3. Any fake screenshot, wrong UTR, or third-party bank deposit will result in permanent ID block.</p></div>');
+    addPage('gst', '<div class="pol-card"><h2>GST Policy</h2><p>In compliance with Government Tax regulations, 28% GST is applicable on deposits. <b>PANCHI LUDO</b> credits the exact 28% GST back as Instant Cashback Bonus so you receive 100% value in your wallet.</p></div>');
+    addPage('privacy', '<div class="pol-card"><h2>Privacy Policy</h2><p><b>PANCHI LUDO</b> protects your mobile number, Gmail, and Aadhaar KYC documents strictly for identity verification and fast withdrawals.</p></div>');
+    addPage('refund', '<div class="pol-card"><h2>Refund Policy</h2><p>If both players cancel a battle before game completion, 100% entry coins are refunded automatically to both wallets. For failed deposit issues, contact Support (9057608606) with valid 12-digit UTR.</p></div>');
+    addPage('support', '<div class="pol-card" style="text-align:center"><h2>24×7 Customer Support</h2><div style="font-size:64px;margin:14px 0">🎧</div><p style="margin-bottom:14px">किसी भी सहायता के लिए सीधे हमारे WhatsApp Support से जुड़ें:</p><button style="background:#fff;border:2px solid #16a34a;color:#16a34a;font-size:16px" onclick="window.open(\'https://wa.\'+\'me/919057608606\')">💬 Reach Us Via WhatsApp (9057608606)</button></div>');
+
+    let pRef = document.getElementById('p-refer');
+    if(pRef && !pRef.dataset.upgraded){
+      pRef.dataset.upgraded = '1';
+      let us = await gJ('users') || {};
+      let refCount = Object.values(us).filter(x => x && String(x.ref) === String(U.m)).length;
+      let shareMsg = encodeURIComponent('🎲 PANCHI LUDO खेलें और रोज़ जीतें! मेरा Refer Code: ' + U.m);
+      pRef.innerHTML =
+        '<div class="card"><h3 style="text-align:center">Your Referral Earnings</h3>' +
+          '<div class="grid2"><div style="background:#f8fafc;padding:12px;border-radius:10px;text-align:center"><small>Referred Players</small><div style="font-size:20px;font-weight:900">' + refCount + '</div></div>' +
+          '<div style="background:#f8fafc;padding:12px;border-radius:10px;text-align:center"><small>Referral Earning</small><div style="font-size:20px;font-weight:900;color:#16a34a">₹' + (U.w||0) + '</div></div></div>' +
+        '</div>' +
+        '<div class="card" style="text-align:center"><h3>Referral Code</h3><div style="font-size:52px;margin:8px 0">🎁</div>' +
+          '<div style="display:flex;gap:8px;margin-bottom:10px"><input readonly value="' + U.m + '" style="margin:0;font-weight:900;text-align:center"><button class="sm-btn btn-d" onclick="navigator.clipboard?.writeText(\''+U.m+'\');alert(\'Copied!\')">COPY</button></div>' +
+          '<button class="btn-g" style="margin-bottom:8px" onclick="window.open(\'https://wa.\'+\'me/?text=' + shareMsg + '\')">💬 Share To WhatsApp</button>' +
+          '<button style="background:#64748b;color:#fff" onclick="navigator.clipboard?.writeText(\''+U.m+'\');alert(\'Referral Code Copied!\')">📋 Copy To Clipboard</button>' +
+        '</div>';
+    }
+
+    let pProf = document.getElementById('p-profile');
+    if(pProf && !document.getElementById('profNameInp')){
+      let bs = await gJ('battles') || {};
+      let played = Object.values(bs).filter(b => b && (String(b.c1)===String(U.m)||String(b.c2)===String(U.m)) && b.st==='DONE').length;
+      let kycDone = U.kyc === 'Verified';
+      pProf.innerHTML =
+        (String(U.m) === ADMIN_MOB ? '<button class="btn-d" style="margin-bottom:12px" onclick="go(\'admin\')">👑 Owner Admin Panel खोलें</button>' : '') +
+        '<div class="prof-card">' +
+          '<h3 style="text-align:center;margin-bottom:10px">Profile</h3>' +
+          '<div style="width:68px;height:68px;border-radius:50%;background:#dbeafe;color:#1d4ed8;font-size:32px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;border:3px solid #0284c7">👤</div>' +
+          '<div style="font-size:12px;font-weight:800;color:#475569;margin-bottom:4px">Username</div>' +
+          '<div style="display:flex;gap:8px;margin-bottom:10px">' +
+            '<input id="profNameInp" readonly value="' + (U.n||'Player') + '" style="margin:0;font-weight:800">' +
+               '<button id="profEditSaveBtn" type="button" class="sm-btn btn-d" onclick="editUserNameBtn()">Edit</button>' +
+          '</div>' +
+          '<div style="font-size:12px;font-weight:800;color:#475569;margin-bottom:4px">Phone</div>' +
+          '<input readonly value="' + U.m + '" style="background:#e2e8f0;font-weight:800">' +
+          '<div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;display:flex;justify-content:space-between;align-items:center">' +
+            '<div><small style="color:#64748b">KYC status</small><br><b style="color:' + (kycDone?'#16a34a':'#d97706') + '">' + (kycDone ? 'Verified ✅' : (U.kyc==='Pending'?'Pending ⏳':'Not Verified')) + '</b></div>' +
+            '<button type="button" class="sm-btn" style="background:#fff;border:1px solid #94a3b8;color:#0f172a" onclick="' + (kycDone?'viewMyKycDetail()':'openKycPopup()') + '">' + (kycDone?'View kyc detail':'Complete KYC') + '</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="prof-card">' +
+          '<h3 style="text-align:center;margin-bottom:10px">Metrics</h3>' +
+          '<div class="grid2" style="margin-bottom:8px">' +
+            '<div style="border:1px solid #e2e8f0;padding:10px;border-radius:10px"><small>⚔️ Games Played</small><div style="font-size:18px;font-weight:900">' + played + '</div></div>' +
+            '<div style="border:1px solid #e2e8f0;padding:10px;border-radius:10px"><small>💰 Coins Balance</small><div style="font-size:18px;font-weight:900;color:#16a34a">₹' + (U.c||0) + '</div></div>' +
+          '</div>' +
+          '<div class="grid2">' +
+            '<div style="border:1px solid #e2e8f0;padding:10px;border-radius:10px"><small>👥 Referral Earning</small><div style="font-size:18px;font-weight:900;color:#0284c7">₹' + (U.w||0) + '</div></div>' +
+            '<div style="border:1px solid #e2e8f0;padding:10px;border-radius:10px"><small>⚠️ Penalty</small><div style="font-size:18px;font-weight:900;color:#dc2626">₹0</div></div>' +
+          '</div>' +
+        '</div>' +
+        '<button style="background:#fff;border:1px solid #dc2626;color:#dc2626" onclick="doLogout()">LOG OUT</button>';
+    }
+  };
+
+  const prevSync2 = window.syncLoop;
+  window.syncLoop = async () => {
+    if(typeof prevSync2 === 'function') await prevSync2();
+    await setupExtraPagesAndMenu();
+  };
+  setTimeout(setupExtraPagesAndMenu, 500);
+})();
+</script>
