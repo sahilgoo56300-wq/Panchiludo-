@@ -1340,3 +1340,62 @@ window.doLogin = async function(){
   buildStaticView();
 })();
 </script>
+<script>
+(()=>{
+  window.createBattle = async () => {
+    let amt = Number(document.getElementById('bAmt').value);
+    if(amt < 50) return alert('❌ कम से कम ₹50 का मैच लगाएं!');
+    if(Number(U.c || 0) < amt) return alert('❌ आपके वॉलेट में कम से कम ₹' + amt + ' होने ज़रूरी हैं!');
+
+    let bs = await gJ('battles') || {};
+    let myRunning = Object.values(bs).find(x => x && x.st === 'RUNNING' && (String(x.c1) === String(U.m) || String(x.c2) === String(U.m)));
+    if(myRunning) return alert('❌ आपका एक मैच पहले से चालू है! पहले उसे पूरा करें।');
+
+    let myOpenCount = Object.values(bs).filter(x => x && x.st === 'OPEN' && String(x.c1) === String(U.m)).length;
+    if(myOpenCount >= 2){
+      return alert('❌ आप एक साथ अधिकतम 2 Open Table ही लगा सकते हैं! तीसरी टेबल लगाने के लिए पहले पुरानी टेबल Delete करें।');
+    }
+
+    let id = 'B' + Date.now();
+    let prize = Math.floor(amt * 1.9);
+    let nowStr = new Date().toLocaleString('en-IN', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:true});
+    await pJ('battles/' + id, {id, c1:U.m, n1:U.n, amt, prize, st:'OPEN', code:'', time:nowStr});
+    document.getElementById('bAmt').value = '';
+    syncLoop();
+  };
+
+  window.delBattle = async (id) => {
+    let b = await gJ('battles/' + id);
+    if(!b || b.st !== 'OPEN') return;
+    await pJ('battles/' + id, {st:'DELETED'});
+    syncLoop();
+  };
+
+  window.joinBattle = async (id) => {
+    let b = await gJ('battles/' + id);
+    if(!b || b.st !== 'OPEN') return alert('❌ यह मैच अब उपलब्ध नहीं है!');
+    if(Number(U.c || 0) < Number(b.amt)) return alert('❌ आपके वॉलेट में पर्याप्त Coin नहीं हैं!');
+
+    let creator = await gJ('users/' + b.c1);
+    if(!creator || Number(creator.c || 0) < Number(b.amt)){
+      await pJ('battles/' + id, {st:'DELETED'});
+      syncLoop();
+      return alert('❌ सामने वाले खिलाड़ी के वॉलेट में अब पर्याप्त Coin नहीं बचे हैं, इसलिए यह टेबल हटा दी गई है।');
+    }
+
+    await pJ('users/' + U.m, {c: Number(U.c) - Number(b.amt)});
+    await pJ('users/' + b.c1, {c: Number(creator.c) - Number(b.amt)});
+    await pJ('battles/' + id, {c2:U.m, n2:U.n, st:'RUNNING'});
+
+    let allBs = await gJ('battles') || {};
+    for(let [k, x] of Object.entries(allBs)){
+      if(x && k !== id && x.st === 'OPEN' && (String(x.c1) === String(b.c1) || String(x.c1) === String(U.m))){
+        await pJ('battles/' + k, {st:'AUTO_CLOSED'});
+      }
+    }
+    openRoom(id);
+  };
+
+  setInterval(() => { if(typeof U !== 'undefined' && U) syncLoop(); }, 2500);
+})();
+</script>
