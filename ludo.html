@@ -4062,3 +4062,112 @@ setInterval(async () => {
 })();
         </script>
         
+<script>
+(()=>{
+  const db = 'https://' + 'panchiludo-cae9e-default-rtdb.' + 'firebaseio.com';
+  const gJ = p => fetch(db + '/' + p + '.json').then(r=>r.json());
+  const pJ = (p, b) => fetch(db + '/' + p + '.json', {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)}).then(r=>r.json());
+
+  const getRoomCode = () => {
+    let pr = document.getElementById('p-room');
+    if(!pr) return '';
+    let m = pr.innerText.match(/\b\d{6,10}\b/);
+    return m ? m[0] : 'active_room';
+  };
+
+  const getMyMob = () => {
+    if(typeof U !== 'undefined' && U && U.m) return String(U.m);
+    for(let st of [sessionStorage, localStorage]){
+      try {
+        for(let i=0; i<st.length; i++){
+          let x = String(st.getItem(st.key(i))||'').match(/\b[6-9]\d{9}\b/);
+          if(x) return x[0];
+        }
+      } catch(e){}
+    }
+    return '';
+  };
+
+  const hideAllThreeBtns = (msg) => {
+    let pr = document.getElementById('p-room');
+    if(!pr) return;
+    pr.querySelectorAll('button').forEach(b => {
+      let t = b.innerText.trim();
+      if(t.includes('Won') || t.includes('Submitted') || t.includes('Submitting') || t.includes('Lost') || t === 'Cancel' || t.includes('Waiting') || t.includes('Accept Cancel')){
+        b.style.setProperty('display', 'none', 'important');
+      }
+    });
+    let fInp = pr.querySelector('input[type="file"]');
+    if(fInp) fInp.style.setProperty('display', 'none', 'important');
+    if(!document.getElementById('plPermanentLock')){
+      let box = document.createElement('div');
+      box.id = 'plPermanentLock';
+      box.style.cssText = 'background:#fef3c7;border:1px solid #f59e0b;color:#92400e;padding:12px;border-radius:10px;font-weight:800;font-size:13px;text-align:center;margin:10px 0';
+      box.innerText = msg || '⏳ आपने अपना फ़ैसला सबमिट कर दिया है — अब दोबारा कोई ऑप्शन नहीं आएगा।';
+      let target = pr.querySelector('input[type="file"]')?.parentElement || pr.querySelector('.card') || pr;
+      target.appendChild(box);
+    }
+  };
+
+  setInterval(() => {
+    let pr = document.getElementById('p-room');
+    if(!pr || !pr.classList.contains('active')) return;
+    let rc = getRoomCode();
+    if(rc && localStorage.getItem('pl_locked_' + rc)){
+      hideAllThreeBtns(localStorage.getItem('pl_locked_' + rc));
+    }
+  }, 400);
+
+  document.addEventListener('click', async e => {
+    let btn = e.target.closest('button');
+    if(!btn) return;
+    let txt = btn.innerText.trim();
+    let rc = getRoomCode();
+
+    if(btn.id === 'fpYesLost' || txt.includes('Yes, I Lost')){
+      e.stopImmediatePropagation();
+      btn.innerText = '⏳ Processing...'; btn.disabled = true;
+      let m = getMyMob();
+      let bs = await gJ('battles') || {};
+      let runs = Object.values(bs).filter(x => x && x.st === 'RUNNING');
+      let rTxt = (document.getElementById('p-room')||{}).innerText || '';
+      let b = runs.find(x => String(x.c1) === m || String(x.c2) === m) || runs.find(x => rTxt.includes(x.n1) && rTxt.includes(x.n2)) || runs[0];
+      if(!b){
+        let pop = document.getElementById('plFastPop'); if(pop) pop.remove();
+        return alert('कोई चालू मैच नहीं मिला!');
+      }
+      if(!m || (String(b.c1) !== m && String(b.c2) !== m)) m = String(b.c1);
+      let winM = (String(b.c1) === m) ? String(b.c2) : String(b.c1);
+      let winNm = (winM === String(b.c1)) ? b.n1 : b.n2;
+      let lostNm = (m === String(b.c1)) ? b.n1 : b.n2;
+      await pJ('battles/' + b.id, {st: 'DONE', winner: winM, lostBy: m, lostByName: lostNm});
+      let wu = await gJ('users/' + winM);
+      if(wu) await pJ('users/' + winM, {w: (Number(wu.w)||0) + Number(b.prize)});
+      let pop = document.getElementById('plFastPop'); if(pop) pop.remove();
+      let msg = '✅ आपने I Lost सबमिट कर दिया है — इनाम सामने वाले (' + winNm + ') को दे दिया गया।';
+      if(rc) localStorage.setItem('pl_locked_' + rc, msg);
+      hideAllThreeBtns(msg);
+      alert('✅ हार सबमिट हो गई! इनाम ₹' + b.prize + ' सामने वाले (' + winNm + ') के वॉलेट में जुड़ गया है।');
+      return;
+    }
+
+    let pr = document.getElementById('p-room');
+    if(!pr || !pr.classList.contains('active')) return;
+
+    if(txt.includes('I Won') || txt.includes('Submitting')){
+      let msg = '⏳ आपने I Won सबमिट कर दिया है — अब दोबारा कोई ऑप्शन नहीं आएगा।';
+      if(rc) localStorage.setItem('pl_locked_' + rc, msg);
+      setTimeout(() => hideAllThreeBtns(msg), 200);
+    }
+    else if(btn.id === 'fpSubCan'){
+      setTimeout(() => {
+        if(!document.getElementById('plFastPop')){
+          let msg = '⏳ आपने Cancel सबमिट कर दिया है — अब दोबारा कोई ऑप्शन नहीं आएगा।';
+          if(rc) localStorage.setItem('pl_locked_' + rc, msg);
+          hideAllThreeBtns(msg);
+        }
+      }, 600);
+    }
+  }, true);
+})();
+</script>
