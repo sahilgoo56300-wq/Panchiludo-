@@ -2268,3 +2268,63 @@ window.doLogin = async function(){
 })();
                                   </script>
                                   
+<script>
+(()=>{
+  window.editUserNameBtn = async () => {
+    let curName = (U && U.n) ? U.n : '';
+    let nw = prompt('अपना नया Username लिखें:', curName);
+    if(nw === null) return;
+    nw = nw.trim();
+    if(nw.length < 2) return alert('❌ कृपया कम से कम 2 अक्षरों का सही नाम लिखें!');
+    await pJ('users/' + U.m, {n: nw});
+    U.n = nw;
+    let inp = document.getElementById('profNameInp');
+    if(inp) inp.value = nw;
+    let dr = document.getElementById('drUserName');
+    if(dr) dr.innerText = nw + ' 👋';
+    alert('✅ आपका नया नाम (' + nw + ') सेव हो गया है!');
+  };
+
+  const renderRoyalRunning = async () => {
+    if(typeof U === 'undefined' || !U) return;
+    let bs = await gJ('battles') || {};
+    let list = Object.values(bs).filter(Boolean).reverse();
+    let runH = '';
+    list.forEach(b => {
+      if(b.st === 'RUNNING'){
+        let mine = (String(b.c1) === String(U.m) || String(b.c2) === String(U.m));
+        let p1 = String(b.n1 || 'Player1').slice(0, 8) + (String(b.n1||'').length > 8 ? '...' : '');
+        let p2 = String(b.n2 || 'Player2').slice(0, 8) + (String(b.n2||'').length > 8 ? '...' : '');
+        runH +=
+          '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:12px 10px;margin-bottom:10px;box-shadow:0 2px 6px rgba(0,0,0,.04)">' +
+            '<div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px">' +
+              '<div style="display:flex;align-items:center;gap:6px;overflow:hidden">' +
+                '<div style="width:30px;height:30px;border-radius:50%;background:#dbeafe;color:#1d4ed8;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0">🧑</div>' +
+                '<b style="font-size:13px;color:#0f172a;white-space:nowrap">' + p1 + '</b>' +
+              '</div>' +
+              '<div style="text-align:center">' +
+                '<div style="font-size:18px;font-weight:900;color:#f59e0b;font-style:italic">⚡VS</div>' +
+                '<div style="font-size:13px;font-weight:900;color:#16a34a">Rs ' + b.amt + '</div>' +
+              '</div>' +
+              '<div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;overflow:hidden">' +
+                '<b style="font-size:13px;color:#0f172a;white-space:nowrap">' + p2 + '</b>' +
+                '<div style="width:30px;height:30px;border-radius:50%;background:#fee2e2;color:#dc2626;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0">🧑</div>' +
+              '</div>' +
+            '</div>' +
+            (mine ? '<button class="sm-btn btn-d" style="width:100%;margin-top:8px" onclick="openRoom(\'' + b.id + '\')">🎲 Open Room</button>' : '') +
+          '</div>';
+      }
+    });
+    document.querySelectorAll('#runList').forEach(el => {
+      el.innerHTML = runH || 'कोई चालू मैच नहीं है।';
+    });
+  };
+
+  const prevS4 = window.syncLoop;
+  window.syncLoop = async () => {
+    if(typeof prevS4 === 'function') await prevS4();
+    await renderRoyalRunning();
+  };
+  setTimeout(renderRoyalRunning, 500);
+})();
+</script>
