@@ -936,3 +936,22 @@ window.doLogin = async function(){
   }, 700);
 })();
 </script>
+<script>
+(()=>{
+  const qrImgSrc = 'https://api.qrserver' + '.com/v1/create-qr-code/?size=210x210&data=' + encodeURIComponent('upi://pay?pa=paytmqr5o26t0@ptys&pn=Panchi&cu=INR');
+
+  setInterval(() => {
+    let depBox = document.querySelector('#depMod .modal-box');
+    if(depBox && !document.getElementById('cleanQrOnly')){
+      depBox.innerHTML =
+        '<button class="close-x" onclick="closeModal(\'depMod\')">✖</button>' +
+        '<h3 id="cleanQrOnly">📷 Scan QR & Add Coins (Min ₹50)</h3>' +
+        '<div style="font-size:12px;color:#16a34a;font-weight:800;margin-bottom:6px">इस QR Code का Screenshot लेकर पेमेंट करें और नीचे UTR डालें</div>' +
+        '<img id="livePayQr" src="' + qrImgSrc + '" style="width:205px;height:205px;border:2px solid #0284c7;border-radius:12px;padding:6px;background:#fff;margin:4px auto 10px;display:block">' +
+        '<input id="depAmt" type="number" placeholder="1. कितने Coins लेने हैं? (Min ₹50)">' +
+        '<input id="depUtr" type="tel" maxlength="12" placeholder="2. पेमेंट का 12-अंकों का असली UTR नंबर डालें">' +
+        '<button class="btn-g" onclick="submitDep()">Verify UTR & Submit ✅</button>';
+    }
+  }, 500);
+})();
+</script>
