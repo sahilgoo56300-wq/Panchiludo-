@@ -1794,3 +1794,15 @@ window.doLogin = async function(){
   };
 })();
 </script>
+<script>
+(()=>{
+  const prevCreate = window.createBattle;
+  window.createBattle = async () => {
+    let amt = Number(document.getElementById('bAmt')?.value || 0);
+    if(!amt || amt < 50 || amt % 50 !== 0){
+      return alert('❌ केवल ₹50 के गुणक (जैसे 50, 100, 150, 200, 550, 1000...) की ही टेबल लगा सकते हैं!');
+    }
+    if(typeof prevCreate === 'function') await prevCreate();
+  };
+})();
+</script>
