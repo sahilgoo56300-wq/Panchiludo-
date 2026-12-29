@@ -1554,3 +1554,81 @@ window.doLogin = async function(){
   setTimeout(buildRoyalProfileAndKyc, 400);
 })();
 </script>
+<script>
+(()=>{
+  const renderHomeDesign = () => {
+    let pHome = document.getElementById('p-home');
+    if(!pHome || document.getElementById('classicLandingBox')) return;
+    let box = document.createElement('div');
+    box.id = 'classicLandingBox';
+    box.innerHTML =
+      '<div class="hero-grid">' +
+        '<div class="hero-card" onclick="document.getElementById(\'classicLandingBox\').style.display=\'none\';document.getElementById(\'battleArenaWrap\').style.display=\'block\'">' +
+          '<span class="live-dot">● LIVE</span>' +
+          '<div style="font-size:48px;margin:6px 0">🎲</div>' +
+          '<div style="font-size:19px;font-weight:900">LUDO</div>' +
+          '<div style="font-size:13px;color:#38bdf8;font-weight:800">Classic</div>' +
+        '</div>' +
+        '<div class="hero-card" onclick="window.open(\'https://wa.\'+\'me/919057608606\')">' +
+          '<span class="live-dot">● LIVE</span>' +
+          '<div style="width:54px;height:54px;border-radius:50%;background:#22c55e;color:#fff;font-size:30px;display:flex;align-items:center;justify-content:center;margin:6px auto;box-shadow:0 4px 10px rgba(34,197,94,.4)">📞</div>' +
+          '<div style="font-size:17px;font-weight:900">SUPPORT</div>' +
+          '<div style="font-size:11px;color:#4ade80;font-weight:800">9057608606</div>' +
+        '</div>' +
+      '</div>' +
+      '<div style="text-align:center;font-weight:900;color:#0f2942;margin-bottom:8px">Our Tournaments</div>' +
+      '<div class="tour-banner">24×7 SUPPORT • DEPOSIT AND WITHDRAWAL</div>';
+
+    let arena = document.createElement('div');
+    arena.id = 'battleArenaWrap';
+    arena.style.display = 'none';
+    let bk = document.createElement('button');
+    bk.className = 'sm-btn btn-d'; bk.style.marginBottom = '10px';
+    bk.innerText = '← Back to Home';
+    bk.onclick = () => { arena.style.display = 'none'; box.style.display = 'block'; };
+    arena.appendChild(bk);
+    while(pHome.children.length > 1){ arena.appendChild(pHome.children[1]); }
+    pHome.appendChild(box);
+    pHome.appendChild(arena);
+  };
+
+  window.admDirect = async (field, sign) => {
+    let m = document.getElementById('admMob').value.trim();
+    let a = Number(document.getElementById('admAmt').value);
+    if(m.length !== 10 || a <= 0) return alert('सही नंबर और राशि डालें!');
+    let u = await gJ('users/' + m);
+    if(!u) return alert('खिलाड़ी नहीं मिला!');
+    let nv = Math.max(0, Number(u[field] || 0) + (a * sign));
+    await pJ('users/' + m, {[field]: nv});
+    let tid = 'ADM' + Date.now();
+    let lbl = (sign > 0 ? 'Admin Add ' : 'Admin Cut ') + (field === 'c' ? 'Coins' : 'Referral');
+    let nowStr = new Date().toLocaleString('en-IN', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:true});
+    await pJ('txns/' + tid, {id:tid, m:m, n:u.n||'Player', t:lbl, a:a, s:(sign>0?'CREDITED ✅':'DEDUCTED ❌'), d:nowStr});
+    alert('✅ ' + (u.n||m) + ' का नया बैलेंस: ₹' + nv + ' (History में दर्ज हो गया)');
+    syncLoop(); loadAdmin();
+  };
+
+  window.admUserAct = async (m, act) => {
+    let v = Number(prompt('राशि डालें:', '100'));
+    if(!v || v <= 0) return;
+    let u = await gJ('users/' + m);
+    if(!u) return;
+    let field = act.includes('c') ? 'c' : 'w';
+    let sign = act.startsWith('+') ? 1 : -1;
+    let nv = Math.max(0, Number(u[field] || 0) + (v * sign));
+    await pJ('users/' + m, {[field]: nv});
+    let tid = 'ADM' + Date.now();
+    let lbl = (sign > 0 ? 'Admin Add ' : 'Admin Cut ') + (field === 'c' ? 'Coins' : 'Referral');
+    let nowStr = new Date().toLocaleString('en-IN', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:true});
+    await pJ('txns/' + tid, {id:tid, m:m, n:u.n||'Player', t:lbl, a:v, s:(sign>0?'CREDITED ✅':'DEDUCTED ❌'), d:nowStr});
+    loadAdmin(); syncLoop();
+  };
+
+  const prevSync = window.syncLoop;
+  window.syncLoop = async () => {
+    renderHomeDesign();
+    if(typeof prevSync === 'function') await prevSync();
+  };
+  renderHomeDesign();
+})();
+</script>
