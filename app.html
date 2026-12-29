@@ -557,3 +557,67 @@ window.doLogin = async function(){
   initApp();
 };
 </script>
+<script>
+(()=>{
+  window.loadHistory = async function(){
+    let [tx, bs] = await Promise.all([gJ('txns'), gJ('battles')]);
+    let h = '';
+    Object.values(tx||{}).reverse().forEach(x => {
+      if(x && String(x.m || x.mob) === String(U.m)){
+        let tp = String(x.t || x.type || 'TXN').toUpperCase();
+        let am = x.a || x.amt || 0;
+        let st = x.s || x.st || 'Pending';
+        let dt = x.d || x.time || '';
+        h += '<div class="bat-row"><div><b>'+tp+' • ₹'+am+'</b><br><small>'+dt+'</small></div><b>'+st+'</b></div>';
+      }
+    });
+    Object.values(bs||{}).reverse().forEach(b => {
+      if(b && (String(b.c1)===String(U.m) || String(b.c2)===String(U.m)) && b.st==='DONE'){
+        h += '<div class="bat-row"><div><b>'+b.n1+' VS '+b.n2+'</b><br><small>Prize ₹'+b.prize+'</small></div><b style="color:'+(String(b.winner)===String(U.m)?'#16a34a':'#dc2626')+'">'+(String(b.winner)===String(U.m)?'WON 🏆':'LOST ❌')+'</b></div>';
+      }
+    });
+    document.getElementById('histList').innerHTML = h || 'कोई हिस्ट्री नहीं मिली।';
+  };
+
+  window.submitFullKyc = async () => {
+    let aadhaar = document.getElementById('kycAadhaar').value.trim();
+    let gmail = document.getElementById('kycGmail').value.trim();
+    if(aadhaar.length !== 12) return alert('कृपया सही 12 अंकों का Aadhaar नंबर डालें!');
+    if(!gmail.includes('@')) return alert('कृपया सही Gmail अकाउंट डालें!');
+    if(!imgs.kycFront || !imgs.kycBack) return alert('कृपया आधार कार्ड के दोनों तरफ़ (Front और Back) के फ़ोटो चुनें!');
+    await pJ('users/' + U.m, {kyc:'Pending', kycNum:aadhaar, gmail:gmail, kycImg:imgs.kycFront, kycBackImg:imgs.kycBack});
+    imgs.kycFront = ''; imgs.kycBack = '';
+    alert('✅ आपका पूरा KYC (Aadhaar + Gmail + Front & Back फोटो) Admin को भेज दिया गया है!');
+    syncLoop();
+  };
+
+  setInterval(() => {
+    if(typeof U !== 'undefined' && U && String(U.m) === ADMIN_MOB){
+      let pProf = document.getElementById('p-profile');
+      if(pProf && !document.getElementById('profAdmBtn')){
+        let b = document.createElement('button');
+        b.id = 'profAdmBtn'; b.className = 'btn-d'; b.style.marginBottom = '10px';
+        b.innerText = '👑 Owner Admin Panel खोलें';
+        b.onclick = () => go('admin');
+        pProf.insertBefore(b, pProf.firstChild);
+      }
+    }
+    let pWal = document.getElementById('p-wallet');
+    if(pWal && !document.getElementById('fullKycCard')){
+      let cards = pWal.querySelectorAll('.card');
+      if(cards[1]){
+        cards[1].id = 'fullKycCard';
+        cards[1].innerHTML =
+          '<h3>🪪 Complete KYC Verification (<span id="kycStText">' + ((U&&U.kyc)||'Pending') + '</span>)</h3>' +
+          '<input id="kycAadhaar" type="tel" maxlength="12" placeholder="12 अंकों का Aadhaar नंबर डालें">' +
+          '<input id="kycGmail" type="email" placeholder="आपका Gmail अकाउंट डालें (example@gmail.com)">' +
+          '<div style="font-size:12px;font-weight:800;margin:4px 0">📄 आधार कार्ड Front फोटो (आगे का हिस्सा):</div>' +
+          '<input type="file" accept="image/*" onchange="readImg(this,\'kycFront\')">' +
+          '<div style="font-size:12px;font-weight:800;margin:4px 0">📄 आधार कार्ड Back फोटो (पीछे का हिस्सा):</div>' +
+          '<input type="file" accept="image/*" onchange="readImg(this,\'kycBack\')">' +
+          '<button class="btn-d" onclick="submitFullKyc()">Submit Full KYC ✅</button>';
+      }
+    }
+  }, 700);
+})();
+</script>
