@@ -4337,3 +4337,117 @@ setInterval(async () => {
   }, true);
 })();
 </script>
+<script>
+(()=>{
+  const db = 'https://' + 'panchiludo-cae9e-default-rtdb.' + 'firebaseio.com';
+  const gJ = p => fetch(db + '/' + p + '.json').then(r=>r.json());
+  const pJ = (p, b) => fetch(db + '/' + p + '.json', {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)}).then(r=>r.json());
+
+  const getTrueUser = async () => {
+    if(typeof U !== 'undefined' && U && U.m) return String(U.m);
+    let cTxt = (document.querySelector('.bdg')?.innerText || '').match(/\d+/);
+    let eTxt = (document.querySelector('.bdg.earn')?.innerText || '').match(/\d+/);
+    let us = await gJ('users') || {};
+    let list = Object.values(us).filter(x => x && x.m);
+    if(cTxt && eTxt){
+      let exact = list.find(x => String(x.c) === cTxt[0] && String(x.w) === eTxt[0]);
+      if(exact) return String(exact.m);
+    }
+    return '9057608606';
+  };
+
+  const lockBtnsForever = (rc, msg) => {
+    if(rc) localStorage.setItem('pl_done_' + rc, msg);
+    let pr = document.getElementById('p-room');
+    if(!pr) return;
+    pr.querySelectorAll('button').forEach(b => {
+      let t = b.innerText.trim();
+      if(t.includes('Won') || t.includes('Submit') || t.includes('Lost') || t === 'Cancel' || t.includes('Waiting') || t.includes('Accept')){
+        b.style.setProperty('display', 'none', 'important');
+      }
+    });
+    let fi = pr.querySelector('input[type="file"]');
+    if(fi) fi.style.setProperty('display', 'none', 'important');
+    if(!document.getElementById('plTrueLock')){
+      let d = document.createElement('div');
+      d.id = 'plTrueLock';
+      d.style.cssText = 'background:#fef3c7;border:1px solid #f59e0b;color:#92400e;padding:12px;border-radius:10px;font-weight:800;font-size:13px;text-align:center;margin:10px 0';
+      d.innerText = msg;
+      (pr.querySelector('input[type="file"]')?.parentElement || pr.querySelector('.card') || pr).appendChild(d);
+    }
+  };
+
+  setInterval(() => {
+    let pr = document.getElementById('p-room');
+    if(!pr || !pr.classList.contains('active')) return;
+    let rc = (pr.innerText.match(/\b\d{6,10}\b/)||[''])[0];
+    let saved = rc ? localStorage.getItem('pl_done_' + rc) : '';
+    if(saved) lockBtnsForever(rc, saved);
+  }, 300);
+
+  document.addEventListener('click', async e => {
+    let btn = e.target.closest('button');
+    if(!btn) return;
+    let txt = btn.innerText.trim();
+    let pr = document.getElementById('p-room');
+    let rc = pr ? (pr.innerText.match(/\b\d{6,10}\b/)||[''])[0] : '';
+
+    if(btn.id === 'fpYesLost' || txt.includes('Yes, I Lost')){
+      e.stopImmediatePropagation();
+      btn.innerText = '⏳ Processing...'; btn.disabled = true;
+      let me = await getTrueUser();
+      let bs = await gJ('battles') || {};
+      let runs = Object.values(bs).filter(x => x && x.st === 'RUNNING');
+      let b = runs.find(x => String(x.c1) === me || String(x.c2) === me) || runs[0];
+      if(!b){ document.querySelectorAll('#plFastPop,#resMod').forEach(x=>x.remove()); return alert('कोई चालू मैच नहीं मिला!'); }
+      if(String(b.c1) !== me && String(b.c2) !== me) me = String(b.c1);
+      let winM = (String(b.c1) === me) ? String(b.c2) : String(b.c1);
+      let winNm = (winM === String(b.c1)) ? b.n1 : b.n2;
+      let lostNm = (me === String(b.c1)) ? b.n1 : b.n2;
+      await pJ('battles/' + b.id, {st:'DONE', winner:winM, winnerName:winNm, lostBy:me, lostByName:lostNm});
+      let wu = await gJ('users/' + winM);
+      if(wu) await pJ('users/' + winM, {w:(Number(wu.w)||0) + Number(b.prize)});
+      document.querySelectorAll('#plFastPop,#resMod').forEach(x=>x.remove());
+      lockBtnsForever(rc, '✅ आपने I Lost सबमिट कर दिया है — इनाम ' + winNm + ' को दे दिया गया।');
+      alert('✅ हार सबमिट हो गई! इनाम ₹' + b.prize + ' सामने वाले (' + winNm + ') के वॉलेट में जुड़ गया है।');
+      return;
+    }
+
+    if(btn.id === 'fpSubCan'){
+      e.stopImmediatePropagation();
+      let activeTag = document.querySelector('.fpTag[style*="22, 163, 74"], .fpTag[style*="#16a34a"]');
+      let sel = activeTag ? activeTag.innerText.trim() : '';
+      if(!sel) return alert('कृपया पहले कोई एक कारण चुनें!');
+      btn.innerText = '⏳ Submitting...'; btn.disabled = true;
+      let me = await getTrueUser();
+      let bs = await gJ('battles') || {};
+      let runs = Object.values(bs).filter(x => x && x.st === 'RUNNING');
+      let b = runs.find(x => String(x.c1) === me || String(x.c2) === me) || runs[0];
+      if(!b){ document.querySelectorAll('#plFastPop').forEach(x=>x.remove()); return; }
+      let nm = (String(b.c1) === me) ? b.n1 : b.n2;
+      let patch = {canReqBy: me, canReqName: nm, canRsn: sel};
+      if(String(b.c1) === me){ patch.can1 = true; patch.canRsn1 = sel; }
+      if(String(b.c2) === me){ patch.can2 = true; patch.canRsn2 = sel; }
+      await pJ('battles/' + b.id, patch);
+      let b2 = await gJ('battles/' + b.id);
+      document.querySelectorAll('#plFastPop').forEach(x=>x.remove());
+      lockBtnsForever(rc, '⏳ आपने Cancel (' + sel + ') सबमिट कर दिया है — अब दोबारा ऑप्शन नहीं आएगा।');
+      if(b2 && b2.can1 && b2.can2){
+        await pJ('battles/' + b.id, {st:'CANCELLED'});
+        let u1 = await gJ('users/' + b2.c1), u2 = await gJ('users/' + b2.c2);
+        if(u1) await pJ('users/' + b2.c1, {c:(Number(u1.c)||0) + Number(b2.amt)});
+        if(u2) await pJ('users/' + b2.c2, {c:(Number(u2.c)||0) + Number(b2.amt)});
+        alert('✅ दोनों खिलाड़ियों ने Cancel कर दिया! आपके ₹' + b2.amt + ' वापस वॉलेट में जुड़ गए हैं।');
+      } else {
+        alert('✅ आपकी Cancel रिक्वेस्ट (' + sel + ') Admin को भेज दी गई है!');
+      }
+      return;
+    }
+
+    if(pr && pr.classList.contains('active') && (txt.includes('I Won') || txt.includes('Submitting'))){
+      setTimeout(() => lockBtnsForever(rc, '⏳ आपने I Won सबमिट कर दिया है — अब दोबारा ऑप्शन नहीं आएगा।'), 400);
+    }
+  }, true);
+})();
+      </script>
+      
