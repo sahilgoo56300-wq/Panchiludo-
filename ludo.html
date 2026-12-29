@@ -3645,3 +3645,100 @@ window.subNewLostNow = async function(){
   }, true);
 })();
 </script>
+<script>
+(()=>{
+  const db = 'https://' + 'panchiludo-cae9e-default-rtdb.' + 'firebaseio.com';
+  const gJ = p => fetch(db + '/' + p + '.json').then(r=>r.json());
+  const pJ = (p, b) => fetch(db + '/' + p + '.json', {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)}).then(r=>r.json());
+
+  window.zoomDocImg = src => {
+    let d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:12px';
+    d.innerHTML = '<img src="'+src+'" style="max-width:100%;max-height:90vh;border-radius:10px"><button style="position:fixed;top:16px;right:16px;width:36px;height:36px;border-radius:50%;background:#ef4444;color:#fff;font-size:18px;padding:0">✖</button>';
+    d.onclick = () => d.remove();
+    document.body.appendChild(d);
+  };
+
+  window.actKycAdm = async (mob, st) => {
+    await pJ('users/' + mob, {kyc: st});
+    alert(st === 'Verified' ? '✅ KYC Approve हो गई!' : '❌ KYC Reject कर दी गई!');
+    renderAllAdmReqs();
+  };
+
+  window.actWinAdm = async (bid, winMob, prize) => {
+    let b = await gJ('battles/' + bid);
+    if(!b || b.st === 'DONE') return alert('यह मैच पहले ही सेटल हो चुका है!');
+    await pJ('battles/' + bid, {st:'DONE', winner:winMob});
+    let wu = await gJ('users/' + winMob);
+    if(wu) await pJ('users/' + winMob, {w:(Number(wu.w)||0) + Number(prize)});
+    alert('✅ विजेता को ₹' + prize + ' इनाम दे दिया गया!');
+    renderAllAdmReqs();
+  };
+
+  window.actCanAdm = async (bid) => {
+    let b = await gJ('battles/' + bid);
+    if(!b || b.st === 'CANCELLED') return alert('यह मैच पहले ही Cancel हो चुका है!');
+    await pJ('battles/' + bid, {st:'CANCELLED'});
+    let u1 = await gJ('users/' + b.c1), u2 = await gJ('users/' + b.c2);
+    if(u1) await pJ('users/' + b.c1, {c:(Number(u1.c)||0) + Number(b.amt)});
+    if(u2) await pJ('users/' + b.c2, {c:(Number(u2.c)||0) + Number(b.amt)});
+    alert('✅ मैच Cancel होकर दोनों खिलाड़ियों के ₹' + b.amt + ' वापस जुड़ गए!');
+    renderAllAdmReqs();
+  };
+
+  const renderAllAdmReqs = async () => {
+    let admPage = document.getElementById('p-admin') || document.querySelector('[id*="admin"]');
+    if(!admPage) return;
+    let box = document.getElementById('plMasterReqBox');
+    if(!box){
+      box = document.createElement('div');
+      box.id = 'plMasterReqBox';
+      box.style.cssText = 'background:#fff;border:2px solid #2563eb;border-radius:14px;padding:12px;margin:10px 0';
+      admPage.insertBefore(box, admPage.firstChild);
+    }
+
+    let [users, battles] = await Promise.all([gJ('users'), gJ('battles')]);
+    users = users || {}; battles = battles || {};
+    let html = '<h3 style="color:#1e3a8a;margin:0 0 10px;font-size:16px">📋 All Live Requests (KYC • Won • Cancel)</h3>';
+    let count = 0;
+
+    Object.values(users).forEach(u => {
+      if(u && (u.kyc === 'Pending' || (u.kycDoc && u.kyc !== 'Verified' && u.kyc !== 'Rejected'))){
+        count++;
+        let img = u.kycImg || u.kycDoc || u.docImg || '';
+        html += '<div style="background:#eff6ff;border:1px solid #93c5fd;border-radius:10px;padding:10px;margin-bottom:8px">' +
+          '<div style="font-weight:900;font-size:13px;color:#1e40af">🪪 KYC Request: ' + (u.n||'Player') + ' (' + u.m + ')</div>' +
+          (u.kycNum || u.aadhaar || u.pan ? '<div style="font-size:12px;margin:3px 0">Doc No: <b>' + (u.kycNum||u.aadhaar||u.pan) + '</b></div>' : '') +
+          (img ? '<img src="'+img+'" onclick="zoomDocImg(this.src)" style="width:100%;max-height:140px;object-fit:contain;border-radius:8px;margin:6px 0;background:#fff;border:1px solid #cbd5e1">' : '') +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' +
+            '<button type="button" class="btn-g" style="padding:8px;font-size:12px" onclick="actKycAdm(\''+u.m+'\',\'Verified\')">Approve KYC ✅</button>' +
+            '<button type="button" class="btn-r" style="padding:8px;font-size:12px" onclick="actKycAdm(\''+u.m+'\',\'Rejected\')">Reject ❌</button>' +
+          '</div></div>';
+      }
+    });
+
+    Object.values(battles).reverse().forEach(b => {
+      if(b && b.st === 'RUNNING' && (b.winClaim || b.winClaimName || b.can1 || b.can2 || b.canReqName || b.lostBy)){
+        count++;
+        html += '<div style="background:#fefce8;border:1px solid #fde047;border-radius:10px;padding:10px;margin-bottom:8px">' +
+          '<div style="font-weight:900;font-size:14px">⚔️ ' + b.n1 + ' VS ' + b.n2 + ' • ₹' + b.amt + ' (Prize ₹' + b.prize + ')</div>' +
+          (b.winClaimName ? '<div style="background:#dcfce7;color:#166534;padding:4px 8px;border-radius:6px;font-size:12px;font-weight:800;margin-top:4px">🏆 Won Claim: ' + b.winClaimName + '</div>' : '') +
+          (b.lostByName ? '<div style="background:#fee2e2;color:#991b1b;padding:4px 8px;border-radius:6px;font-size:12px;font-weight:800;margin-top:4px">❌ Lost Claim: ' + b.lostByName + '</div>' : '') +
+          (b.can1 ? '<div style="background:#fef3c7;color:#92400e;padding:4px 8px;border-radius:6px;font-size:12px;font-weight:800;margin-top:4px">🚫 Cancel by ' + b.n1 + ' (' + (b.canRsn1||b.canRsn||'') + ')</div>' : '') +
+          (b.can2 ? '<div style="background:#fef3c7;color:#92400e;padding:4px 8px;border-radius:6px;font-size:12px;font-weight:800;margin-top:4px">🚫 Cancel by ' + b.n2 + ' (' + (b.canRsn2||b.canRsn||'') + ')</div>' : '') +
+          (b.winImg ? '<img src="'+b.winImg+'" onclick="zoomDocImg(this.src)" style="width:100%;max-height:150px;object-fit:contain;border-radius:8px;margin:6px 0;background:#fff;border:1px solid #cbd5e1">' : '') +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">' +
+            '<button type="button" class="btn-g" style="padding:8px;font-size:12px" onclick="actWinAdm(\''+b.id+'\',\''+b.c1+'\','+b.prize+')">Win: ' + b.n1 + ' ✅</button>' +
+            '<button type="button" class="btn-b" style="padding:8px;font-size:12px" onclick="actWinAdm(\''+b.id+'\',\''+b.c2+'\','+b.prize+')">Win: ' + b.n2 + ' ✅</button>' +
+          '</div>' +
+          '<button type="button" class="btn-r" style="padding:8px;font-size:12px;margin-top:6px" onclick="actCanAdm(\''+b.id+'\')">🔄 Approve Cancel (Refund Both)</button>' +
+        '</div>';
+      }
+    });
+
+    if(!count) html += '<div style="font-size:12px;color:#64748b">अभी कोई नई KYC, Won या Cancel रिक्वेस्ट नहीं है।</div>';
+    box.innerHTML = html;
+  };
+  setInterval(renderAllAdmReqs, 2500);
+})();
+</script>
