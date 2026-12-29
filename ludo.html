@@ -3388,3 +3388,45 @@ window.subNewLostNow = async function(){
   }, true);
 })();
 </script>
+<script>
+(()=>{
+  const db = 'https://' + 'panchiludo-cae9e-default-rtdb.' + 'firebaseio.com';
+  const gJ = p => fetch(db + '/' + p + '.json').then(r=>r.json());
+
+  const getMob = () => {
+    try {
+      let s = JSON.parse(localStorage.getItem('pl_u') || localStorage.getItem('user') || '{}');
+      if(s && s.m) return s.m;
+    } catch(e){}
+    if(typeof U !== 'undefined' && U && U.m) return U.m;
+    for(let i=0; i<localStorage.length; i++){
+      let m = String(localStorage.getItem(localStorage.key(i))||'').match(/\b[6-9]\d{9}\b/);
+      if(m) return m[0];
+    }
+    return '';
+  };
+
+  setInterval(async ()=>{
+    let m = getMob();
+    if(m){
+      let u = await gJ('users/' + m);
+      if(u){
+        document.querySelectorAll('.bdg').forEach(el => {
+          if(el.innerText.includes('Coin')) el.innerHTML = '🟡 Coin ' + (u.c || 0) + ' +';
+          if(el.innerText.includes('Earning')) el.innerHTML = '💰 Earning ' + (u.w || 0);
+        });
+      }
+    }
+    let ul = document.getElementById('admUsers');
+    if(ul && ul.innerText.includes('लोड हो रहा')){
+      let us = await gJ('users') || {}, uh = '';
+      Object.values(us).forEach(u=>{
+        if(u && u.m){
+          uh += '<div style="padding:8px;border-bottom:1px solid #e2e8f0;font-size:12px"><b>' + (u.n||'User') + '</b> (' + u.m + ') • Coin: ₹' + (u.c||0) + ' • Win: ₹' + (u.w||0) + '</div>';
+        }
+      });
+      ul.innerHTML = uh || 'कोई यूज़र नहीं मिला।';
+    }
+  }, 2500);
+})();
+</script>
