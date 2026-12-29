@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Panchi Ludo</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
+body{background:#f1f5f9;color:#0f172a;padding-bottom:76px}
+.top-bar{background:#0f172a;color:#94a3b8;font-size:11px;text-align:center;padding:5px}
+.hdr{background:#1e293b;color:#fff;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:50}
+.logo{font-weight:900;font-size:17px;color:#38bdf8}
+.badges{display:flex;gap:6px}
+.bdg{background:#0f172a;border:1px solid #facc15;color:#facc15;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:800;cursor:pointer}
+.bdg.earn{border-color:#4ade80;color:#4ade80}
+.notice{background:#1e293b;border:1px solid #f59e0b;color:#fde047;margin:10px 12px;padding:9px;border-radius:10px;font-size:12px;font-weight:700;text-align:center}
+.page{display:none;padding:0 12px}.page.active{display:block}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.card h3{font-size:15px;margin-bottom:10px;color:#0f172a}
+input{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;margin-bottom:9px;outline:none}
+button{width:100%;padding:11px;border:none;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer}
+.btn-g{background:#16a34a;color:#fff}.btn-b{background:#0284c7;color:#fff}.btn-r{background:#dc2626;color:#fff}.btn-d{background:#1e293b;color:#fff}
+.sm-btn{width:auto;padding:7px 13px;font-size:12px;border-radius:8px}
+.create-box{display:flex;gap:8px;background:#fff;padding:6px;border-radius:30px;border:2px solid #cbd5e1;margin-bottom:12px}
+.create-box input{border:none;margin:0;padding:8px 12px}
+.create-box button{width:95px;border-radius:24px}
+.bat-row{display:flex;justify-content:space-between;align-items:center;padding:10px;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:8px;background:#f8fafc}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #cbd5e1;display:flex;z-index:60}
+.nav div{flex:1;text-align:center;padding:8px 2px;font-size:11px;font-weight:700;color:#64748b;cursor:pointer}
+.nav div.act{color:#0284c7}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.85);z-index:200;display:none;align-items:center;justify-content:center;padding:16px}
+.modal-box{background:#fff;width:100%;max-width:360px;border-radius:16px;padding:18px;position:relative;text-align:center;max-height:90vh;overflow-y:auto}
+.close-x{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:50%;background:#f1f5f9;color:#0f172a;padding:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.tag{background:#0f3d5e;color:#fff;padding:8px 12px;border-radius:20px;margin:4px;font-size:12px;width:auto;display:inline-block}
+.tag.sel{background:#16a34a}
+</style>
+</head>
+<body>
+<div class="top-bar">Commission 5% | Refer 2% | 24×7 Support</div>
+<div class="hdr">
+  <div class="logo" onclick="go('home')">🎲 PANCHI LUDO</div>
+  <div class="badges" id="topBadges" style="display:none">
+    <div class="bdg" onclick="go('wallet')">🟡 Coin <span id="topCoin">0</span> +</div>
+    <div class="bdg earn" onclick="go('wallet')">💰 Earning <span id="topEarn">0</span></div>
+  </div>
+</div>
+<div class="notice">🙏 PANCHI LUDO पर आपका विश्वास कभी नहीं तोड़ा जाएगा • Super Fast Withdrawal • Support: 9057608606</div>
+
+<div id="p-auth" class="page active">
+  <div class="card">
+    <h3>🔐 Login / New Account</h3>
+    <input id="aMob" type="tel" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर">
+    <input id="aName" type="text" placeholder="आपका नाम (नए खाते के लिए)">
+    <input id="aPin" type="password" maxlength="4" placeholder="4 अंकों का PIN">
+    <input id="aRef" type="tel" maxlength="10" placeholder="Refer मोबाइल नंबर (वैकल्पिक)">
+    <button class="btn-g" onclick="doLogin()">Login / Register 🚀</button>
+  </div>
+</div>
+
+<div id="p-home" class="page">
+  <div id="admShortcut" style="display:none;margin-bottom:10px">
+    <button class="btn-d" onclick="go('admin')">👑 Owner Admin Panel खोलें</button>
+  </div>
+  <div class="create-box">
+    <input id="bAmt" type="number" placeholder="Amount ₹ (Min 50)">
+    <button class="btn-g" onclick="createBattle()">Set ✅</button>
+  </div>
+  <div class="card"><h3>⚔️ Open Battles</h3><div id="openList">लोड हो रहा है...</div></div>
+  <div class="card"><h3>🔥 Running Battles</h3><div id="runList">कोई चालू मैच नहीं।</div></div>
+</div>
+
+<div id="p-room" class="page">
+  <button class="sm-btn btn-d" style="margin-bottom:10px" onclick="go('home')">← Back</button>
+  <div class="card" style="background:linear-gradient(135deg,#0369a1,#1e3a8a);color:#fff;text-align:center">
+    <div style="font-size:18px;font-weight:900"><span id="rP1">Player 1</span> &nbsp;VS&nbsp; <span id="rP2">Player 2</span></div>
+    <div style="margin-top:6px;font-size:13px">Playing for ₹<span id="rAmt">0</span> • Prize <b style="color:#4ade80">₹<span id="rPrize">0</span></b></div>
+  </div>
+  <div class="card"><div style="font-size:11px;color:#64748b;font-weight:800">ROOM CODE</div><div id="rCodeBox" style="margin-top:6px"></div></div>
+  <div class="card"><h3>🏆 Game Result Submit</h3><div id="rActionArea"></div></div>
+</div>
+
+<div id="p-wallet" class="page">
+  <div class="card">
+    <h3>💳 My Wallet</h3>
+    <div class="grid2" style="margin-bottom:10px">
+      <div style="background:#fef9c3;padding:12px;border-radius:10px;text-align:center"><div style="font-size:12px">Deposit Coins</div><b style="font-size:20px;color:#ca8a04">₹<span id="wCoin">0</span></b></div>
+      <div style="background:#dcfce7;padding:12px;border-radius:10px;text-align:center"><div style="font-size:12px">Winning Earning</div><b style="font-size:20px;color:#16a34a">₹<span id="wEarn">0</span></b></div>
+    </div>
+    <div class="grid2">
+      <button class="btn-g" onclick="openModal('depMod')">+ Add Coins</button>
+      <button class="btn-b" onclick="openModal('witMod')">Withdraw 💸</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3>🪪 KYC Verification (<span id="kycStText">Pending</span>)</h3>
+    <input id="kycNum" placeholder="Aadhaar / PAN नंबर डालें">
+    <input type="file" accept="image/*" onchange="readImg(this,'kyc')">
+    <button class="btn-d" onclick="submitKyc()">Submit KYC ✅</button>
+  </div>
+</div>
+
+<div id="p-history" class="page"><div class="card"><h3>📜 Transaction & Match History</h3><div id="histList">लोड हो रहा है...</div></div></div>
+<div id="p-refer" class="page"><div class="card" style="text-align:center"><h3>🎁 Refer & Earn 2% Lifetime</h3><p style="font-size:13px;color:#475569;margin:8px 0">आपका Refer Code (मोबाइल नंबर):</p><div id="myRefCode" style="font-size:22px;font-weight:900;color:#0284c7;background:#e0f2fe;padding:10px;border-radius:10px"></div></div></div>
+<div id="p-profile" class="page"><div class="card"><h3>👤 My Profile</h3><div id="profInfo" style="font-size:14px;line-height:1.8;margin-bottom:12px"></div><button class="btn-r" onclick="doLogout()">Logout 🚪</button></div></div>
+
+<div id="p-admin" class="page">
+  <div class="card" style="border:2px solid #2563eb"><h3>📋 All Live Requests (KYC • Won • Cancel • Wallet)</h3><div id="admReqs">लोड हो रहा है...</div></div>
+  <div class="card">
+    <h3>🎛️ Direct Chips & Winning Control</h3>
+    <input id="admMob" type="tel" placeholder="Player Mobile Number">
+    <input id="admAmt" type="number" placeholder="Amount ₹">
+    <div class="grid2">
+      <button class="btn-g" onclick="admDirect('c',1)">+ Add Chips ✅</button>
+      <button class="btn-r" onclick="admDirect('c',-1)">- Cut Chips ❌</button>
+      <button class="btn-b" onclick="admDirect('w',1)">+ Add Winning 🏆</button>
+      <button class="btn-d" onclick="admDirect('w',-1)">- Cut Winning 💸</button>
+    </div>
+  </div>
+  <div class="card"><h3>👥 All Registered Users</h3><input id="admSearch" placeholder="🔍 नाम या मोबाइल से खोजें..." oninput="drawUsers()"><div id="admUsers">लोड हो रहा है...</div></div>
+</div>
+
+<div class="nav" id="botNav" style="display:none">
+  <div id="n-home" class="act" onclick="go('home')">🏠<br>Home</div>
+  <div id="n-wallet" onclick="go('wallet')">💳<br>Wallet</div>
+  <div id="n-history" onclick="go('history')">📜<br>History</div>
+  <div id="n-refer" onclick="go('refer')">👥<br>Refer</div>
+  <div id="n-profile" onclick="go('profile')">👤<br>Profile</div>
+</div>
+
+<div id="depMod" class="modal"><div class="modal-box">
+  <button class="close-x" onclick="closeModal('depMod')">✖</button>
+  <h3>💰 Add Coins</h3>
+  <p style="font-size:12px;color:#475569;margin-bottom:8px">UPI ID: <b>9057608606@ibl</b> पर पेमेंट करके स्क्रीनशॉट लगाएं</p>
+  <input id="depAmt" type="number" placeholder="राशि डालें ₹">
+  <input type="file" accept="image/*" onchange="readImg(this,'dep')">
+  <button class="btn-g" onclick="submitDep()">Submit Deposit ✅</button>
+</div></div>
+
+<div id="witMod" class="modal"><div class="modal-box">
+  <button class="close-x" onclick="closeModal('witMod')">✖</button>
+  <h3>💸 Withdraw Earning</h3>
+  <input id="witAmt" type="number" placeholder="राशि डालें ₹ (Min 100)">
+  <input id="witUpi" placeholder="आपकी UPI ID डालें">
+  <input type="file" accept="image/*" onchange="readImg(this,'wit')">
+  <button class="btn-g" onclick="submitWit()">Submit Withdraw ✅</button>
+</div></div>
+
+<div id="lostMod" class="modal"><div class="modal-box">
+  <button class="close-x" onclick="closeModal('lostMod')">✖</button>
+  <h3 style="margin:14px 0 18px">Are you sure you Lost this game?<br>क्या आप निश्चित हैं कि आप हार गए हैं?</h3>
+  <button id="yesLostBtn" class="btn-r" style="margin-bottom:10px" onclick="confirmLost()">Yes, I Lost ✅</button>
+  <button style="background:#e2e8f0;color:#0f172a" onclick="closeModal('lostMod')">No</button>
+</div></div>
+
+<div id="canMod" class="modal"><div class="modal-box">
+  <button class="close-x" onclick="closeModal('canMod')">✖</button>
+  <h3>We would like to know more</h3>
+  <div style="font-size:13px;color:#475569;margin-bottom:10px">Select Reason for cancelling</div>
+  <div id="canTags" style="text-align:left;margin-bottom:12px"></div>
+  <button id="subCanBtn" class="btn-r" onclick="confirmCancel()">Submit</button>
+</div></div>
+
+<script>
+const DB = 'https://' + 'panchiludo-cae9e-default-rtdb.' + 'firebaseio.com';
+const ADMIN_MOB = '9057608606';
+const gJ = p => fetch(DB + '/' + p + '.json').then(r=>r.json());
+const pJ = (p, b) => fetch(DB + '/' + p + '.json', {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)}).then(r=>r.json());
+
+let U = null, curBatId = null, imgs = {win:'', kyc:'', dep:'', wit:''}, selCan = '', usersCache = [];
+const openModal = id => document.getElementById(id).style.display = 'flex';
+const closeModal = id => document.getElementById(id).style.display = 'none';
+
+function readImg(inp, key){
+  let f = inp.files[0]; if(!f) return;
+  let rd = new FileReader();
+  rd.onload = ev => {
+    let im = new Image();
+    im.onload = () => {
+      let cv = document.createElement('canvas'), sc = Math.min(1, 520 / im.width);
+      cv.width = im.width * sc; cv.height = im.height * sc;
+      cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+      imgs[key] = cv.toDataURL('image/jpeg', 0.6);
+    };
+    im.src = ev.target.result;
+  };
+  rd.readAsDataURL(f);
+}
+
+function go(pg){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('p-' + pg).classList.add('active');
+  document.querySelectorAll('.nav div').forEach(n=>n.classList.remove('act'));
+  if(document.getElementById('n-' + pg)) document.getElementById('n-' + pg).classList.add('act');
+  if(pg === 'history') loadHistory();
+  if(pg === 'admin') loadAdmin();
+}
+
+async function doLogin(){
+  let m = document.getElementById('aMob').value.trim();
+  let n = document.getElementById('aName').value.trim();
+  let pin = document.getElementById('aPin').value.trim();
+  let ref = document.getElementById('aRef').value.trim();
+  if(m.length !== 10 || pin.length !== 4) return alert('सही 10 अंकों का मोबाइल और 4 अंकों का PIN डालें!');
+  let u = await gJ('users/' + m);
+  if(u){
+    if(u.blocked) return alert('🚫 आपका अकाउंट Block है!');
+    if(String(u.pin) !== pin) return alert('❌ गलत PIN!');
+  } else {
+    if(!n) return alert('नए खाते के लिए अपना नाम लिखें!');
+    u = {m, n, pin, c:0, w:0, kyc:'Pending', ref: ref.length===10 ? ref : ''};
+    await pJ('users/' + m, u);
+  }
+  localStorage.setItem('pl_clean_mob', m);
+  U = u;
+  initApp();
+}
+
+function doLogout(){ localStorage.removeItem('pl_clean_mob'); location.reload(); }
+
+async function initApp(){
+  document.getElementById('p-auth').classList.remove('active');
+  document.getElementById('topBadges').style.display = 'flex';
+  document.getElementById('botNav').style.display = 'flex';
+  if(U.m === ADMIN_MOB) document.getElementById('admShortcut').style.display = 'block';
+  document.getElementById('myRefCode').innerText = U.m;
+  let rsns = ['No Room code','Not joined','Not Playing','Dont Want to Play','Opponent Abusing','Game not Started','Others'];
+  document.getElementById('canTags').innerHTML = rsns.map(r => '<button type="button" class="tag" onclick="pickCan(this)">'+r+'</button>').join('');
+  go('home');
+  syncLoop();
+  setInterval(syncLoop, 2000);
+}
+
+function pickCan(el){
+  document.querySelectorAll('#canTags .tag').forEach(x=>x.classList.remove('sel'));
+  el.classList.add('sel');
+  selCan = el.innerText.trim();
+}
+
+async function syncLoop(){
+  if(!U) return;
+  let fresh = await gJ('users/' + U.m);
+  if(fresh){
+    U = fresh;
+    document.getElementById('topCoin').innerText = U.c || 0;
+    document.getElementById('topEarn').innerText = U.w || 0;
+    document.getElementById('wCoin').innerText = U.c || 0;
+    document.getElementById('wEarn').innerText = U.w || 0;
+    document.getElementById('kycStText').innerText = U.kyc || 'Pending';
+    document.getElementById('profInfo').innerHTML = 'नाम: <b>'+U.n+'</b><br>मोबाइल: <b>'+U.m+'</b><br>PIN: <b>'+U.pin+'</b><br>KYC: <b>'+(U.kyc||'Pending')+'</b>';
+  }
+  let bs = await gJ('battles') || {};
+  let list = Object.values(bs).filter(Boolean);
+  let openH = '', runH = '';
+  list.reverse().forEach(b => {
+    if(b.st === 'OPEN'){
+      openH += '<div class="bat-row"><div><b>'+b.n1+'</b><br><small>Entry ₹'+b.amt+' • Prize ₹'+b.prize+'</small></div>' +
+        (b.c1 === U.m ? '<button class="sm-btn btn-r" onclick="delBattle(\''+b.id+'\','+b.amt+')">Delete</button>' : '<button class="sm-btn btn-g" onclick="joinBattle(\''+b.id+'\')">Play ▶</button>') + '</div>';
+    } else if(b.st === 'RUNNING'){
+      let mine = (b.c1 === U.m || b.c2 === U.m);
+      runH += '<div class="bat-row"><div><b>'+b.n1+' VS '+b.n2+'</b><br><small>₹'+b.amt+' • Prize ₹'+b.prize+'</small></div>' +
+        (mine ? '<button class="sm-btn btn-b" onclick="openRoom(\''+b.id+'\')">Open Room</button>' : '<span style="font-size:12px;color:#16a34a;font-weight:800">Live</span>') + '</div>';
+    }
+  });
+  document.getElementById('openList').innerHTML = openH || 'अभी कोई ओपन मैच नहीं है।';
+  document.getElementById('runList').innerHTML = runH || 'कोई चालू मैच नहीं है।';
+  if(curBatId && document.getElementById('p-room').classList.contains('active')) renderRoom(bs[curBatId]);
+}
+
+async function createBattle(){
+  let amt = Number(document.getElementById('bAmt').value);
+  if(amt < 50) return alert('कम से कम ₹50 का मैच लगाएं!');
+  if(Number(U.c||0) < amt) return alert('पर्याप्त Coin नहीं हैं!');
+  let id = 'B' + Date.now();
+  let prize = Math.floor(amt * 1.9);
+  await pJ('users/' + U.m, {c: Number(U.c) - amt});
+  await pJ('battles/' + id, {id, c1:U.m, n1:U.n, amt, prize, st:'OPEN', code:''});
+  document.getElementById('bAmt').value = '';
+  syncLoop();
+}
+
+async function delBattle(id, amt){
+  let b = await gJ('battles/' + id);
+  if(!b || b.st !== 'OPEN') return;
+  await pJ('battles/' + id, {st:'DELETED'});
+  await pJ('users/' + U.m, {c: Number(U.c||0) + Number(amt)});
+  syncLoop();
+}
+
+async function joinBattle(id){
+  let b = await gJ('battles/' + id);
+  if(!b || b.st !== 'OPEN') return alert('यह मैच अब उपलब्ध नहीं है!');
+  if(Number(U.c||0) < Number(b.amt)) return alert('पर्याप्त Coin नहीं हैं!');
+  await pJ('users/' + U.m, {c: Number(U.c) - Number(b.amt)});
+  await pJ('battles/' + id, {c2:U.m, n2:U.n, st:'RUNNING'});
+  openRoom(id);
+}
+
+async function openRoom(id){ curBatId = id; go('room'); let b = await gJ('battles/' + id); renderRoom(b); }
+
+function renderRoom(b){
+  if(!b) return;
+  document.getElementById('rP1').innerText = b.n1;
+  document.getElementById('rP2').innerText = b.n2;
+  document.getElementById('rAmt').innerText = b.amt;
+  document.getElementById('rPrize').innerText = b.prize;
+  let isCreator = (b.c1 === U.m);
+  if(b.code){
+    document.getElementById('rCodeBox').innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:22px;color:#0284c7">'+b.code+'</b><button class="sm-btn btn-g" onclick="navigator.clipboard?.writeText(\''+b.code+'\');alert(\'Copied!\')">Copy Code</button></div>';
+  } else if(isCreator){
+    document.getElementById('rCodeBox').innerHTML = '<div style="display:flex;gap:8px"><input id="rcInp" placeholder="Room Code डालें" style="margin:0"><button class="sm-btn btn-b" onclick="saveRoomCode()">Update</button></div>';
+  } else {
+    document.getElementById('rCodeBox').innerHTML = '<div style="font-size:13px;color:#64748b">⏳ सामने वाला खिलाड़ी Room Code डाल रहा है...</div>';
+  }
+
+  let myAct = isCreator ? b.act1 : b.act2;
+  let area = document.getElementById('rActionArea');
+  if(b.st === 'DONE' || b.st === 'CANCELLED' || myAct){
+    area.innerHTML = '<div style="background:#fef3c7;color:#92400e;padding:12px;border-radius:10px;font-weight:800;font-size:13px;text-align:center">⏳ आपने अपना फ़ैसला (' + (myAct || b.st) + ') सबमिट कर दिया है — अब दोबारा कोई ऑप्शन नहीं आएगा।</div>';
+  } else {
+    area.innerHTML = '<input type="file" accept="image/*" onchange="readImg(this,\'win\')">' +
+      '<div class="grid3"><button class="btn-g" onclick="submitWon()">I Won ✅</button>' +
+      '<button class="btn-d" onclick="openModal(\'lostMod\')">I Lost ❌</button>' +
+      '<button class="btn-r" onclick="openModal(\'canMod\')">Cancel</button></div>';
+  }
+}
+
+async function saveRoomCode(){
+  let c = document.getElementById('rcInp').value.trim();
+  if(!c) return alert('Room Code डालें!');
+  await pJ('battles/' + curBatId, {code: c});
+  syncLoop();
+}
+
+async function submitWon(){
+  if(!imgs.win) return alert('पहले जीतने का Screenshot चुनें!');
+  let b = await gJ('battles/' + curBatId);
+  let patch = {winClaim: U.m, winClaimName: U.n, winImg: imgs.win};
+  if(b.c1 === U.m) patch.act1 = 'WON'; else patch.act2 = 'WON';
+  await pJ('battles/' + curBatId, patch);
+  imgs.win = '';
+  alert('✅ आपका Win Screenshot Admin को भेज दिया गया है!');
+  syncLoop();
+}
+
+async function confirmLost(){
+  let btn = document.getElementById('yesLostBtn');
+  btn.disabled = true; btn.innerText = '⏳ Processing...';
+  let b = await gJ('battles/' + curBatId);
+  if(!b || b.st !== 'RUNNING'){ closeModal('lostMod'); return; }
+  let winM = (b.c1 === U.m) ? b.c2 : b.c1;
+  let winN = (winM === b.c1) ? b.n1 : b.n2;
+  let patch = {st:'DONE', winner:winM, winnerName:winN, lostBy:U.m, lostByName:U.n};
+  if(b.c1 === U.m) patch.act1 = 'LOST'; else patch.act2 = 'LOST';
+  await pJ('battles/' + curBatId, patch);
+  let wu = await gJ('users/' + winM);
+  if(wu) await pJ('users/' + winM, {w: Number(wu.w||0) + Number(b.prize)});
+  btn.disabled = false; btn.innerText = 'Yes, I Lost ✅';
+  closeModal('lostMod');
+  alert('✅ हार सबमिट हो गई! इनाम ₹' + b.prize + ' विजेता (' + winN + ') के वॉलेट में जुड़ गया है।');
+  syncLoop();
+}
+
+async function confirmCancel(){
+  if(!selCan) return alert('कृपया कोई एक कारण चुनें!');
+  let btn = document.getElementById('subCanBtn');
+  btn.disabled = true; btn.innerText = '⏳ Submitting...';
+  let b = await gJ('battles/' + curBatId);
+  let patch = {canReqName: U.n, canRsn: selCan};
+  if(b.c1 === U.m){ patch.can1 = true; patch.canRsn1 = selCan; patch.act1 = 'CANCEL'; }
+  else { patch.can2 = true; patch.canRsn2 = selCan; patch.act2 = 'CANCEL'; }
+  await pJ('battles/' + curBatId, patch);
+  let b2 = await gJ('battles/' + curBatId);
+  if(b2.can1 && b2.can2){
+    await pJ('battles/' + curBatId, {st:'CANCELLED'});
+    let u1 = await gJ('users/' + b2.c1), u2 = await gJ('users/' + b2.c2);
+    if(u1) await pJ('users/' + b2.c1, {c: Number(u1.c||0) + Number(b2.amt)});
+    if(u2) await pJ('users/' + b2.c2, {c: Number(u2.c||0) + Number(b2.amt)});
+    alert('✅ दोनों खिलाड़ियों ने Cancel कर दिया! आपके ₹' + b2.amt + ' वापस वॉलेट में जुड़ गए हैं।');
+  } else {
+    alert('✅ आपकी Cancel रिक्वेस्ट (' + selCan + ') Admin को भेज दी गई है!');
+  }
+  btn.disabled = false; btn.innerText = 'Submit';
+  closeModal('canMod');
+  syncLoop();
+}
+
+async function submitKyc(){
+  let num = document.getElementById('kycNum').value.trim();
+  if(!num || !imgs.kyc) return alert('डॉक्यूमेंट नंबर और फोटो दोनों डालें!');
+  await pJ('users/' + U.m, {kyc:'Pending', kycNum:num, kycImg:imgs.kyc});
+  imgs.kyc = '';
+  alert('✅ KYC डॉक्यूमेंट Admin को भेज दिया गया है!');
+  syncLoop();
+}
+
+async function submitDep(){
+  let a = Number(document.getElementById('depAmt').value);
+  if(a < 10 || !imgs.dep) return alert('राशि और पेमेंट स्क्रीनशॉट डालें!');
+  let id = 'D' + Date.now();
+  await pJ('txns/' + id, {id, m:U.m, n:U.n, t:'deposit', a, s:'Pending', img:imgs.dep, d:new Date().toLocaleString()});
+  imgs.dep = ''; closeModal('depMod');
+  alert('✅ Deposit रिक्वेस्ट Admin को भेज दी गई है!');
+}
+
+async function submitWit(){
+  let a = Number(document.getElementById('witAmt').value);
+  let upi = document.getElementById('witUpi').value.trim();
+  if(a < 100 || a > Number(U.w||0)) return alert('सही राशि डालें (पर्याप्त Earning होनी चाहिए)!');
+  if(!upi && !imgs.wit) return alert('UPI ID या QR फोटो डालें!');
+  let id = 'W' + Date.now();
+  await pJ('users/' + U.m, {w: Number(U.w) - a});
+  await pJ('txns/' + id, {id, m:U.m, n:U.n, t:'withdraw', a, s:'Pending', upi, img:imgs.wit, d:new Date().toLocaleString()});
+  imgs.wit = ''; closeModal('witMod');
+  alert('✅ ₹' + a + ' की Withdraw रिक्वेस्ट Admin को भेज दी गई है!');
+  syncLoop();
+}
+
+async function loadHistory(){
+  let [tx, bs] = await Promise.all([gJ('txns'), gJ('battles')]);
+  let h = '';
+  Object.values(tx||{}).reverse().forEach(x => {
+    if(x && x.m === U.m) h += '<div class="bat-row"><div><b>'+x.t.toUpperCase()+' • ₹'+x.a+'</b><br><small>'+x.d+'</small></div><b>'+x.s+'</b></div>';
+  });
+  Object.values(bs||{}).reverse().forEach(b => {
+    if(b && (b.c1===U.m || b.c2===U.m) && b.st==='DONE') h += '<div class="bat-row"><div><b>'+b.n1+' VS '+b.n2+'</b><br><small>Prize ₹'+b.prize+'</small></div><b style="color:'+(b.winner===U.m?'#16a34a':'#dc2626')+'">'+(b.winner===U.m?'WON 🏆':'LOST ❌')+'</b></div>';
+  });
+  document.getElementById('histList').innerHTML = h || 'कोई हिस्ट्री नहीं मिली।';
+}
+
+async function loadAdmin(){
+  let [us, bs, tx] = await Promise.all([gJ('users'), gJ('battles'), gJ('txns')]);
+  usersCache = Object.values(us||{}).filter(x => x && x.m);
+  drawUsers();
+  let rh = '';
+  usersCache.forEach(u => {
+    if(u.kyc === 'Pending' && u.kycImg){
+      rh += '<div class="card" style="background:#eff6ff"><b>🪪 KYC: '+u.n+' ('+u.m+') • '+u.kycNum+'</b><img src="'+u.kycImg+'" style="width:100%;max-height:130px;object-fit:contain;margin:6px 0"><div class="grid2"><button class="btn-g" onclick="admKyc(\''+u.m+'\',\'Verified\')">Approve ✅</button><button class="btn-r" onclick="admKyc(\''+u.m+'\',\'Rejected\')">Reject ❌</button></div></div>';
+    }
+  });
+  Object.values(bs||{}).reverse().forEach(b => {
+    if(b && b.st === 'RUNNING' && (b.winClaim || b.can1 || b.can2)){
+      rh += '<div class="card" style="background:#fefce8"><b>⚔️ '+b.n1+' VS '+b.n2+' • Prize ₹'+b.prize+'</b>' +
+        (b.winClaimName ? '<div style="color:#16a34a;font-size:12px;font-weight:800">🏆 Won Claim: '+b.winClaimName+'</div>' : '') +
+        (b.can1 ? '<div style="color:#b45309;font-size:12px">🚫 Cancel '+b.n1+': '+b.canRsn1+'</div>' : '') +
+        (b.can2 ? '<div style="color:#b45309;font-size:12px">🚫 Cancel '+b.n2+': '+b.canRsn2+'</div>' : '') +
+        (b.winImg ? '<img src="'+b.winImg+'" style="width:100%;max-height:140px;object-fit:contain;margin:6px 0">' : '') +
+        '<div class="grid2" style="margin-top:6px"><button class="btn-g" onclick="admWin(\''+b.id+'\',\''+b.c1+'\','+b.prize+')">Win: '+b.n1+' ✅</button><button class="btn-b" onclick="admWin(\''+b.id+'\',\''+b.c2+'\','+b.prize+')">Win: '+b.n2+' ✅</button></div>' +
+        '<button class="btn-r" style="margin-top:6px" onclick="admCan(\''+b.id+'\')">🔄 Approve Cancel (Refund Both)</button></div>';
+    }
+  });
+  Object.values(tx||{}).reverse().forEach(x => {
+    if(x && x.s === 'Pending'){
+      rh += '<div class="card" style="background:#f0fdf4"><b>💳 '+x.t.toUpperCase()+': '+x.n+' ('+x.m+') • ₹'+x.a+'</b>' +
+        (x.upi ? '<div style="font-size:12px">UPI: <b>'+x.upi+'</b></div>' : '') +
+        (x.img ? '<img src="'+x.img+'" style="width:100%;max-height:140px;object-fit:contain;margin:6px 0">' : '') +
+        '<div class="grid2"><button class="btn-g" onclick="admTxn(\''+x.id+'\',\'PAID\')">Approve ✅</button><button class="btn-r" onclick="admTxn(\''+x.id+'\',\'Rejected\')">Reject ❌</button></div></div>';
+    }
+  });
+  document.getElementById('admReqs').innerHTML = rh || 'कोई पेंडिंग रिक्वेस्ट नहीं है।';
+}
+
+function drawUsers(){
+  let q = (document.getElementById('admSearch')?.value || '').toLowerCase();
+  document.getElementById('admUsers').innerHTML = usersCache.filter(u => !q || String(u.n).toLowerCase().includes(q) || String(u.m).includes(q)).map(u =>
+    '<div class="card" style="background:#f8fafc"><b>'+u.n+' ('+u.m+')</b> • PIN: '+u.pin+'<br>Coin: <b>₹'+(u.c||0)+'</b> • Earn: <b>₹'+(u.w||0)+'</b>' +
+    '<div class="grid3" style="margin-top:6px"><button class="btn-g sm-btn" onclick="admUserAct(\''+u.m+'\',\'+c\')">+Coin</button><button class="btn-r sm-btn" onclick="admUserAct(\''+u.m+'\',\'-c\')">-Coin</button><button class="btn-b sm-btn" onclick="admUserAct(\''+u.m+'\',\'+w\')">+Earn</button></div></div>'
+  ).join('');
+}
+
+async function admDirect(field, sign){
+  let m = document.getElementById('admMob').value.trim();
+  let a = Number(document.getElementById('admAmt').value);
+  if(m.length!==10 || a<=0) return alert('सही नंबर और राशि डालें!');
+  let u = await gJ('users/' + m);
+  if(!u) return alert('खिलाड़ी नहीं मिला!');
+  let nv = Math.max(0, Number(u[field]||0) + (a * sign));
+  await pJ('users/' + m, {[field]: nv});
+  alert('✅ नया बैलेंस: ₹' + nv);
+  syncLoop(); loadAdmin();
+}
+
+async function admUserAct(m, act){
+  let v = Number(prompt('राशि डालें:', '100')); if(v<=0) return;
+  let u = await gJ('users/' + m);
+  if(act==='+c') await pJ('users/'+m, {c: Number(u.c||0)+v});
+  if(act==='-c') await pJ('users/'+m, {c: Math.max(0, Number(u.c||0)-v)});
+  if(act==='+w') await pJ('users/'+m, {w: Number(u.w||0)+v});
+  loadAdmin(); syncLoop();
+}
+
+async function admKyc(m, s){ await pJ('users/'+m, {kyc:s}); loadAdmin(); }
+
+async function admWin(bid, winM, prize){
+  let b = await gJ('battles/' + bid);
+  if(!b || b.st==='DONE') return;
+  await pJ('battles/' + bid, {st:'DONE', winner:winM});
+  let wu = await gJ('users/' + winM);
+  if(wu) await pJ('users/' + winM, {w: Number(wu.w||0) + Number(prize)});
+  alert('✅ विजेता को ₹' + prize + ' दे दिए गए!');
+  loadAdmin();
+}
+
+async function admCan(bid){
+  let b = await gJ('battles/' + bid);
+  if(!b || b.st==='CANCELLED') return;
+  await pJ('battles/' + bid, {st:'CANCELLED'});
+  let u1 = await gJ('users/' + b.c1), u2 = await gJ('users/' + b.c2);
+  if(u1) await pJ('users/' + b.c1, {c: Number(u1.c||0) + Number(b.amt)});
+  if(u2) await pJ('users/' + b.c2, {c: Number(u2.c||0) + Number(b.amt)});
+  alert('✅ दोनों खिलाड़ियों को रिफ़ंड हो गया!');
+  loadAdmin();
+}
+
+async function admTxn(id, s){
+  let x = await gJ('txns/' + id);
+  if(!x || x.s !== 'Pending') return;
+  await pJ('txns/' + id, {s});
+  let u = await gJ('users/' + x.m);
+  if(u){
+    if(x.t === 'deposit' && s === 'PAID') await pJ('users/' + x.m, {c: Number(u.c||0) + Number(x.a)});
+    if(x.t === 'withdraw' && s === 'Rejected') await pJ('users/' + x.m, {w: Number(u.w||0) + Number(x.a)});
+  }
+  loadAdmin();
+}
+
+window.onload = async () => {
+  let saved = localStorage.getItem('pl_clean_mob');
+  if(saved){
+    let u = await gJ('users/' + saved);
+    if(u && !u.blocked){ U = u; initApp(); }
+  }
+};
+</script>
+</body>
+</html>
