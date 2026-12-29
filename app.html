@@ -955,3 +955,160 @@ window.doLogin = async function(){
   }, 500);
 })();
 </script>
+<script>
+(()=>{
+  const st = document.createElement('style');
+  st.innerHTML = `
+    body{background:#eef4fb!important}
+    .hdr{background:linear-gradient(90deg,#0f2942,#1e3a8a)!important}
+    .top-bar{background:#09192b!important;color:#cbd5e1!important}
+    .notice{background:#0f2942!important;border:1px solid #38bdf8!important;color:#fde047!important}
+    .btn-b,.btn-d{background:linear-gradient(135deg,#0284c7,#1d4ed8)!important;color:#fff!important}
+    .nav div.act{color:#1d4ed8!important}
+    .hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0 12px}
+    .hero-card{background:linear-gradient(160deg,#0f2942,#1e40af);border:2px solid #38bdf8;border-radius:16px;padding:14px 10px;text-align:center;color:#fff;position:relative;box-shadow:0 6px 16px rgba(15,41,66,.22);cursor:pointer}
+    .live-dot{position:absolute;top:8px;right:10px;font-size:10px;font-weight:900;color:#4ade80}
+    .tour-banner{background:linear-gradient(90deg,#0f2942,#1e3a8a);border:1px solid #38bdf8;color:#fff;border-radius:14px;padding:14px;text-align:center;margin-bottom:12px;font-weight:900;letter-spacing:.4px}
+    .h-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+    .h-tab{background:#e2e8f0;color:#1e293b;padding:8px 4px;border-radius:20px;font-size:12px;font-weight:800;text-align:center;cursor:pointer}
+    .h-tab.act{background:#0f2942;color:#fff}
+    .prof-card{background:#fff;border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 3px 10px rgba(0,0,0,.06)}
+    .prof-row{border-bottom:1px solid #e2e8f0;padding:10px 0;font-size:13px}
+    .prof-lbl{font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase}
+    .prof-val{font-size:15px;font-weight:800;color:#0f172a;margin-top:2px}
+  `;
+  document.head.appendChild(st);
+
+  let curHistTab = 'wallet';
+  window.switchHistTab = (t) => { curHistTab = t; loadHistory(); };
+
+  window.loadHistory = async () => {
+    let [tx, bs] = await Promise.all([gJ('txns'), gJ('battles')]);
+    let tabs = ['wallet','game','penalty','bonus'].map(t =>
+      '<div class="h-tab '+(curHistTab===t?'act':'')+'" onclick="switchHistTab(\''+t+'\')">'+t[0].toUpperCase()+t.slice(1)+'</div>'
+    ).join('');
+    let h = '<div class="h-tabs">' + tabs + '</div>';
+    let rows = '';
+
+    if(curHistTab === 'wallet'){
+      Object.values(tx||{}).reverse().forEach(x => {
+        if(x && String(x.m||x.mob)===String(U.m) && x.t!=='bonus' && x.t!=='penalty'){
+          rows += '<div class="bat-row"><div><b>'+String(x.t||'TXN').toUpperCase()+' • ₹'+(x.a||x.amt||0)+'</b><br><small style="color:#64748b">'+(x.d||x.time||'')+'</small></div><b style="color:#0284c7">'+(x.s||x.st||'Pending')+'</b></div>';
+        }
+      });
+    } else if(curHistTab === 'game'){
+      Object.values(bs||{}).reverse().forEach(b => {
+        if(b && (String(b.c1)===String(U.m) || String(b.c2)===String(U.m)) && (b.st==='DONE' || b.st==='CANCELLED')){
+          let won = String(b.winner)===String(U.m);
+          let stTxt = b.st==='CANCELLED' ? 'CANCELLED 🔄' : (won ? 'WON 🏆 +₹'+b.prize : 'LOST ❌');
+          let clr = b.st==='CANCELLED' ? '#d97706' : (won ? '#16a34a' : '#dc2626');
+          rows += '<div class="bat-row"><div><b>'+b.n1+' VS '+b.n2+'</b><br><small style="color:#64748b">Entry ₹'+b.amt+' • '+(b.time||'')+'</small></div><b style="color:'+clr+'">'+stTxt+'</b></div>';
+        }
+      });
+    } else if(curHistTab === 'penalty'){
+      Object.values(tx||{}).reverse().forEach(x => {
+        if(x && String(x.m)===String(U.m) && x.t==='penalty'){
+          rows += '<div class="bat-row"><div><b>PENALTY • -₹'+x.a+'</b><br><small>'+x.d+'</small></div><b style="color:#dc2626">DEDUCTED</b></div>';
+        }
+      });
+    } else if(curHistTab === 'bonus'){
+      Object.values(tx||{}).reverse().forEach(x => {
+        if(x && String(x.m)===String(U.m) && (x.t==='bonus' || x.t==='earn_to_coin')){
+          rows += '<div class="bat-row"><div><b>REFER BONUS • +₹'+x.a+'</b><br><small>'+x.d+'</small></div><b style="color:#16a34a">CREDITED</b></div>';
+        }
+      });
+    }
+    document.getElementById('histList').innerHTML = h + (rows || '<div style="text-align:center;padding:24px;color:#64748b"><b>No ' + curHistTab.toUpperCase() + ' History</b><br><small>अभी तक कोई रिकॉर्ड नहीं है।</small></div>');
+  };
+
+  const origSubmitWit = window.submitWit;
+  window.submitWit = async () => {
+    if(!U || (U.kyc !== 'Verified' && U.kyc !== 'Pending')){
+      return alert('❌ पहले Profile या Wallet में जाकर अपनी KYC पूरी करें!');
+    }
+    let lastW = Number(U.lastWitTime || 0);
+    let waitMs = (5 * 60 * 60 * 1000) - (Date.now() - lastW);
+    if(lastW && waitMs > 0){
+      let hrs = Math.floor(waitMs / 3600000);
+      let mins = Math.ceil((waitMs % 3600000) / 60000);
+      return alert('⏳ आप 5 घंटे में केवल 1 बार ही Withdraw ले सकते हैं!\nअगला Withdraw ' + hrs + ' घंटे ' + mins + ' मिनट बाद खुलेगा।');
+    }
+    let oldBal = Number(U.c || 0);
+    await origSubmitWit();
+    let fresh = await gJ('users/' + U.m);
+    if(fresh && Number(fresh.c) < oldBal){
+      await pJ('users/' + U.m, {lastWitTime: Date.now()});
+    }
+  };
+
+  const applyNewDesign = async () => {
+    let pHome = document.getElementById('p-home');
+    if(pHome && !document.getElementById('classicLandingBox')){
+      let waUrl = 'https://wa.' + 'me/919057608606';
+      let box = document.createElement('div');
+      box.id = 'classicLandingBox';
+      box.innerHTML =
+        '<div class="hero-grid">' +
+          '<div class="hero-card" onclick="document.getElementById(\'battleArenaWrap\').style.display=\'block\';document.getElementById(\'battleArenaWrap\').scrollIntoView({behavior:\'smooth\'})">' +
+            '<span class="live-dot">● LIVE</span>' +
+            '<div style="font-size:44px;margin:6px 0">🎲</div>' +
+            '<div style="font-size:18px;font-weight:900">LUDO</div>' +
+            '<div style="font-size:13px;color:#38bdf8;font-weight:800">Classic</div>' +
+          '</div>' +
+          '<div class="hero-card" onclick="window.open(\'' + waUrl + '\')">' +
+            '<span class="live-dot">● LIVE</span>' +
+            '<div style="font-size:44px;margin:6px 0">💬</div>' +
+            '<div style="font-size:17px;font-weight:900">SUPPORT</div>' +
+            '<div style="font-size:11px;color:#4ade80;font-weight:800">9057608606</div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="text-align:center;font-weight:900;color:#0f2942;margin-bottom:8px">Our Tournaments</div>' +
+        '<div class="tour-banner">24×7 SUPPORT • DEPOSIT AND WITHDRAWAL</div>';
+
+      let arena = document.createElement('div');
+      arena.id = 'battleArenaWrap';
+      while(pHome.children.length > 1){ arena.appendChild(pHome.children[1]); }
+      pHome.appendChild(box);
+      pHome.appendChild(arena);
+    }
+
+    let kCard = document.getElementById('fullKycCard');
+    if(kCard && U && (U.kyc === 'Verified' || U.kyc === 'Pending')){
+      kCard.innerHTML =
+        '<h3>🪪 KYC Status: <span style="color:' + (U.kyc==='Verified'?'#16a34a':'#d97706') + '">' + U.kyc + (U.kyc==='Verified'?' ✅':' ⏳') + '</span></h3>' +
+        '<div style="background:#f0fdf4;border:1px solid #86efac;padding:10px;border-radius:10px;font-size:13px;color:#166534;font-weight:700">' +
+          'नाम: ' + (U.kycName||U.n) + '<br>Aadhaar: ' + (U.kycNum||'****') + '<br>🔒 आपकी KYC सबमिट हो चुकी है (दोबारा KYC का विकल्प बंद है)।' +
+        '</div>';
+    }
+
+    let pProf = document.getElementById('p-profile');
+    if(pProf && U){
+      let html = '';
+      if(String(U.m) === ADMIN_MOB){
+        html += '<button class="btn-d" style="margin-bottom:12px" onclick="go(\'admin\')">👑 Owner Admin Panel खोलें</button>';
+      }
+      html +=
+        '<div class="prof-card" style="text-align:center">' +
+          '<div style="width:68px;height:68px;border-radius:50%;background:#dbeafe;color:#1d4ed8;font-size:32px;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;border:3px solid #0284c7">👤</div>' +
+          '<div class="prof-row" style="text-align:left"><div class="prof-lbl">FULL NAME</div><div class="prof-val">' + (U.kycName||U.n||'Player') + '</div></div>' +
+          '<div class="prof-row" style="text-align:left"><div class="prof-lbl">PHONE NUMBER</div><div class="prof-val">' + U.m + '</div></div>' +
+          '<div class="prof-row" style="text-align:left;border:none"><div class="prof-lbl">EMAIL ADDRESS</div><div class="prof-val">' + (U.gmail||'Not Added') + '</div></div>' +
+        '</div>' +
+        '<div class="prof-card" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" onclick="go(\'wallet\')">' +
+          '<div><b>💳 Wallet</b><br><small style="color:#64748b">Manage Funds (Coins: ₹'+(U.c||0)+')</small></div><b>›</b>' +
+        '</div>' +
+        '<div class="prof-card" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" onclick="go(\'wallet\')">' +
+          '<div><b>🪪 KYC STATUS</b><br><small style="color:'+(U.kyc==='Verified'?'#16a34a':'#dc2626')+';font-weight:800">'+(U.kyc==='Verified'?'KYC Verified ✅':(U.kyc==='Pending'?'Verification Pending ⏳':'Complete Verification'))+'</small></div><b>›</b>' +
+        '</div>' +
+        '<div style="text-align:center;font-size:12px;font-weight:900;color:#475569;margin:8px 0">GAME DETAILS</div>' +
+        '<div class="grid2" style="margin-bottom:12px">' +
+          '<div class="prof-card" style="margin:0;text-align:center"><small style="color:#64748b;font-weight:800">COIN BALANCE</small><div style="font-size:18px;font-weight:900;color:#16a34a">₹'+(U.c||0)+'</div></div>' +
+          '<div class="prof-card" style="margin:0;text-align:center"><small style="color:#64748b;font-weight:800">REFERRAL</small><div style="font-size:18px;font-weight:900;color:#0284c7">₹'+(U.w||0)+'</div></div>' +
+        '</div>' +
+                '<button class="btn-r" onclick="doLogout()">🚪 Log Out of Account</button>';
+      pProf.innerHTML = html;
+    }
+  };
+  setInterval(applyNewDesign, 900);
+})();
+</script>
