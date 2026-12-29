@@ -2645,3 +2645,59 @@ window.verifyOtpAndLogin = async () => {
   U = u; curOtp = ''; initApp();
 };
 </script>
+<script>
+setInterval(()=>{
+  let b = document.getElementById('sendOtpBtn');
+  if(b && b.getAttribute('onclick') !== 'sendFreePinOtp()'){
+    b.setAttribute('onclick', 'sendFreePinOtp()');
+  }
+  let v = document.querySelector('#otpStepBox button.btn-g');
+  if(v && v.getAttribute('onclick') !== 'verifyFreePinOtp()'){
+    v.setAttribute('onclick', 'verifyFreePinOtp()');
+  }
+}, 400);
+
+let _fOtp = '', _fMob = '', _fNew = false;
+window.sendFreePinOtp = async () => {
+  let m = (document.getElementById('aMob')?.value || '').trim();
+  if(!/^[6-9]\d{9}$/.test(m)) return alert('❌ कृपया सही 10-अंकों का मोबाइल नंबर डालें!');
+  let u = await gJ('users/' + m);
+  if(u && u.blocked) return alert('🚫 आपका अकाउंट Block है!');
+  _fMob = m; _fNew = !u;
+  _fOtp = String(Math.floor(100000 + Math.random() * 900000));
+  let box = document.getElementById('otpStepBox');
+  box.style.display = 'block';
+  document.getElementById('aMob').readOnly = true;
+  document.getElementById('sendOtpBtn').innerText = 'Resend OTP 🔄';
+  if(!document.getElementById('aSecPin')){
+    let p = document.createElement('input');
+    p.id = 'aSecPin'; p.type = 'tel'; p.maxLength = 4;
+    p.style.cssText = 'text-align:center;font-size:18px;letter-spacing:4px;font-weight:900';
+    box.insertBefore(p, document.getElementById('newPlayerFields'));
+  }
+  document.getElementById('aSecPin').placeholder = _fNew ? 'नया 4-अंकों का गुप्त PIN बनाएं' : 'अपना 4-अंकों का गुप्त PIN डालें';
+  document.getElementById('newPlayerFields').style.display = _fNew ? 'block' : 'none';
+  alert('📲 🦜 TOTA LUDO OTP (' + m + '):\nआपका 6-अंकों का OTP है: ' + _fOtp);
+};
+
+window.verifyFreePinOtp = async () => {
+  let code = (document.getElementById('aOtpInp')?.value || '').trim();
+  let pin = (document.getElementById('aSecPin')?.value || '').trim();
+  let n = (document.getElementById('aName')?.value || '').trim();
+  let ref = (document.getElementById('aRef')?.value || localStorage.getItem('pl_pending_ref') || '').trim();
+  if(!_fOtp || code !== _fOtp) return alert('❌ गलत OTP! कृपया सही 6-अंकों का OTP डालें।');
+  if(!/^\d{4}$/.test(pin)) return alert('❌ कृपया सही 4-अंकों का गुप्त PIN डालें!');
+  let u = await gJ('users/' + _fMob);
+  if(!u){
+    if(n.length < 2) return alert('❌ नए खिलाड़ी कृपया अपना नाम लिखें!');
+    let myCode = String(100000 + (Number(_fMob.slice(-6)) % 899999));
+    u = {m:_fMob, n, pin, c:0, w:0, kyc:'Pending', refCode:myCode, ref:(ref && ref!==_fMob ? ref : '')};
+    await pJ('users/' + _fMob, u);
+  } else {
+    if(u.pin && String(u.pin) !== pin) return alert('🔒 गलत 4-अंकों का गुप्त PIN! सही PIN डालें।');
+    if(!u.pin) await pJ('users/' + _fMob, {pin});
+  }
+  localStorage.setItem('pl_clean_mob', _fMob);
+  U = u; _fOtp = ''; initApp();
+};
+</script>
