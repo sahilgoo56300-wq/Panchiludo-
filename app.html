@@ -1458,3 +1458,99 @@ window.doLogin = async function(){
   setInterval(singleMasterSync, 2500);
 })();
 </script>
+<script>
+(()=>{
+  const baseCreateBattle = window.createBattle;
+  window.createBattle = async () => {
+    let amt = Number(document.getElementById('bAmt')?.value || 0);
+    if(amt >= 50 && typeof U !== 'undefined' && U){
+      let bs = await gJ('battles') || {};
+      let sameAmt = Object.values(bs).find(x => x && x.st === 'OPEN' && String(x.c1) === String(U.m) && Number(x.amt) === amt);
+      if(sameAmt){
+        return alert('❌ आप एक ही राशि (₹' + amt + ') की दो टेबल नहीं लगा सकते! दूसरी टेबल किसी अलग राशि की लगाएं।');
+      }
+    }
+    if(typeof baseCreateBattle === 'function') await baseCreateBattle();
+  };
+
+  let lastProfHash = '';
+  const buildRoyalProfileAndKyc = () => {
+    if(typeof U === 'undefined' || !U) return;
+
+    let pWal = document.getElementById('p-wallet');
+    if(pWal){
+      let cards = pWal.querySelectorAll('.card');
+      if(cards.length > 1) cards[1].style.display = 'none';
+    }
+
+    let pProf = document.getElementById('p-profile');
+    if(!pProf) return;
+    let hash = [U.m, U.n, U.kycName, U.gmail, U.kyc, U.c, U.w].join('|');
+    if(hash === lastProfHash) return;
+    lastProfHash = hash;
+
+    let kycSub = U.kyc === 'Verified'
+      ? '<span style="color:#16a34a;font-weight:900">KYC Verified ✅ (Locked)</span>'
+      : (U.kyc === 'Pending'
+          ? '<span style="color:#d97706;font-weight:800">Verification Pending ⏳</span>'
+          : '<span style="color:#dc2626;font-weight:800">Complete Verification</span>');
+
+    let kycClick = U.kyc === 'Verified'
+      ? 'alert(\'✅ आपकी KYC पहले ही Admin द्वारा Done (Verified) हो चुकी है! अब दोबारा KYC की आवश्यकता नहीं है।\')'
+      : 'openKycPopup()';
+
+    pProf.innerHTML =
+      (String(U.m) === ADMIN_MOB ? '<button class="btn-d" style="margin-bottom:12px" onclick="go(\'admin\')">👑 Owner Admin Panel खोलें</button>' : '') +
+      '<div class="prof-card" style="text-align:center">' +
+        '<div style="width:68px;height:68px;border-radius:50%;background:#dbeafe;color:#1d4ed8;font-size:32px;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;border:3px solid #0284c7">👤</div>' +
+        '<div class="prof-row" style="text-align:left"><div class="prof-lbl">FULL NAME</div><div class="prof-val">' + (U.kycName||U.n||'Player') + '</div></div>' +
+        '<div class="prof-row" style="text-align:left"><div class="prof-lbl">PHONE NUMBER</div><div class="prof-val">' + U.m + '</div></div>' +
+        '<div class="prof-row" style="text-align:left;border:none"><div class="prof-lbl">EMAIL ADDRESS</div><div class="prof-val">' + (U.gmail||'Not Added') + '</div></div>' +
+      '</div>' +
+      '<div class="prof-card" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" onclick="go(\'wallet\')">' +
+        '<div><b>💳 Wallet</b><br><small style="color:#64748b">Manage Funds (Coins: ₹'+(U.c||0)+')</small></div><b>›</b>' +
+      '</div>' +
+      '<div class="prof-card" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" onclick="' + kycClick + '">' +
+        '<div><b>🪪 KYC STATUS</b><br>' + kycSub + '</div><b>›</b>' +
+      '</div>' +
+      '<div style="text-align:center;font-size:12px;font-weight:900;color:#475569;margin:8px 0">GAME DETAILS</div>' +
+      '<div class="prof-card" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center">' +
+        '<span style="font-size:12px;font-weight:800;color:#64748b">COIN WON</span><b style="font-size:18px;color:#16a34a">₹'+(U.c||0)+'</b>' +
+      '</div>' +
+      '<div class="grid2" style="margin-bottom:12px">' +
+        '<div class="prof-card" style="margin:0;text-align:center"><small style="color:#64748b;font-weight:800">BATTLES</small><div style="font-size:16px;font-weight:900;color:#0f2942">LIVE</div></div>' +
+        '<div class="prof-card" style="margin:0;text-align:center"><small style="color:#64748b;font-weight:800">REFERRAL</small><div style="font-size:18px;font-weight:900;color:#0284c7">₹'+(U.w||0)+'</div></div>' +
+      '</div>' +
+      '<button class="btn-d" onclick="doLogout()">🚪 Log Out of Account</button>';
+  };
+
+  window.openKycPopup = () => {
+    if(U && U.kyc === 'Verified') return alert('✅ आपकी KYC पहले ही Admin द्वारा Done हो चुकी है!');
+    let old = document.getElementById('kycMod');
+    if(old) old.remove();
+    let m = document.createElement('div');
+    m.id = 'kycMod'; m.className = 'modal'; m.style.display = 'flex';
+    m.innerHTML =
+      '<div class="modal-box">' +
+        '<button class="close-x" onclick="document.getElementById(\'kycMod\').remove()">✖</button>' +
+        '<h3>🪪 Complete KYC Verification</h3>' +
+        '<input id="kycFullName" type="text" value="' + ((U&&U.n)||'') + '" placeholder="आधार कार्ड पर लिखा पूरा सही नाम">' +
+        '<input id="kycAadhaar" type="tel" maxlength="12" placeholder="12 अंकों का Aadhaar नंबर (1 आधार = 1 KYC)">' +
+        '<input id="kycGmail" type="email" placeholder="आपका सही Gmail (example@gmail.com)">' +
+        '<div style="font-size:12px;font-weight:800;text-align:left;margin:4px 0">📄 आधार कार्ड Front फोटो (आगे का हिस्सा):</div>' +
+        '<input type="file" accept="image/*" onchange="readImg(this,\'kycFront\')">' +
+        '<div style="font-size:12px;font-weight:800;text-align:left;margin:4px 0">📄 आधार कार्ड Back फोटो (पीछे का हिस्सा):</div>' +
+        '<input type="file" accept="image/*" onchange="readImg(this,\'kycBack\')">' +
+        '<button class="btn-d" onclick="submitFullKyc();document.getElementById(\'kycMod\')?.remove()">Verify & Submit KYC ✅</button>' +
+      '</div>';
+    document.body.appendChild(m);
+  };
+
+  const origSync = window.syncLoop;
+  window.syncLoop = async () => {
+    if(typeof origSync === 'function') await origSync();
+    buildRoyalProfileAndKyc();
+  };
+  setTimeout(buildRoyalProfileAndKyc, 400);
+})();
+</script>
