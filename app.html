@@ -1806,3 +1806,142 @@ window.doLogin = async function(){
   };
 })();
 </script>
+<script>
+(()=>{
+  const REAL_UPI2 = 'paytmqr5o26t0@ptys';
+  const REAL_NAME2 = 'Panchi';
+
+  window.setQuickDep = (val) => {
+    let inp = document.getElementById('depAmt');
+    if(inp){ inp.value = val; updateDepSummary(); }
+  };
+
+  window.updateDepSummary = () => {
+    let a = Number(document.getElementById('depAmt')?.value || 0);
+    let base = a > 0 ? (a / 1.28) : 0;
+    let gst = a > 0 ? (a - base) : 0;
+    if(document.getElementById('sumBase')) document.getElementById('sumBase').innerText = '₹' + base.toFixed(2);
+    if(document.getElementById('sumGst')) document.getElementById('sumGst').innerText = '₹' + gst.toFixed(2);
+    if(document.getElementById('sumTot')) document.getElementById('sumTot').innerText = '₹' + a.toFixed(2);
+    if(document.getElementById('sumCb')) document.getElementById('sumCb').innerText = '₹' + gst.toFixed(2);
+    if(document.getElementById('sumFinal')) document.getElementById('sumFinal').innerText = '₹ ' + a.toFixed(2);
+  };
+
+  window.goDepStep2 = () => {
+    if(!U || (U.kyc !== 'Verified' && U.kyc !== 'Pending')){
+      closeModal('depMod');
+      return alert('⚠️ प्लीज़ पहले Profile में जाकर अपनी KYC पूरी करें! केवल KYC वाले बैंक खाते से ही पेमेंट स्वीकार होगा।');
+    }
+    let a = Number(document.getElementById('depAmt')?.value || 0);
+    if(!a || a < 50) return alert('❌ कम से कम ₹50 डालना अनिवार्य है!');
+    if(a > 50000) return alert('❌ एक बार में अधिकतम ₹50,000 तक ही जमा कर सकते हैं!');
+    document.getElementById('depStep1').style.display = 'none';
+    document.getElementById('depStep2').style.display = 'block';
+    document.getElementById('depPayAmtShow').innerText = '₹' + a;
+  };
+
+  window.submitDep = async () => {
+    let a = Number(document.getElementById('depAmt')?.value || 0);
+    let sender = (document.getElementById('depSenderName')?.value || '').trim();
+    let utr = (document.getElementById('depUtr')?.value || '').trim();
+    if(sender.length < 3) return alert('❌ जिस बैंक/UPI नाम से पेमेंट किया है, वह पूरा नाम लिखें!');
+    if(!/^\d{12}$/.test(utr) || /^(\d)\1{11}$/.test(utr) || utr === '123456789012'){
+      return alert('❌ गलत या नकली UTR नंबर! पेमेंट के बाद 12 अंकों का असली UTR नंबर डालें।');
+    }
+    let allTx = await gJ('txns') || {};
+    let dup = Object.values(allTx).find(x => x && String(x.utr) === utr);
+    if(dup) return alert('❌ यह UTR नंबर (' + utr + ') पहले ही इस्तेमाल हो चुका है!');
+
+    let kycNm = (U.kycName || U.n || '').trim();
+    let isMatch = kycNm.toLowerCase() === sender.toLowerCase() ||
+                  kycNm.toLowerCase().includes(sender.toLowerCase()) ||
+                  sender.toLowerCase().includes(kycNm.toLowerCase());
+
+    let id = 'D' + Date.now();
+    await pJ('txns/' + id, {
+      id, m: U.m, n: U.n, kycName: kycNm, senderName: sender,
+      nameMatch: isMatch ? 'MATCH' : 'MISMATCH',
+      t: 'deposit', a, utr, s: 'Pending',
+      d: new Date().toLocaleString('en-IN', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:true})
+    });
+    closeModal('depMod');
+    alert(isMatch
+      ? '✅ ₹' + a + ' की Deposit रिक्वेस्ट (KYC नाम से सत्यापित) Admin को भेज दी गई है!'
+      : '⚠️ रिक्वेस्ट भेज दी गई है, लेकिन ध्यान दें: आपका पेमेंट नाम (' + sender + ') और KYC नाम (' + kycNm + ') अलग-अलग हैं! Admin जाँच के बाद ID Block कर सकता है।');
+  };
+
+  window.admBlockUser = async (m) => {
+    if(!confirm('क्या आप वाकई ' + m + ' की ID को Block करना चाहते हैं?')) return;
+    await pJ('users/' + m, {blocked: true});
+    alert('🚫 खिलाड़ी (' + m + ') की ID Block कर दी गई है!');
+    loadAdmin();
+  };
+
+  const qrSrc = 'https://api.qrserver' + '.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent('upi://pay?pa='+REAL_UPI2+'&pn='+REAL_NAME2+'&cu=INR');
+
+  setInterval(() => {
+    let depBox = document.querySelector('#depMod .modal-box');
+    if(depBox && !document.getElementById('buyChipsWrap')){
+      depBox.innerHTML =
+        '<button class="close-x" onclick="closeModal(\'depMod\')">✖</button>' +
+        '<div id="buyChipsWrap" style="text-align:left">' +
+          '<div style="background:#fef3c7;border:1px solid #f59e0b;color:#92400e;padding:9px;border-radius:10px;font-size:12px;font-weight:800;margin:18px 0 10px">' +
+            '⚠️ प्लीज़ पेमेंट उसी बैंक अकाउंट से करें, जिस नाम से आपकी KYC है। अन्यथा आपकी ID ब्लॉक कर दी जाएगी।' +
+          '</div>' +
+          '<div id="depStep1">' +
+            '<h3 style="text-align:center;margin-bottom:8px">Buy Coins</h3>' +
+            '<div style="font-size:12px;font-weight:800;color:#475569;margin-bottom:4px">Enter Amount (Min ₹50)</div>' +
+            '<input id="depAmt" type="number" value="100" oninput="updateDepSummary()">' +
+            '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px">' +
+              [50,100,200,500,1000,2000,5000].map(v => '<button type="button" class="sm-btn" style="background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc" onclick="setQuickDep('+v+')">₹'+v+'</button>').join('') +
+            '</div>' +
+            '<button class="btn-d" style="margin-bottom:10px" onclick="goDepStep2()">Proceed ➔</button>' +
+            '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:10px;font-size:12px">' +
+              '<div style="font-weight:900;text-align:center;border-bottom:1px solid #e2e8f0;padding-bottom:6px;margin-bottom:6px">Summary</div>' +
+              '<div style="display:flex;justify-content:space-between;margin-bottom:4px"><span>Deposit Amount (Excl. Govt. Tax) <b style="background:#cbd5e1;padding:0 4px;border-radius:4px">A</b></span><b id="sumBase">₹78.13</b></div>' +
+              '<div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>Govt. Tax (28% GST)</span><b id="sumGst">₹21.88</b></div>' +
+              '<div style="display:flex;justify-content:space-between;border-top:1px dashed #cbd5e1;padding-top:6px;margin-bottom:4px"><span>Total</span><b id="sumTot">₹100.00</b></div>' +
+              '<div style="display:flex;justify-content:space-between;color:#16a34a;margin-bottom:6px"><span>Cashback Bonus <b style="background:#bbf7d0;padding:0 4px;border-radius:4px">B</b></span><b id="sumCb">₹21.88</b></div>' +
+              '<div style="display:flex;justify-content:space-between;border-top:1px solid #cbd5e1;padding-top:6px;font-size:14px"><b>Add To Wallet Balance (A + B)</b><b id="sumFinal" style="color:#16a34a">₹ 100.00</b></div>' +
+            '</div>' +
+          '</div>' +
+          '<div id="depStep2" style="display:none;text-align:center">' +
+            '<button type="button" class="sm-btn btn-d" style="margin-bottom:6px" onclick="document.getElementById(\'depStep2\').style.display=\'none\';document.getElementById(\'depStep1\').style.display=\'block\'">← Back</button>' +
+            '<div style="font-size:13px;font-weight:800;color:#0f2942">Scan QR & Pay <b id="depPayAmtShow" style="color:#16a34a">₹100</b></div>' +
+            '<img src="' + qrSrc + '" style="width:185px;height:185px;border:2px solid #0284c7;border-radius:12px;padding:6px;background:#fff;margin:6px auto;display:block">' +
+            '<input id="depSenderName" type="text" placeholder="जिस नाम के बैंक/UPI से पेमेंट किया वह नाम लिखें">' +
+            '<input id="depUtr" type="tel" maxlength="12" placeholder="12-अंकों का असली UTR नंबर डालें">' +
+            '<button class="btn-g" onclick="submitDep()">Verify & Submit Deposit ✅</button>' +
+          '</div>' +
+        '</div>';
+      updateDepSummary();
+    }
+
+    let admBox = document.getElementById('admReqs');
+    if(admBox && !admBox.dataset.nameTagged){
+      admBox.querySelectorAll('div').forEach(card => {
+        if(card.innerText.includes('DEPOSIT:') && !card.querySelector('.nameCheckTag')){
+          let mMatch = card.innerText.match(/\((\d{10})\)/);
+          if(mMatch){
+            let mob = mMatch[1];
+            gJ('txns').then(txs => {
+              let found = Object.values(txs||{}).reverse().find(x => x && String(x.m)===mob && x.t==='deposit' && x.s==='Pending');
+              if(found && found.senderName){
+                let tag = document.createElement('div');
+                tag.className = 'nameCheckTag';
+                let ok = found.nameMatch === 'MATCH';
+                tag.style.cssText = 'margin:6px 0;padding:6px;border-radius:8px;font-size:12px;font-weight:900;' + (ok ? 'background:#dcfce7;color:#166534' : 'background:#fee2e2;color:#991b1b');
+                tag.innerHTML = (ok
+                  ? '✅ KYC नाम से मैच: ' + found.senderName + ' (UTR: ' + (found.utr||'-') + ')'
+                  : '🚨 अलग खाते से पेमेंट! KYC: ' + (found.kycName||found.n) + ' | Paid By: ' + found.senderName + ' (UTR: ' + (found.utr||'-') + ') <button class="sm-btn btn-r" style="margin-top:4px" onclick="admBlockUser(\''+mob+'\')">🚫 Block ID</button>');
+                card.insertBefore(tag, card.querySelector('.grid2'));
+              }
+            });
+          }
+        }
+      });
+    }
+  }, 700);
+})();
+                                 </script>
+                                 
