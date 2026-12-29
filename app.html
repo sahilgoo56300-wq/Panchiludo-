@@ -621,3 +621,218 @@ window.doLogin = async function(){
   }, 700);
 })();
 </script>
+<script>
+(()=>{
+  const REAL_UPI = 'paytmqr5o26t0@ptys';
+  const REAL_NAME = 'Panchi';
+
+  window.transferEarnToCoin = async () => {
+    let eBal = Number(U.w || 0);
+    if(eBal < 1) return alert('❌ आपके Refer Earning वॉलेट में ट्रांसफर करने के लिए कोई राशि नहीं है!');
+    let amt = Number(prompt('आपकी Refer Earning: ₹' + eBal + '\nकितने रुपए Coins में ट्रांसफर करने हैं?', eBal));
+    if(!amt || amt <= 0) return;
+    if(amt > eBal) return alert('❌ आप ₹' + eBal + ' से ज़्यादा ट्रांसफर नहीं कर सकते!');
+    await pJ('users/' + U.m, {w: eBal - amt, c: Number(U.c || 0) + amt});
+    let id = 'TR' + Date.now();
+    await pJ('txns/' + id, {id, m:U.m, n:U.n, t:'earn_to_coin', a:amt, s:'SUCCESS', d:new Date().toLocaleString()});
+    alert('✅ ₹' + amt + ' आपकी Refer Earning से मुख्य Coins में जुड़ गए हैं!');
+    syncLoop();
+  };
+
+  window.updateDepQr = () => {
+    let a = Number(document.getElementById('depAmt')?.value || 0);
+    let upiStr = 'upi://pay?pa=' + REAL_UPI + '&pn=' + encodeURIComponent(REAL_NAME) + '&cu=INR' + (a >= 50 ? '&am=' + a : '');
+    let qrImg = document.getElementById('livePayQr');
+    if(qrImg) qrImg.src = 'https://qrserver.com' + encodeURIComponent(upiStr);
+  };
+
+  window.submitDep = async () => {
+    let a = Number(document.getElementById('depAmt').value);
+    let utr = (document.getElementById('depUtr')?.value || '').trim();
+    if(!a || a < 50) return alert('❌ 50 से कम Coins नहीं भर सकते! कम से कम ₹50 डालें।');
+    if(!/^\d{12}$/.test(utr)) return alert('❌ गलत UTR नंबर! पेमेंट के बाद 12 अंकों का सही UTR नंबर डालें।');
+    let allTx = await gJ('txns') || {};
+    let dup = Object.values(allTx).find(x => x && String(x.utr) === utr);
+    if(dup) return alert('❌ यह UTR नंबर (' + utr + ') पहले ही इस्तेमाल हो चुका है! कृपया असली पेमेंट का नया UTR डालें।');
+    let id = 'D' + Date.now();
+    await pJ('txns/' + id, {id, m:U.m, n:U.n, t:'deposit', a, utr, s:'Pending', d:new Date().toLocaleString()});
+    closeModal('depMod');
+    alert('✅ ₹' + a + ' की रिक्वेस्ट (UTR: ' + utr + ') Admin को भेज दी गई है!');
+  };
+
+  window.toggleWitMode = () => {
+    let a = Number(document.getElementById('witAmt')?.value || 0);
+    let qrBox = document.getElementById('witQrSec');
+    let bkBox = document.getElementById('witBankSec');
+    let hint = document.getElementById('witRangeHint');
+    if(!qrBox || !bkBox) return;
+    if(a >= 100 && a <= 2000){
+      qrBox.style.display = 'block'; bkBox.style.display = 'none';
+      hint.innerText = '✅ ₹100 से ₹2000 तक: QR Code / UPI द्वारा पेमेंट';
+    } else if(a > 2000 && a <= 50000){
+      qrBox.style.display = 'none'; bkBox.style.display = 'block';
+      hint.innerText = '🏦 ₹2001 से ₹50,000 तक: Bank Account में पेमेंट';
+    } else {
+      qrBox.style.display = 'none'; bkBox.style.display = 'none';
+      hint.innerText = a > 50000 ? '❌ अधिकतम ₹50,000 तक ही निकाल सकते हैं।' : 'ℹ️ पहले राशि डालें (₹100-₹2000 QR | ₹2001-₹50,000 Bank)';
+    }
+  };
+
+  window.submitWit = async () => {
+    let a = Number(document.getElementById('witAmt').value);
+    let mainBal = Number(U.c || 0);
+    if(!a || a < 100) return alert('❌ कम से कम ₹100 का ही Withdraw लगा सकते हैं!');
+    if(a > 50000) return alert('❌ अधिकतम ₹50,000 तक ही Withdraw लगा सकते हैं!');
+    if(a > mainBal) return alert('❌ आपके मुख्य Coins वॉलेट में पर्याप्त बैलेंस (₹' + mainBal + ') नहीं है!');
+
+    let id = 'W' + Date.now();
+    if(a <= 2000){
+      let upi = (document.getElementById('witUpi')?.value || '').trim();
+      if(!imgs.wit && !upi.includes('@')) return alert('❌ ₹100-₹2000 निकालने के लिए अपना QR Code फोटो चुनें या सही UPI ID डालें!');
+      await pJ('users/' + U.m, {c: mainBal - a});
+      await pJ('txns/' + id, {id, m:U.m, n:U.n, t:'withdraw', mode:'QR/UPI', a, upi, img:imgs.wit||'', s:'Pending', d:new Date().toLocaleString()});
+      imgs.wit = '';
+    } else {
+      let hName = (document.getElementById('bkHolder')?.value || '').trim();
+      let ac1 = (document.getElementById('bkAcc1')?.value || '').trim();
+      let ac2 = (document.getElementById('bkAcc2')?.value || '').trim();
+      let ifsc = (document.getElementById('bkIfsc')?.value || '').trim().toUpperCase();
+      if(hName.length < 3) return alert('❌ कृपया Account Holder का पूरा सही नाम लिखें!');
+      if(!/^\d{9,18}$/.test(ac1)) return alert('❌ गलत Account Number! 9 से 18 अंकों का सही खाता नंबर डालें।');
+      if(ac1 !== ac2) return alert('❌ दोनों Account Number आपस में मेल नहीं खा रहे हैं!');
+      if(!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) return alert('❌ गलत IFSC Code! 11 अंकों का सही IFSC कोड डालें (जैसे SBIN0001234)।');
+      let bankInfo = hName + ' | A/C: ' + ac1 + ' | IFSC: ' + ifsc;
+      await pJ('users/' + U.m, {c: mainBal - a});
+      await pJ('txns/' + id, {id, m:U.m, n:U.n, t:'withdraw', mode:'BANK', a, upi:bankInfo, s:'Pending', d:new Date().toLocaleString()});
+    }
+    closeModal('witMod');
+    alert('✅ ₹' + a + ' की Withdraw रिक्वेस्ट सही विवरण के साथ Admin को भेज दी गई है!');
+    syncLoop();
+  };
+
+  window.submitFullKyc = async () => {
+    let aadhaar = (document.getElementById('kycAadhaar')?.value || '').trim();
+    let gmail = (document.getElementById('kycGmail')?.value || '').trim();
+    if(!/^\d{12}$/.test(aadhaar)) return alert('❌ गलत Aadhaar नंबर! पूरे 12 अंकों का सही आधार नंबर डालें।');
+    if(!/^[^\s@]+@gmail\.com$/i.test(gmail)) return alert('❌ गलत Gmail! केवल सही @gmail.com पता डालें।');
+    if(!imgs.kycFront || !imgs.kycBack) return alert('❌ आधार कार्ड के दोनों तरफ़ (Front और Back) के फ़ोटो अपलोड करना अनिवार्य है!');
+    await pJ('users/' + U.m, {kyc:'Pending', kycNum:aadhaar, gmail:gmail, kycImg:imgs.kycFront, kycBackImg:imgs.kycBack, kycDate:new Date().toLocaleString()});
+    imgs.kycFront = ''; imgs.kycBack = '';
+    alert('✅ आपका KYC डेटा सही जाँच के बाद Admin को भेज दिया गया है!');
+    syncLoop();
+  };
+
+  window.confirmLost = async () => {
+    let btn = document.getElementById('yesLostBtn');
+    btn.disabled = true; btn.innerText = '⏳ Processing...';
+    let b = await gJ('battles/' + curBatId);
+    if(!b || b.st !== 'RUNNING'){ closeModal('lostMod'); return; }
+    let winM = (b.c1 === U.m) ? b.c2 : b.c1;
+    let winN = (winM === b.c1) ? b.n1 : b.n2;
+    let patch = {st:'DONE', winner:winM, winnerName:winN, lostBy:U.m, lostByName:U.n};
+    if(b.c1 === U.m) patch.act1 = 'LOST'; else patch.act2 = 'LOST';
+    await pJ('battles/' + curBatId, patch);
+    let wu = await gJ('users/' + winM);
+    if(wu){
+      await pJ('users/' + winM, {c: Number(wu.c||0) + Number(b.prize)});
+      if(wu.ref && String(wu.ref).length === 10){
+        let ru = await gJ('users/' + wu.ref);
+        let refBonus = Math.floor(Number(b.amt) * 0.02);
+        if(ru && refBonus > 0) await pJ('users/' + wu.ref, {w: Number(ru.w||0) + refBonus});
+      }
+    }
+    btn.disabled = false; btn.innerText = 'Yes, I Lost ✅';
+    closeModal('lostMod');
+    alert('✅ हार सबमिट हो गई! इनाम ₹' + b.prize + ' विजेता (' + winN + ') के मुख्य Coins वॉलेट में जुड़ गया है।');
+    syncLoop();
+  };
+
+  window.admWin = async (bid, winM, prize) => {
+    let b = await gJ('battles/' + bid);
+    if(!b || b.st === 'DONE') return;
+    await pJ('battles/' + bid, {st:'DONE', winner:winM});
+    let wu = await gJ('users/' + winM);
+    if(wu){
+      await pJ('users/' + winM, {c: Number(wu.c||0) + Number(prize)});
+      if(wu.ref && String(wu.ref).length === 10){
+        let ru = await gJ('users/' + wu.ref);
+        let refBonus = Math.floor(Number(b.amt) * 0.02);
+        if(ru && refBonus > 0) await pJ('users/' + wu.ref, {w: Number(ru.w||0) + refBonus});
+      }
+    }
+    alert('✅ विजेता को ₹' + prize + ' मुख्य Coins वॉलेट में दे दिए गए!');
+    loadAdmin();
+  };
+
+  const upgradeUI = () => {
+    let depBox = document.querySelector('#depMod .modal-box');
+    if(depBox && !document.getElementById('depUtr')){
+      depBox.innerHTML =
+        '<button class="close-x" onclick="closeModal(\'depMod\')">✖</button>' +
+        '<h3>💰 Add Coins (Min ₹50)</h3>' +
+        '<div style="font-size:12px;color:#475569;margin-bottom:6px">UPI: <b>' + REAL_UPI + '</b> (' + REAL_NAME + ')</div>' +
+        '<img id="livePayQr" src="https://qrserver.com' + encodeURIComponent('upi://pay?pa='+REAL_UPI+'&pn='+REAL_NAME+'&cu=INR') + '" style="width:185px;height:185px;border:2px solid #cbd5e1;border-radius:12px;padding:6px;background:#fff;margin:4px auto 8px;display:block">' +
+        '<input id="depAmt" type="number" placeholder="1. कितने Coins लेने हैं? (Min ₹50)" oninput="updateDepQr()">' +
+        '<input id="depUtr" type="tel" maxlength="12" placeholder="2. पेमेंट का 12-अंकों का UTR नंबर डालें">' +
+        '<button class="btn-g" onclick="submitDep()">Submit Coins Request ✅</button>';
+    }
+
+    let witBox = document.querySelector('#witMod .modal-box');
+    if(witBox && !document.getElementById('witRangeHint')){
+      witBox.innerHTML =
+        '<button class="close-x" onclick="closeModal(\'witMod\')">✖</button>' +
+        '<h3>💸 Withdraw Coins</h3>' +
+        '<input id="witAmt" type="number" placeholder="Amount डालें ₹ (Min ₹100)" oninput="toggleWitMode()">' +
+        '<div id="witRangeHint" style="font-size:12px;font-weight:800;color:#0284c7;margin-bottom:8px">ℹ️ ₹100-₹2000: QR Code | ₹2001-₹50,000: Bank Account</div>' +
+        '<div id="witQrSec" style="display:none;background:#f8fafc;padding:10px;border-radius:10px;margin-bottom:8px">' +
+          '<div style="font-size:12px;font-weight:800;margin-bottom:4px">1. अपना QR Code फोटो अपलोड करें:</div>' +
+          '<input type="file" accept="image/*" onchange="readImg(this,\'wit\')">' +
+          '<input id="witUpi" placeholder="या UPI ID डालें (वैकल्पिक)">' +
+        '</div>' +
+        '<div id="witBankSec" style="display:none;background:#f8fafc;padding:10px;border-radius:10px;margin-bottom:8px">' +
+          '<input id="bkHolder" placeholder="Account Holder Name">' +
+            '<input id="bkAcc1" type="tel" maxlength="18" placeholder="Bank Account Number">' +
+          '<input id="bkAcc2" type="tel" maxlength="18" placeholder="Confirm Account Number">' +
+          '<input id="bkIfsc" type="text" maxlength="11" placeholder="IFSC Code (जैसे SBIN0001234)">' +
+        '</div>' +
+        '<button class="btn-g" onclick="submitWit()">Submit Withdraw ✅</button>';
+    }
+
+    let wEarnBox = document.getElementById('wEarn')?.parentElement;
+    if(wEarnBox && !document.getElementById('earnToCoinBtn')){
+      let b = document.createElement('button');
+      b.id = 'earnToCoinBtn'; b.className = 'sm-btn btn-d';
+      b.style.cssText = 'margin-top:6px;font-size:11px;padding:5px 8px;width:100%';
+      b.innerText = 'Coins में लें 🔄';
+      b.onclick = transferEarnToCoin;
+      wEarnBox.appendChild(b);
+    }
+
+    let pAdm = document.getElementById('p-admin');
+    if(pAdm && !document.getElementById('permKycCard')){
+      let kCard = document.createElement('div');
+      kCard.id = 'permKycCard'; kCard.className = 'card';
+      kCard.style.border = '2px solid #0284c7';
+      kCard.innerHTML = '<h3>🗂️ Permanent KYC Records (सदा के लिए सुरक्षित रिकॉर्ड)</h3><div id="permKycList">लोड हो रहा है...</div>';
+      pAdm.appendChild(kCard);
+    }
+    let pkList = document.getElementById('permKycList');
+    if(pkList && typeof usersCache !== 'undefined' && usersCache.length){
+      let kh = '';
+      usersCache.forEach(u => {
+        if(u.kycNum || u.kycImg || u.kycBackImg){
+          kh += '<div style="background:#f8fafc;border:1px solid #cbd5e1;padding:10px;border-radius:10px;margin-bottom:8px">' +
+            '<b>' + (u.n||'Player') + ' (' + u.m + ')</b> • ' + (u.kyc||'Pending') + '<br>' +
+            '<span style="font-size:12px">Aadhaar: <b>' + (u.kycNum||'-') + '</b> • Gmail: <b>' + (u.gmail||'-') + '</b></span>' +
+            '<div class="grid2" style="margin-top:6px">' +
+              (u.kycImg ? '<img src="'+u.kycImg+'" style="width:100%;max-height:110px;object-fit:contain;border-radius:6px;background:#fff">' : '') +
+              (u.kycBackImg ? '<img src="'+u.kycBackImg+'" style="width:100%;max-height:110px;object-fit:contain;border-radius:6px;background:#fff">' : '') +
+            '</div></div>';
+        }
+      });
+      pkList.innerHTML = kh || 'अभी तक किसी खिलाड़ी ने KYC नहीं की है।';
+    }
+  };
+  setInterval(upgradeUI, 800);
+})();
+</script>
