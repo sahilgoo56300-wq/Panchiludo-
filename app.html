@@ -2115,3 +2115,156 @@ window.doLogin = async function(){
   setTimeout(setupExtraPagesAndMenu, 500);
 })();
 </script>
+<script>
+(()=>{
+  const make6Code = (m) => {
+    let s = String(m || '9057608606');
+    let h = 0;
+    for(let i = 0; i < s.length; i++) h = ((h * 31) + s.charCodeAt(i)) % 900000;
+    return String(100000 + Math.abs(h));
+  };
+
+  window.editUserNameBtn = async () => {
+    let wrap = document.getElementById('profNameWrap');
+    let btn = document.getElementById('profEditSaveBtn');
+    if(!wrap || !btn) return;
+    let curInp = document.getElementById('profNameInp');
+    if(btn.innerText === 'Edit'){
+      let oldVal = curInp ? curInp.value : (U.n || '');
+      wrap.innerHTML = '<input id="profNameLive" type="text" value="' + oldVal.replace(/"/g,'') + '" style="margin:0;font-weight:800;border:2px solid #0284c7;background:#fff">';
+      btn.innerText = 'Save';
+      btn.style.background = '#16a34a';
+      setTimeout(() => {
+        let live = document.getElementById('profNameLive');
+        if(live){ live.focus(); live.setSelectionRange(live.value.length, live.value.length); }
+      }, 60);
+    } else {
+      let live = document.getElementById('profNameLive');
+      let nw = (live ? live.value : '').trim();
+      if(nw.length < 2) return alert('❌ कृपया कम से कम 2 अक्षरों का सही नाम लिखें!');
+      await pJ('users/' + U.m, {n: nw});
+      U.n = nw;
+      wrap.innerHTML = '<input id="profNameInp" readonly value="' + nw.replace(/"/g,'') + '" style="margin:0;font-weight:800;background:#f8fafc">';
+      btn.innerText = 'Edit';
+      btn.style.background = '#1e293b';
+      alert('✅ आपका नया नाम (' + nw + ') सेव हो गया है!');
+    }
+  };
+
+  const urlParams = new URLSearchParams(location.search);
+  const urlRef = (urlParams.get('ref') || '').trim();
+  if(urlRef){
+    localStorage.setItem('pl_pending_ref', urlRef);
+    let rInp = document.getElementById('aRef');
+    if(rInp){ rInp.value = urlRef; rInp.readOnly = true; rInp.style.background = '#dcfce7'; }
+  }
+
+  const baseLogin = window.doLogin;
+  window.doLogin = async () => {
+    let m = document.getElementById('aMob').value.trim();
+    let refVal = (document.getElementById('aRef')?.value || localStorage.getItem('pl_pending_ref') || '').trim();
+    if(typeof baseLogin === 'function') await baseLogin();
+    if(typeof U !== 'undefined' && U && String(U.m) === m){
+      let patch = {};
+      if(!U.refCode) patch.refCode = make6Code(m);
+      if(!U.ref && refVal && refVal !== m && refVal !== patch.refCode && refVal !== U.refCode){
+        patch.ref = refVal;
+      }
+      if(Object.keys(patch).length){
+        await pJ('users/' + m, patch);
+        Object.assign(U, patch);
+      }
+    }
+  };
+
+  const creditRefer2Pct = async (winMob, betAmt) => {
+    let wu = await gJ('users/' + winMob);
+    if(!wu || !wu.ref) return;
+    let allUs = await gJ('users') || {};
+    let inviter = Object.values(allUs).find(x => x && (String(x.refCode) === String(wu.ref) || String(x.m) === String(wu.ref)));
+    if(!inviter || String(inviter.m) === String(winMob)) return;
+    let bonus = Math.max(1, Math.floor(Number(betAmt || 0) * 0.02));
+    await pJ('users/' + inviter.m, {w: Number(inviter.w || 0) + bonus});
+    let tid = 'REF' + Date.now();
+    let nowStr = new Date().toLocaleString('en-IN', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:true});
+    await pJ('txns/' + tid, {id:tid, m:inviter.m, n:inviter.n||'Player', t:'bonus', a:bonus, s:'2% REFER WIN (' + (wu.n||winMob) + ')', d:nowStr});
+  };
+
+  window.confirmLost = async () => {
+    let btn = document.getElementById('yesLostBtn');
+    btn.disabled = true; btn.innerText = '⏳ Processing...';
+    let b = await gJ('battles/' + curBatId);
+    if(!b || b.st !== 'RUNNING'){ closeModal('lostMod'); return; }
+    let winM = (b.c1 === U.m) ? b.c2 : b.c1;
+    let winN = (winM === b.c1) ? b.n1 : b.n2;
+    let patch = {st:'DONE', winner:winM, winnerName:winN, lostBy:U.m, lostByName:U.n};
+    if(b.c1 === U.m) patch.act1 = 'LOST'; else patch.act2 = 'LOST';
+    await pJ('battles/' + curBatId, patch);
+    let wu = await gJ('users/' + winM);
+    if(wu) await pJ('users/' + winM, {c: Number(wu.c||0) + Number(b.prize)});
+    await creditRefer2Pct(winM, b.amt);
+    btn.disabled = false; btn.innerText = 'Yes, I Lost ✅';
+    closeModal('lostMod');
+    alert('✅ हार सबमिट हो गई! इनाम ₹' + b.prize + ' विजेता (' + winN + ') के वॉलेट में जुड़ गया है।');
+    syncLoop();
+  };
+
+  window.admWin = async (bid, winM, prize) => {
+    let b = await gJ('battles/' + bid);
+    if(!b || b.st === 'DONE') return;
+    await pJ('battles/' + bid, {st:'DONE', winner:winM});
+    let wu = await gJ('users/' + winM);
+    if(wu) await pJ('users/' + winM, {c: Number(wu.c||0) + Number(prize)});
+    await creditRefer2Pct(winM, b.amt);
+    alert('✅ विजेता को ₹' + prize + ' और Referrer को 2% कमीशन दे दिया गया!');
+    loadAdmin();
+  };
+
+  const refreshReferAndEditUI = async () => {
+    if(typeof U === 'undefined' || !U) return;
+    if(!U.refCode){
+      U.refCode = make6Code(U.m);
+      await pJ('users/' + U.m, {refCode: U.refCode});
+    }
+
+    let inp = document.getElementById('profNameInp');
+    if(inp && !document.getElementById('profNameWrap')){
+      let w = document.createElement('div');
+      w.id = 'profNameWrap'; w.style.flex = '1';
+      inp.parentNode.insertBefore(w, inp);
+      w.appendChild(inp);
+    }
+
+    let pRef = document.getElementById('p-refer');
+    if(pRef && !pRef.dataset.v6code){
+      pRef.dataset.v6code = '1';
+      let us = await gJ('users') || {};
+      let myCode = U.refCode;
+      let refCount = Object.values(us).filter(x => x && String(x.m) !== String(U.m) && (String(x.ref) === myCode || String(x.ref) === String(U.m))).length;
+      let baseLink = location.origin + location.pathname + '?ref=' + myCode;
+      let waText = encodeURIComponent('🎲 PANCHI LUDO खेलें और रोज़ जीतें!\nमेरा Refer Code: ' + myCode + '\nइस लिंक से ID बनाएं: ' + baseLink);
+
+      pRef.innerHTML =
+        '<div class="card"><h3 style="text-align:center">Your Referral Earnings</h3>' +
+          '<div class="grid2"><div style="background:#f8fafc;padding:12px;border-radius:10px;text-align:center"><small>Referred Players</small><div style="font-size:20px;font-weight:900">' + refCount + '</div></div>' +
+          '<div style="background:#f8fafc;padding:12px;border-radius:10px;text-align:center"><small>Referral Earning</small><div style="font-size:20px;font-weight:900;color:#16a34a">₹' + (U.w||0) + '</div></div></div>' +
+        '</div>' +
+        '<div class="card" style="text-align:center"><h3>Referral Code</h3><div style="font-size:52px;margin:8px 0">🎁</div>' +
+          '<div style="display:flex;gap:8px;margin-bottom:10px"><input readonly value="' + myCode + '" style="margin:0;font-weight:900;text-align:center;font-size:18px;letter-spacing:2px"><button class="sm-btn btn-d" onclick="navigator.clipboard?.writeText(\''+myCode+'\');alert(\'Refer Code Copied: '+myCode+'\')">COPY</button></div>' +
+          '<button class="btn-g" style="margin-bottom:8px" onclick="window.open(\'https://wa.\'+\'me/?text=' + waText + '\')">💬 Share To WhatsApp</button>' +
+          '<button class="btn-d" style="margin-bottom:8px" onclick="window.open(\'https://t.me' + encodeURIComponent(baseLink) + '&text=' + encodeURIComponent('🎲 PANCHI LUDO खेलें! Refer Code: '+myCode) + '\')">✈️ Share To Telegram</button>' +
+          '<button style="background:#64748b;color:#fff" onclick="navigator.clipboard?.writeText(\''+baseLink+'\');alert(\'Invite Link Copied!\')">📋 Copy To Clipboard</button>' +
+        '</div>' +
+        '<div class="card"><h3>How It Works</h3><p style="font-size:13px;color:#475569">अपने दोस्तों को अपना Invite Link भेजें। जब वे आपके लिंक से ID बनाकर कोई भी मैच जीतेंगे, तो आपको हर जीत पर <b>2% Lifetime Commission</b> ऑटोमैटिक मिलेगा!</p></div>';
+    }
+  };
+
+  const prevS3 = window.syncLoop;
+  window.syncLoop = async () => {
+    if(typeof prevS3 === 'function') await prevS3();
+    await refreshReferAndEditUI();
+  };
+  setTimeout(refreshReferAndEditUI, 600);
+})();
+                                  </script>
+                                  
