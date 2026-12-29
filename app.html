@@ -2403,3 +2403,77 @@ window.doLogin = async function(){
   setInterval(setupOtpLoginBox, 800);
 })();
 </script>
+<div id="pl-recaptcha-box"></div>
+<script type="module">
+const baseUrl = "https://www.gstatic." + "com/firebasejs/10.12.0/";
+const { initializeApp } = await import(baseUrl + "firebase-app.js");
+const { getAuth, RecaptchaVerifier, signInWithPhoneNumber } = await import(baseUrl + "firebase-auth.js");
+
+const fbCfg = {
+  apiKey: "YAHAN_APNI_API_KEY_DALEN",
+  authDomain: "panchiludo-cae9e." + "firebaseapp.com",
+  databaseURL: "https://panchiludo-cae9e-default-rtdb." + "firebaseio.com",
+  projectId: "panchiludo-cae9e"
+};
+
+const fbApp = initializeApp(fbCfg);
+const fbAuth = getAuth(fbApp);
+let recaptchaVerifier = null;
+let confirmationResult = null;
+let verifiedMob = '';
+
+window.sendLoginOtp = async () => {
+  let m = (document.getElementById('aMob')?.value || '').trim();
+  if(!/^[6-9]\d{9}$/.test(m)) return alert('❌ कृपया सही 10-अंकों का मोबाइल नंबर डालें!');
+  let u = await gJ('users/' + m);
+  if(u && u.blocked) return alert('🚫 आपका अकाउंट Block है!');
+
+  let btn = document.getElementById('sendOtpBtn');
+  btn.disabled = true;
+  btn.innerText = '⏳ SMS भेजा जा रहा है...';
+
+  try {
+    if(!recaptchaVerifier){
+      recaptchaVerifier = new RecaptchaVerifier(fbAuth, 'pl-recaptcha-box', {size: 'invisible'});
+    }
+    confirmationResult = await signInWithPhoneNumber(fbAuth, '+91' + m, recaptchaVerifier);
+    verifiedMob = m;
+    document.getElementById('otpStepBox').style.display = 'block';
+    document.getElementById('aMob').readOnly = true;
+    if(!u) document.getElementById('newPlayerFields').style.display = 'block';
+    btn.disabled = false;
+    btn.innerText = 'Resend SMS OTP 🔄';
+    alert('📲 +91 ' + m + ' पर असली SMS OTP भेज दिया गया है! अपना मैसेज इनबॉक्स देखें।');
+  } catch(err) {
+    btn.disabled = false;
+    btn.innerText = 'Send SMS OTP 📲';
+    alert('❌ SMS नहीं जा पाया: ' + (err.message || err));
+  }
+};
+
+window.verifyOtpAndLogin = async () => {
+  let code = (document.getElementById('aOtpInp')?.value || '').trim();
+  let n = (document.getElementById('aName')?.value || '').trim();
+  let ref = (document.getElementById('aRef')?.value || localStorage.getItem('pl_pending_ref') || '').trim();
+  if(!confirmationResult || code.length !== 6) return alert('❌ कृपया मोबाइल पर आया 6-अंकों का सही SMS OTP डालें!');
+
+  try {
+    await confirmationResult.confirm(code);
+    let m = verifiedMob;
+    let u = await gJ('users/' + m);
+    if(!u){
+      if(n.length < 2) return alert('❌ नए खिलाड़ी कृपया अपना नाम लिखें!');
+      let myCode = String(100000 + (Number(m.slice(-6)) % 899999));
+      u = {m, n, c:0, w:0, kyc:'Pending', refCode:myCode, ref:(ref && ref!==m ? ref : '')};
+      await pJ('users/' + m, u);
+    }
+    localStorage.setItem('pl_clean_mob', m);
+    U = u;
+    confirmationResult = null;
+    initApp();
+  } catch(err) {
+    alert('❌ गलत या एक्सपायर OTP! कृपया दोबारा सही OTP डालें।');
+  }
+};
+    </script>
+    
