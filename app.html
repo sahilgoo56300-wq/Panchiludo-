@@ -2901,3 +2901,63 @@ window.verifyFreePinOtp = async () => {
   }, 1000);
 })();
 </script>
+<script>
+(()=>{
+  let curTab = 'ALL';
+  const filterHistNow = (tab) => {
+    curTab = (curTab === tab) ? 'ALL' : tab;
+    let hBox = document.getElementById('p-history');
+    if(!hBox) return;
+
+    hBox.querySelectorAll('span, div, button, a').forEach(el => {
+      let t = (el.innerText || '').trim().toUpperCase();
+      if(['WALLET','GAME','PENALTY','BONUS'].includes(t) && el.children.length === 0){
+        let on = (t === curTab);
+        el.style.background = on ? '#0284c7' : '#f1f5f9';
+        el.style.color = on ? '#ffffff' : '#0f172a';
+        el.style.cursor = 'pointer';
+        el.style.userSelect = 'none';
+      }
+    });
+
+    let rows = Array.from(hBox.querySelectorAll('div')).filter(d => {
+      let tx = (d.innerText || '').toUpperCase();
+      return d.children.length > 0 && d.children.length <= 5 &&
+        /(DEPOSIT|WITHDRAW|CREDITED|REJECTED|PENDING|WIN|LOSS|MATCH|BATTLE|PENALTY|BONUS|REFER|CASHBACK)/.test(tx) &&
+        !tx.includes('TRANSACTION & MATCH HISTORY');
+    });
+
+    let vis = 0;
+    rows.forEach(r => {
+      let tx = (r.innerText || '').toUpperCase();
+      let ok = true;
+      if(curTab === 'WALLET') ok = /(DEPOSIT|WITHDRAW|CREDITED|REJECTED|PENDING)/.test(tx) && !/(WIN|LOSS|MATCH|BATTLE|PENALTY|BONUS|REFER)/.test(tx);
+      if(curTab === 'GAME') ok = /(WIN|LOSS|MATCH|BATTLE|ROOM|VS)/.test(tx);
+      if(curTab === 'PENALTY') ok = /(PENALTY|WRONG|FAKE|CANCEL)/.test(tx);
+      if(curTab === 'BONUS') ok = /(BONUS|REFER|CASHBACK|COMMISSION)/.test(tx);
+      r.style.display = ok ? '' : 'none';
+      if(ok) vis++;
+    });
+
+    let msg = document.getElementById('pl-h-none');
+    if(!msg){
+      msg = document.createElement('div');
+      msg.id = 'pl-h-none';
+      msg.style.cssText = 'text-align:center;padding:24px;color:#64748b;font-weight:800;font-size:14px';
+      (hBox.querySelector('.card') || hBox).appendChild(msg);
+    }
+    msg.style.display = (vis === 0 && curTab !== 'ALL') ? 'block' : 'none';
+    msg.innerText = '📭 अभी ' + curTab + ' में कोई रिकॉर्ड नहीं है।';
+  };
+
+  document.addEventListener('click', (e) => {
+    let hBox = document.getElementById('p-history');
+    if(!hBox || !hBox.contains(e.target)) return;
+    let t = (e.target.innerText || '').trim().toUpperCase();
+    if(['WALLET','GAME','PENALTY','BONUS'].includes(t) && e.target.children.length === 0){
+      e.preventDefault();
+      filterHistNow(t);
+    }
+  }, true);
+})();
+</script>
