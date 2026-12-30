@@ -2701,3 +2701,82 @@ window.verifyFreePinOtp = async () => {
   U = u; _fOtp = ''; initApp();
 };
 </script>
+<script>
+(()=>{
+  const fixSmoothUI = () => {
+    // 1. Running Battles को हमेशा बिना झटके के स्मूद ⚡VS कार्ड में रखना
+    let rBox = document.getElementById('rList');
+    if(rBox){
+      rBox.querySelectorAll('.b-card').forEach(card => {
+        if(card.querySelector('.tota-vs-card')) return;
+        let bTag = card.querySelector('b');
+        let btn = card.querySelector('button');
+        if(!bTag || !btn) return;
+        let names = bTag.innerText.split('VS');
+        let p1 = (names[0] || 'Player 1').trim();
+        let p2 = (names[1] || 'Player 2').trim();
+        let amtMatch = card.innerText.match(/₹(\d+)/);
+        let amt = amtMatch ? amtMatch[1] : '50';
+        let onclickVal = btn.getAttribute('onclick') || '';
+        card.innerHTML =
+          '<div class="tota-vs-card" style="width:100%">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 4px 10px">' +
+              '<div style="display:flex;align-items:center;gap:8px;font-weight:800;color:#0f2942;font-size:15px">' +
+                '<span style="width:32px;height:32px;border-radius:50%;background:#fde68a;display:inline-flex;align-items:center;justify-content:center;font-size:17px">👦</span>' +
+                '<span>' + p1 + '</span>' +
+              '</div>' +
+              '<div style="text-align:center">' +
+                '<div style="font-weight:900;font-style:italic;color:#f59e0b;font-size:16px;letter-spacing:1px">⚡VS</div>' +
+                '<div style="font-weight:800;color:#16a34a;font-size:13px">Rs ' + amt + '</div>' +
+              '</div>' +
+              '<div style="display:flex;align-items:center;gap:8px;font-weight:800;color:#0f2942;font-size:15px">' +
+                '<span>' + p2 + '</span>' +
+                '<span style="width:32px;height:32px;border-radius:50%;background:#fed7aa;display:inline-flex;align-items:center;justify-content:center;font-size:17px">👦</span>' +
+              '</div>' +
+            '</div>' +
+            '<button class="btn-d" style="width:100%;padding:11px;border-radius:10px;font-size:14px" onclick="' + onclickVal + '">🎲 Open Room</button>' +
+          '</div>';
+      });
+    }
+
+    // 2. चौथे स्क्रीनशॉट जैसा प्रीमियम WhatsApp Refer मैसेज बनाना
+    if(typeof U !== 'undefined' && U && U.m){
+      let rCode = U.refCode || String(100000 + (Number(String(U.m).slice(-6)) % 899999));
+      let baseLink = location.origin + location.pathname + '?ref=' + rCode;
+      let promoMsg =
+        "🔥🎮 *TOTA LUDO पर खेलो, जीतो और कमाओ!* 💰\n\n" +
+        "🎲 Ludo खेलकर Cash जीतें।\n" +
+        "🤝 दोस्तों को Invite करें और *2% Extra Income* पाएं।\n\n" +
+        "💳 जीत की राशि तुरंत\n" +
+        "🏦 Bank Account या 📲 UPI में Withdraw करें।\n\n" +
+        "⚡ Fast Deposit\n" +
+        "⚡ Super Fast Withdrawal\n\n" +
+        "🛡️ 100% Trusted Platform\n" +
+        "🔒 Safe & Secure\n" +
+        "🕒 24×7 Support\n\n" +
+        "🌐 अभी Join करें:\n" +
+        "👉 " + baseLink + "\n" +
+        "🎁 Refer Code: *" + rCode + "*";
+
+      window.copyRefLink = () => {
+        navigator.clipboard?.writeText(promoMsg);
+        alert('✅ पूरा 🦜 TOTA LUDO Invite मैसेज और लिंक कॉपी हो गया है! अब WhatsApp पर Paste करके भेजें।');
+      };
+
+      let refPage = document.getElementById('p-refer');
+      if(refPage){
+        refPage.querySelectorAll('a, button').forEach(el => {
+          if(el.tagName === 'A' && el.href && el.href.includes('wa.me')){
+            el.href = 'https://api.whatsapp.' + 'com/send?text=' + encodeURIComponent(promoMsg);
+          }
+          if(el.innerText && el.innerText.includes('Copy')){
+            el.setAttribute('onclick', 'copyRefLink()');
+          }
+        });
+      }
+    }
+  };
+
+  setInterval(fixSmoothUI, 1200);
+})();
+</script>
