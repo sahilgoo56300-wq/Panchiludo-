@@ -2961,3 +2961,209 @@ window.verifyFreePinOtp = async () => {
   }, true);
 })();
 </script>
+<script>
+(()=>{
+  // 1. Running Battles कार्ड को बिना हिले-डुले एक जगह पक्का स्थिर रखना
+  const lockRunningCard = () => {
+    let rBox = document.getElementById('rList');
+    if(!rBox) return;
+    rBox.querySelectorAll('.b-card').forEach(card => {
+      if(card.querySelector('.tota-vs-fixed')) return;
+      let bTag = card.querySelector('b');
+      let btn = card.querySelector('button');
+      if(!bTag || !btn) return;
+      let parts = bTag.innerText.split('VS');
+      let p1 = (parts[0] || 'Player 1').trim();
+      let p2 = (parts[1] || 'Player 2').trim();
+      let m = card.innerText.match(/₹(\d+)/);
+      let amt = m ? m[1] : '50';
+      let fn = btn.getAttribute('onclick') || '';
+      card.innerHTML =
+        '<div class="tota-vs-fixed" style="width:100%">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 4px 10px">' +
+            '<div style="display:flex;align-items:center;gap:8px;font-weight:800;color:#0f2942;font-size:15px">' +
+              '<span style="width:32px;height:32px;border-radius:50%;background:#fde68a;display:inline-flex;align-items:center;justify-content:center;font-size:17px">👦</span>' +
+              '<span>' + p1 + '</span>' +
+            '</div>' +
+            '<div style="text-align:center">' +
+              '<div style="font-weight:900;font-style:italic;color:#f59e0b;font-size:16px">⚡VS</div>' +
+              '<div style="font-weight:800;color:#16a34a;font-size:13px">Rs ' + amt + '</div>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:8px;font-weight:800;color:#0f2942;font-size:15px">' +
+              '<span>' + p2 + '</span>' +
+              '<span style="width:32px;height:32px;border-radius:50%;background:#fed7aa;display:inline-flex;align-items:center;justify-content:center;font-size:17px">👦</span>' +
+            '</div>' +
+          '</div>' +
+          '<button class="btn-d" style="width:100%;padding:11px;border-radius:10px;font-size:14px" onclick="' + fn + '">🎲 Open Room</button>' +
+        '</div>';
+    });
+  };
+
+  const obs = new MutationObserver(() => lockRunningCard());
+  const startObs = setInterval(() => {
+    let rBox = document.getElementById('rList');
+    if(rBox){
+      lockRunningCard();
+      obs.observe(rBox, { childList: true, subtree: true });
+      clearInterval(startObs);
+    }
+  }, 300);
+
+  // 2. History में टाइम और तारीख के साथ हर चीज़ का पूरा रिकॉर्ड दिखाना
+  let selCat = 'ALL';
+  let cachedLogs = [];
+
+  const fmtDateTime = (ts) => {
+    if(!ts) return 'हाल ही में';
+    let d = new Date(Number(ts) || ts);
+    if(isNaN(d.getTime())) return String(ts);
+    return d.toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }) + ' • ' +
+           d.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit', hour12:true });
+  };
+
+  window.loadFullTotaHistory = async () => {
+    let hPage = document.getElementById('p-history');
+    if(!hPage || typeof U === 'undefined' || !U || !U.m) return;
+    let mob = String(U.m);
+
+    let card = hPage.querySelector('.card') || hPage;
+    card.innerHTML =
+      '<div style="font-weight:900;font-size:16px;color:#0f172a;margin-bottom:10px">📜 Transaction & Match History</div>' +
+      '<div id="totaHistTabs" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">' +
+        ['ALL','WALLET','GAME','PENALTY','BONUS'].map(k =>
+          '<button type="button" onclick="window.setHistCat(\'' + k + '\')" data-cat="' + k + '" ' +
+          'style="padding:7px 12px;border-radius:20px;border:none;font-size:12px;font-weight:800;cursor:pointer;' +
+          'background:' + (selCat===k?'#0284c7':'#f1f5f9') + ';color:' + (selCat===k?'#fff':'#0f172a') + '">' +
+          (k==='ALL'?'All':k.charAt(0)+k.slice(1).toLowerCase()) + '</button>'
+        ).join('') +
+      '</div>' +
+      '<div id="totaHistBody"><div style="text-align:center;padding:18px;color:#64748b;font-weight:700">⏳ पूरा रिकॉर्ड लोड हो रहा है...</div></div>';
+
+    let list = [];
+    try {
+      let [txs, deps, wds, bats] = await Promise.all([
+        gJ('txns/' + mob),
+        gJ('deposits'),
+        gJ('withdrawals'),
+        gJ('battles')
+      ]);
+
+      if(txs){
+        Object.values(txs).forEach(x => {
+          let tp = String(x.type || x.cat || '').toUpperCase();
+          let cat = 'WALLET';
+          if(/(WIN|LOSS|MATCH|BATTLE|GAME)/.test(tp)) cat = 'GAME';
+          else if(/(PENALTY|FINE|CANCEL)/.test(tp)) cat = 'PENALTY';
+          else if(/(BONUS|REFER|CASHBACK)/.test(tp)) cat = 'BONUS';
+          list.push({
+            cat,
+            title: x.title || x.msg || x.type || 'Transaction',
+            amt: x.amt || x.amount || 0,
+            sign: x.sign || (/(LOSS|WITHDRAW|PENALTY|DEBIT)/.test(tp) ? '-' : '+'),
+            status: x.status || 'Done',
+            ts: x.ts || x.time || 0
+          });
+        });
+      }
+
+      if(deps){
+        Object.values(deps).forEach(d => {
+          if(String(d.m || d.mob) === mob){
+            list.push({
+              cat: 'WALLET',
+              title: '💰 Deposit (' + (d.utr || 'UPI') + ')',
+              amt: d.amt || 0,
+              sign: '+',
+              status: d.st || d.status || 'Pending',
+              ts: d.ts || d.time || 0
+            });
+          }
+        });
+      }
+
+      if(wds){
+        Object.values(wds).forEach(w => {
+          if(String(w.m || w.mob) === mob){
+            list.push({
+              cat: 'WALLET',
+              title: '🏦 Withdrawal (' + (w.upi || w.mode || 'Bank/UPI') + ')',
+              amt: w.amt || 0,
+              sign: '-',
+              status: w.st || w.status || 'Pending',
+              ts: w.ts || w.time || 0
+            });
+          }
+        });
+      }
+
+      if(bats){
+        Object.values(bats).forEach(b => {
+          if(String(b.cM) === mob || String(b.jM) === mob){
+            let isCreator = (String(b.cM) === mob);
+            let opp = isCreator ? (b.jN || 'Opponent') : (b.cN || 'Opponent');
+            let st = String(b.st || '');
+            let isWin = (b.winM && String(b.winM) === mob);
+            let isLoss = (b.winM && String(b.winM) !== mob);
+            let title = '🎲 Match vs ' + opp + ' (' + (st || 'Played') + ')';
+            let sign = isWin ? '+' : (isLoss ? '-' : '');
+            let amt = isWin ? (b.prize || b.amt || 0) : (b.amt || 0);
+            list.push({
+              cat: 'GAME',
+              title,
+              amt,
+              sign,
+              status: isWin ? 'WON 🏆' : (isLoss ? 'LOSS' : st),
+              ts: b.ts || b.time || 0
+            });
+          }
+        });
+      }
+    } catch(e){}
+
+    list.sort((a,b) => (Number(b.ts)||0) - (Number(a.ts)||0));
+    cachedLogs = list;
+    window.renderHistRows();
+  };
+
+  window.setHistCat = (c) => {
+    selCat = c;
+    document.querySelectorAll('#totaHistTabs button').forEach(b => {
+      let active = (b.dataset.cat === c);
+      b.style.background = active ? '#0284c7' : '#f1f5f9';
+      b.style.color = active ? '#fff' : '#0f172a';
+    });
+    window.renderHistRows();
+  };
+
+  window.renderHistRows = () => {
+    let body = document.getElementById('totaHistBody');
+    if(!body) return;
+    let filtered = cachedLogs.filter(i => selCat === 'ALL' || i.cat === selCat);
+    if(!filtered.length){
+      body.innerHTML = '<div style="text-align:center;padding:24px;color:#64748b;font-weight:800;font-size:13px">📭 अभी ' + selCat + ' में कोई रिकॉर्ड नहीं है।</div>';
+      return;
+    }
+    body.innerHTML = filtered.map(i => {
+      let clr = i.sign === '+' ? '#16a34a' : (i.sign === '-' ? '#dc2626' : '#0284c7');
+      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 8px;border-bottom:1px solid #e2e8f0">' +
+        '<div>' +
+          '<div style="font-weight:800;font-size:13px;color:#0f172a">' + i.title + '</div>' +
+          '<div style="font-size:11px;color:#64748b;margin-top:3px">🕒 ' + fmtDateTime(i.ts) + ' • <b>' + i.status + '</b></div>' +
+        '</div>' +
+        '<div style="font-weight:900;font-size:14px;color:' + clr + '">' + i.sign + '₹' + i.amt + '</div>' +
+      '</div>';
+    }).join('');
+  };
+
+  let lastHistOpen = false;
+  setInterval(() => {
+    let hPage = document.getElementById('p-history');
+    let isOpen = hPage && hPage.style.display !== 'none' && hPage.offsetParent !== null;
+    if(isOpen && !lastHistOpen){
+      loadFullTotaHistory();
+    }
+    lastHistOpen = !!isOpen;
+  }, 500);
+})();
+              </script>
+              
