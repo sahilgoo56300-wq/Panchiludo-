@@ -4231,4 +4231,148 @@ window.verifyFreePinOtp = async () => {
   }, true);
 })();
            </script>
-           
+<script>
+(()=>{
+  // 1. Room Code बॉक्स को हमेशा सुरक्षित लॉक रखना (05904579 डालते ही कभी खाली नहीं होगा)
+  let typedRoomCode = '';
+  document.addEventListener('input', (e) => {
+    if(e.target && e.target.closest('#p-room') && e.target.tagName === 'INPUT' && e.target.type !== 'file'){
+      typedRoomCode = e.target.value;
+    }
+  }, true);
+
+  setInterval(() => {
+    let rBox = document.getElementById('p-room');
+    if(!rBox || rBox.offsetParent === null) { typedRoomCode = ''; return; }
+    let inp = rBox.querySelector('input[type="text"], input:not([type="file"])');
+    if(inp && typedRoomCode && inp.value !== typedRoomCode){
+      inp.value = typedRoomCode;
+    }
+  }, 150);
+
+  // 2. History में DEL वाले फालतू मैच हटाना और असली नाम + WON / LOSS साफ दिखाना
+  const dbBase2 = "https://panchiludo-cae9e-default-rtdb." + "firebaseio.com";
+  const fmtTime2 = (ts) => {
+    if(!ts) return 'हाल ही में';
+    let d = new Date(Number(ts) || ts);
+    if(isNaN(d.getTime())) return String(ts);
+    return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}) + ', ' +
+           d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true});
+  };
+
+  window.openCleanSplitHistory = async () => {
+    let hPage = document.getElementById('p-history');
+    if(!hPage || typeof U === 'undefined' || !U || !U.m) return;
+    let mob = String(U.m).trim();
+    if(!window._curSplitTab) window._curSplitTab = 'DEPOSIT';
+
+    hPage.innerHTML =
+      '<div style="background:#fff;border-radius:14px;padding:14px;margin:10px 12px;box-shadow:0 2px 10px rgba(0,0,0,.07)">' +
+        '<div style="font-weight:900;font-size:16px;color:#0f172a;margin-bottom:10px">📜 अलग-अलग History रिकॉर्ड</div>' +
+        '<div id="cleanHTabs" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">' +
+          ['DEPOSIT','WITHDRAW','GAME','BONUS','PENALTY'].map(k =>
+            '<button type="button" onclick="window.switchCleanHTab(\'' + k + '\')" data-k="' + k + '" ' +
+            'style="width:auto;padding:7px 12px;border-radius:20px;border:none;font-size:12px;font-weight:800;cursor:pointer;' +
+            'background:' + (window._curSplitTab===k?'#0284c7':'#f1f5f9') + ';color:' + (window._curSplitTab===k?'#fff':'#0f172a') + '">' +
+            k.charAt(0)+k.slice(1).toLowerCase() + '</button>'
+          ).join('') +
+        '</div>' +
+        '<div id="cleanHBody"><div style="text-align:center;padding:20px;color:#64748b;font-weight:700">⏳ लोड हो रहा है...</div></div>' +
+      '</div>';
+
+    let rows = [];
+    try {
+      let [deps, wds, bats, txns] = await Promise.all([
+        fetch(dbBase2 + '/deposits.json').then(r=>r.json()),
+        fetch(dbBase2 + '/withdrawals.json').then(r=>r.json()),
+        fetch(dbBase2 + '/battles.json').then(r=>r.json()),
+        fetch(dbBase2 + '/txns/' + mob + '.json').then(r=>r.json())
+      ]);
+
+      if(deps) Object.values(deps).forEach(d => {
+        if(d && String(d.m || d.mob) === mob){
+          rows.push({ cat:'DEPOSIT', title:'💰 Deposit ('+(d.st||d.status||'Pending')+')', amt:Number(d.amt||0), sign:'+', time:d.time||fmtTime2(d.ts), ts:Number(d.ts)||0 });
+        }
+      });
+      if(txns) Object.values(txns).forEach(t => {
+        if(t && t.cat === 'DEPOSIT') rows.push({ cat:'DEPOSIT', title:t.title, amt:Number(t.amt||0), sign:'+', time:t.time||fmtTime2(t.ts), ts:Number(t.ts)||0 });
+      });
+
+      if(wds) Object.values(wds).forEach(w => {
+        if(w && String(w.m || w.mob) === mob){
+          rows.push({ cat:'WITHDRAW', title:'🏦 Withdraw ('+(w.st||w.status||'Pending')+')', amt:Number(w.amt||0), sign:'-', time:w.time||fmtTime2(w.ts), ts:Number(w.ts)||0 });
+        }
+      });
+
+      if(bats) Object.values(bats).forEach(b => {
+        if(!b) return;
+        let st = String(b.st || b.status || '').toUpperCase();
+        if(st === 'DEL' || st === 'DELETED' || st === 'OPEN') return;
+        let p1M = String(b.cM || b.p1M || b.m || '');
+        let p2M = String(b.jM || b.p2M || b.oppM || '');
+        if(p1M !== mob && p2M !== mob) return;
+
+        let isP1 = (p1M === mob);
+        let oppName = isP1 ? (b.jN || b.p2N || b.oppN || p2M || 'Opponent') : (b.cN || b.p1N || b.n || p1M || 'Opponent');
+        let winMob = String(b.winM || b.winner || '');
+        let isWin = (winMob && winMob === mob) || (st === 'DONE' && !winMob);
+        let isLoss = (winMob && winMob !== mob);
+        let isCancel = st.includes('CANCEL');
+
+        let label = isWin ? 'WON 🏆' : (isLoss ? 'LOSS ❌' : (isCancel ? 'CANCELLED ↩️' : 'RUNNING 🎲'));
+        let sign = isWin ? '+' : (isLoss ? '-' : '');
+        let amt = isWin ? Number(b.prize || b.amt || 0) : Number(b.amt || 0);
+
+        rows.push({
+          cat: 'GAME',
+          title: '🎲 Match vs ' + oppName + ' (' + label + ')',
+          amt, sign,
+          time: b.time || fmtTime2(b.ts),
+          ts: Number(b.ts) || 0
+        });
+      });
+
+      if(txns) Object.values(txns).forEach(t => {
+        let up = String(t.title || '').toUpperCase();
+        if(t.cat === 'BONUS' || /(BONUS|REFER|CASHBACK)/.test(up)) rows.push({ cat:'BONUS', title:t.title, amt:Number(t.amt||0), sign:'+', time:t.time||fmtTime2(t.ts), ts:Number(t.ts)||0 });
+        if(t.cat === 'PENALTY' || /(PENALTY|FINE)/.test(up)) rows.push({ cat:'PENALTY', title:t.title, amt:Number(t.amt||0), sign:'-', time:t.time||fmtTime2(t.ts), ts:Number(t.ts)||0 });
+      });
+    } catch(e){}
+
+    rows.sort((a,b) => (b.ts - a.ts));
+    window._splitRows2 = rows;
+    window.paintCleanHBody();
+  };
+
+  window.switchCleanHTab = (k) => {
+    window._curSplitTab = k;
+    document.querySelectorAll('#cleanHTabs button').forEach(b => {
+      let on = (b.dataset.k === k);
+      b.style.background = on ? '#0284c7' : '#f1f5f9';
+      b.style.color = on ? '#fff' : '#0f172a';
+    });
+    window.paintCleanHBody();
+  };
+
+  window.paintCleanHBody = () => {
+    let box = document.getElementById('cleanHBody');
+    if(!box) return;
+    let f = (window._splitRows2 || []).filter(x => x.cat === window._curSplitTab);
+    if(!f.length){
+      box.innerHTML = '<div style="text-align:center;padding:24px;color:#64748b;font-weight:800;font-size:13px">📭 अभी ' + window._curSplitTab + ' History में कोई रिकॉर्ड नहीं है।</div>';
+      return;
+    }
+    box.innerHTML = f.map(x => {
+      let clr = x.sign === '+' ? '#16a34a' : (x.sign === '-' ? '#dc2626' : '#0284c7');
+      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 6px;border-bottom:1px solid #e2e8f0">' +
+        '<div>' +
+          '<div style="font-weight:800;font-size:13px;color:#0f172a">' + x.title + '</div>' +
+          '<div style="font-size:11px;color:#64748b;margin-top:2px">🕒 ' + x.time + '</div>' +
+        '</div>' +
+        '<div style="font-weight:900;font-size:14px;color:' + clr + '">' + x.sign + '₹' + x.amt + '</div>' +
+      '</div>';
+    }).join('');
+  };
+})();
+        </script>
+
