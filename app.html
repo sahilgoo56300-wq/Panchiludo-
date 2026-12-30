@@ -3390,3 +3390,183 @@ window.verifyFreePinOtp = async () => {
 })();
         </script>
         
+<script>
+(()=>{
+  // 1. TOTA LUDO नाम को हमेशा बनाए रखना
+  const keepTotaBrand = () => {
+    document.querySelectorAll('.logo, .notice').forEach(el => {
+      if(el.innerHTML.includes('PANCHI LUDO')){
+        el.innerHTML = el.innerHTML.replace(/PANCHI LUDO/g, 'TOTA LUDO');
+      }
+    });
+  };
+  keepTotaBrand();
+  setInterval(keepTotaBrand, 1500);
+
+  // 2. Room Code बॉक्स में टाइप करते समय रीलोड रोकना (ताकि कोड न मिटे)
+  const origLoadBattles = window.loadBattles;
+  window.loadBattles = async () => {
+    let rPage = document.getElementById('p-room');
+    let activeEl = document.activeElement;
+    let isTyping = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA');
+    let isRoomOpen = rPage && (rPage.classList.contains('active') || rPage.style.display === 'block' || rPage.offsetParent !== null);
+    if(isRoomOpen || isTyping) return;
+    if(typeof origLoadBattles === 'function') return origLoadBattles();
+  };
+
+  // 3. Firebase के हर कोने से खिलाड़ी का पूरा रिकॉर्ड (तारीख और समय सहित) निकालना
+  const fmtDt = (ts) => {
+    if(!ts) return '';
+    let d = new Date(Number(ts) || ts);
+    if(isNaN(d.getTime())) return String(ts);
+    return d.toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) + ' • ' +
+           d.toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit', hour12:true});
+  };
+
+  window.loadRealHistory = async () => {
+    let hPage = document.getElementById('p-history');
+    if(!hPage || typeof U === 'undefined' || !U || !U.m) return;
+    let mob = String(U.m).trim();
+    let body = document.getElementById('totaRecordsList');
+    if(!body) return;
+    body.innerHTML = '<div style="text-align:center;padding:15px;color:#64748b;font-weight:700">⏳ पूरा रिकॉर्ड खोजा जा रहा है...</div>';
+
+    let items = [];
+    try {
+      let [uObj, allDeps, allWds, allBats, allTx] = await Promise.all([
+        gJ('users/' + mob),
+        gJ('deposits'),
+        gJ('withdrawals'),
+        gJ('battles'),
+        gJ('txns')
+      ]);
+
+      // यूज़र के अंदर मौजूद हर लिस्ट (h, hist, history, logs आदि) पढ़ना
+      if(uObj && typeof uObj === 'object'){
+        Object.keys(uObj).forEach(key => {
+          let val = uObj[key];
+          if(val && typeof val === 'object' && !Array.isArray(val)){
+            Object.values(val).forEach(entry => {
+              if(entry && typeof entry === 'object' && (entry.t || entry.title || entry.msg || entry.amt || entry.a)){
+                let txt = String(entry.t || entry.title || entry.msg || key);
+                let up = txt.toUpperCase();
+                let cat = 'WALLET';
+                if(/(WIN|LOSS|MATCH|BATTLE|LUDO|GAME|ROOM)/.test(up)) cat = 'GAME';
+                else if(/(PENALTY|FINE|WRONG|FAKE)/.test(up)) cat = 'PENALTY';
+                else if(/(BONUS|REFER|CASHBACK|COMMISSION)/.test(up)) cat = 'BONUS';
+                let rawA = Number(entry.a ?? entry.amt ?? 0);
+                let neg = rawA < 0 || /(LOSS|WITHDRAW|PENALTY|DEBIT|-)/.test(up);
+                items.push({
+                  cat,
+                  title: txt,
+                  amt: Math.abs(rawA),
+                  sign: neg ? '-' : '+',
+                  time: entry.time || entry.date || fmtDt(entry.ts),
+                  ts: Number(entry.ts) || 0
+                });
+              }
+            });
+          }
+        });
+      }
+
+      // Deposits
+      if(allDeps && typeof allDeps === 'object'){
+        Object.values(allDeps).forEach(d => {
+          if(d && JSON.stringify(d).includes(mob)){
+            items.push({
+              cat: 'WALLET',
+              title: '💰 Deposit (' + (d.st || d.status || 'Request') + ')',
+              amt: Number(d.amt || d.amount || 0),
+              sign: '+',
+              time: d.time || d.date || fmtDt(d.ts),
+              ts: Number(d.ts) || 0
+            });
+          }
+        });
+      }
+
+      // Withdrawals
+      if(allWds && typeof allWds === 'object'){
+        Object.values(allWds).forEach(w => {
+          if(w && JSON.stringify(w).includes(mob)){
+            items.push({
+              cat: 'WALLET',
+              title: '🏦 Withdrawal (' + (w.st || w.status || 'Request') + ')',
+              amt: Number(w.amt || w.amount || 0),
+              sign: '-',
+              time: w.time || w.date || fmtDt(w.ts),
+              ts: Number(w.ts) || 0
+            });
+          }
+        });
+      }
+
+      // Battles
+      if(allBats && typeof allBats === 'object'){
+        Object.values(allBats).forEach(b => {
+          if(b && JSON.stringify(b).includes(mob)){
+            let isC = String(b.cM) === mob;
+            let opp = isC ? (b.jN || 'Opponent') : (b.cN || 'Opponent');
+            let win = b.winM && String(b.winM) === mob;
+            let loss = b.winM && String(b.winM) !== mob;
+            items.push({
+              cat: 'GAME',
+              title: '🎲 Match vs ' + opp + ' (' + (win ? 'WON 🏆' : (loss ? 'LOSS' : (b.st || 'Battle'))) + ')',
+              amt: Number(win ? (b.prize || b.amt || 0) : (b.amt || 0)),
+              sign: win ? '+' : (loss ? '-' : ''),
+              time: b.time || b.date || fmtDt(b.ts),
+              ts: Number(b.ts) || 0
+            });
+          }
+        });
+      }
+
+      // Global txns
+      if(allTx && typeof allTx === 'object'){
+        Object.values(allTx).forEach(t => {
+          if(t && JSON.stringify(t).includes(mob)){
+            let txt = String(t.t || t.title || t.type || 'Transaction');
+            let up = txt.toUpperCase();
+            let cat = /(WIN|LOSS|MATCH|GAME)/.test(up) ? 'GAME' : (/(PENALTY)/.test(up) ? 'PENALTY' : (/(BONUS|REFER)/.test(up) ? 'BONUS' : 'WALLET'));
+            items.push({
+              cat,
+              title: txt,
+              amt: Math.abs(Number(t.amt || t.a || 0)),
+              sign: /(LOSS|WITHDRAW|PENALTY|-)/.test(up) ? '-' : '+',
+              time: t.time || fmtDt(t.ts),
+              ts: Number(t.ts) || 0
+            });
+          }
+        });
+      }
+    } catch(e){}
+
+    items.sort((a,b) => (b.ts - a.ts));
+    window._totaAllItems = items;
+    window.drawHistItems = () => {
+      let bEl = document.getElementById('totaRecordsList');
+      if(!bEl) return;
+      let activeBtn = document.querySelector('#totaTabsRow button[style*="0284c7"]');
+      let cat = activeBtn ? activeBtn.dataset.k : 'ALL';
+      let list = (window._totaAllItems || []).filter(x => cat === 'ALL' || x.cat === cat);
+      if(!list.length){
+        bEl.innerHTML = '<div style="text-align:center;padding:22px;color:#64748b;font-weight:800;font-size:13px">📭 अभी ' + cat + ' में कोई रिकॉर्ड नहीं है।</div>';
+        return;
+      }
+      bEl.innerHTML = list.map(x => {
+        let c = x.sign === '+' ? '#16a34a' : (x.sign === '-' ? '#dc2626' : '#0284c7');
+        return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 6px;border-bottom:1px solid #e2e8f0">' +
+          '<div>' +
+            '<div style="font-weight:800;font-size:13px;color:#0f172a">' + x.title + '</div>' +
+            '<div style="font-size:11px;color:#64748b;margin-top:2px">🕒 ' + (x.time || 'रिकॉर्ड सेव') + '</div>' +
+          '</div>' +
+          '<div style="font-weight:900;font-size:14px;color:' + c + '">' + x.sign + '₹' + x.amt + '</div>' +
+        '</div>';
+      }).join('');
+    };
+    window.drawHistItems();
+  };
+})();
+          </script>
+          
