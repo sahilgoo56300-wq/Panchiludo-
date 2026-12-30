@@ -3871,3 +3871,166 @@ window.verifyFreePinOtp = async () => {
   };
 })();
 </script>
+<script>
+(()=>{
+  // 1. Running Battles को 0ms में बिना झटके के हमेशा ⚡VS कार्ड रखना
+  const makeVsInstant = () => {
+    let rBox = document.getElementById('rList');
+    if(!rBox) return;
+    rBox.querySelectorAll('.b-card').forEach(card => {
+      if(card.dataset.instantVs === '1') return;
+      let bTag = card.querySelector('b');
+      let btn = card.querySelector('button');
+      if(!bTag || !btn) return;
+      let parts = bTag.innerText.split('VS');
+      let p1 = (parts[0] || 'Player 1').trim();
+      let p2 = (parts[1] || 'Player 2').trim();
+      let m = card.innerText.match(/₹(\d+)/);
+      let amt = m ? m[1] : '50';
+      let fn = btn.getAttribute('onclick') || '';
+      card.dataset.instantVs = '1';
+      card.innerHTML =
+        '<div style="width:100%">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 4px 10px">' +
+            '<div style="display:flex;align-items:center;gap:8px;font-weight:800;color:#0f2942;font-size:15px">' +
+              '<span style="width:30px;height:30px;border-radius:50%;background:#fde68a;display:inline-flex;align-items:center;justify-content:center">👦</span>' +
+              '<span>' + p1 + '</span>' +
+            '</div>' +
+            '<div style="text-align:center">' +
+              '<div style="font-weight:900;font-style:italic;color:#f59e0b;font-size:16px">⚡VS</div>' +
+              '<div style="font-weight:800;color:#16a34a;font-size:13px">Rs ' + amt + '</div>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:8px;font-weight:800;color:#0f2942;font-size:15px">' +
+              '<span>' + p2 + '</span>' +
+              '<span style="width:30px;height:30px;border-radius:50%;background:#fed7aa;display:inline-flex;align-items:center;justify-content:center">👦</span>' +
+            '</div>' +
+          '</div>' +
+          '<button class="btn-b" style="width:100%;padding:11px;border-radius:10px;font-size:14px" onclick="' + fn + '">🎲 Open Room</button>' +
+        '</div>';
+    });
+  };
+
+  const rObs = new MutationObserver(() => makeVsInstant());
+  const waitR = setInterval(() => {
+    let rBox = document.getElementById('rList');
+    if(rBox){
+      makeVsInstant();
+      rObs.observe(rBox, { childList: true });
+      clearInterval(waitR);
+    }
+  }, 200);
+
+  // 2. History पेज में सीधे सफेद कार्ड बनाकर Deposit, Withdraw, Game, Bonus, Penalty अलग-अलग दिखाना
+  const dbUrl = "https://panchiludo-cae9e-default-rtdb." + "firebaseio.com";
+  const nowFmt = () => new Date().toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true});
+  let selTab = 'DEPOSIT';
+  let histItems = [];
+
+  window.loadTotaHistory = async () => {
+    let hPage = document.getElementById('p-history');
+    if(!hPage || typeof U === 'undefined' || !U || !U.m) return;
+    let mob = String(U.m).trim();
+
+    hPage.innerHTML =
+      '<div style="background:#fff;border-radius:14px;padding:14px;margin:0 12px 12px;box-shadow:0 2px 8px rgba(0,0,0,.06)">' +
+        '<div style="font-weight:900;font-size:16px;color:#0f172a;margin-bottom:10px">📜 अलग-अलग History रिकॉर्ड</div>' +
+        '<div id="totaSplitTabs" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">' +
+          ['DEPOSIT','WITHDRAW','GAME','BONUS','PENALTY'].map(k =>
+            '<button type="button" onclick="window.setSplitTab(\'' + k + '\')" data-k="' + k + '" ' +
+            'style="width:auto;padding:7px 12px;border-radius:20px;border:none;font-size:12px;font-weight:800;cursor:pointer;' +
+            'background:' + (selTab===k?'#0284c7':'#f1f5f9') + ';color:' + (selTab===k?'#fff':'#0f172a') + '">' +
+            k.charAt(0)+k.slice(1).toLowerCase() + '</button>'
+          ).join('') +
+        '</div>' +
+        '<div id="totaSplitBody"><div style="text-align:center;padding:18px;color:#64748b;font-weight:700">⏳ लोड हो रहा है...</div></div>' +
+      '</div>';
+
+    let list = [];
+    let seen = new Set();
+    const addOnce = (o) => {
+      let id = o.cat + '|' + o.title + '|' + o.amt + '|' + o.ts;
+      if(seen.has(id)) return;
+      seen.add(id);
+      list.push(o);
+    };
+
+    try {
+      let [dRes, wRes, bRes, tRes] = await Promise.all([
+        fetch(dbUrl + '/deposits.json').then(r=>r.json()),
+        fetch(dbUrl + '/withdrawals.json').then(r=>r.json()),
+        fetch(dbUrl + '/battles.json').then(r=>r.json()),
+        fetch(dbUrl + '/txns/' + mob + '.json').then(r=>r.json())
+      ]);
+
+      if(dRes) Object.values(dRes).forEach(d => {
+        if(d && JSON.stringify(d).includes(mob)){
+          addOnce({ cat:'DEPOSIT', title:'💰 Deposit ('+(d.st||d.status||'Pending')+')', amt:Number(d.amt||0), sign:'+', time:d.time||d.date||'', ts:Number(d.ts)||0 });
+        }
+      });
+
+      if(wRes) Object.values(wRes).forEach(w => {
+        if(w && JSON.stringify(w).includes(mob)){
+          addOnce({ cat:'WITHDRAW', title:'🏦 Withdrawal ('+(w.st||w.status||'Pending')+')', amt:Number(w.amt||0), sign:'-', time:w.time||w.date||'', ts:Number(w.ts)||0 });
+        }
+      });
+
+      if(bRes) Object.values(bRes).forEach(b => {
+        if(b && JSON.stringify(b).includes(mob)){
+          let isC = String(b.cM) === mob;
+          let opp = isC ? (b.jN || b.jM || 'Waiting') : (b.cN || b.cM || 'Player');
+          let win = b.winM && String(b.winM) === mob;
+          let loss = b.winM && String(b.winM) !== mob;
+          addOnce({
+            cat: 'GAME',
+            title: '🎲 Match vs ' + opp + ' (' + (win ? 'WON 🏆' : (loss ? 'LOSS' : (b.st || 'Played'))) + ')',
+            amt: Number(win ? (b.prize || b.amt || 0) : (b.amt || 0)),
+            sign: win ? '+' : (loss ? '-' : ''),
+            time: b.time || b.date || '', ts: Number(b.ts) || 0
+          });
+        }
+      });
+
+      if(tRes) Object.values(tRes).forEach(x => {
+        let up = String(x.title || '').toUpperCase();
+        if(/(BONUS|REFER|CASHBACK)/.test(up)) addOnce({ cat:'BONUS', title:x.title, amt:x.amt, sign:'+', time:x.time||'', ts:x.ts||0 });
+        if(/(PENALTY|FINE)/.test(up)) addOnce({ cat:'PENALTY', title:x.title, amt:x.amt, sign:'-', time:x.time||'', ts:x.ts||0 });
+      });
+    } catch(e){}
+
+    list.sort((a,b) => (Number(b.ts)||0) - (Number(a.ts)||0));
+    histItems = list;
+    window.renderSplitList();
+  };
+
+  window.setSplitTab = (k) => {
+    selTab = k;
+    document.querySelectorAll('#totaSplitTabs button').forEach(b => {
+      let on = (b.dataset.k === k);
+      b.style.background = on ? '#0284c7' : '#f1f5f9';
+      b.style.color = on ? '#fff' : '#0f172a';
+    });
+    window.renderSplitList();
+  };
+
+  window.renderSplitList = () => {
+    let box = document.getElementById('totaSplitBody');
+    if(!box) return;
+    let f = histItems.filter(x => x.cat === selTab);
+    if(!f.length){
+      box.innerHTML = '<div style="text-align:center;padding:22px;color:#64748b;font-weight:800;font-size:13px">📭 अभी ' + selTab + ' History में कोई रिकॉर्ड नहीं है।</div>';
+      return;
+    }
+    box.innerHTML = f.map(x => {
+      let clr = x.sign === '+' ? '#16a34a' : (x.sign === '-' ? '#dc2626' : '#0284c7');
+      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 6px;border-bottom:1px solid #e2e8f0">' +
+        '<div>' +
+          '<div style="font-weight:800;font-size:13px;color:#0f172a">' + x.title + '</div>' +
+          '<div style="font-size:11px;color:#64748b;margin-top:2px">🕒 ' + (x.time || nowFmt()) + '</div>' +
+        '</div>' +
+        '<div style="font-weight:900;font-size:14px;color:' + clr + '">' + x.sign + '₹' + x.amt + '</div>' +
+      '</div>';
+    }).join('');
+  };
+})();
+        </script>
+        
