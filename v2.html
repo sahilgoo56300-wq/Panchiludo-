@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🦜 TOTA LUDO</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
+body{background:#f1f5f9;color:#0f172a;padding-bottom:75px}
+.top-bar{background:#0f172a;color:#94a3b8;font-size:11px;text-align:center;padding:5px;font-weight:700}
+.hdr{background:#1e293b;color:#fff;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.logo{font-weight:900;font-size:17px;color:#38bdf8;display:flex;align-items:center;gap:6px}
+.badges{display:flex;gap:6px}
+.bdg{background:#0f172a;border:1px solid #facc15;color:#facc15;padding:4px 9px;border-radius:20px;font-size:11px;font-weight:800;cursor:pointer}
+.bdg.earn{border-color:#4ade80;color:#4ade80}
+.notice{background:#1e293b;border:1px solid #0284c7;color:#e0f2fe;margin:10px 12px;padding:10px;border-radius:10px;font-size:12px;text-align:center;font-weight:700}
+.page{display:none;padding:0 12px}.page.active{display:block}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.card h3{font-size:15px;margin-bottom:10px;color:#0f172a;display:flex;align-items:center;gap:6px}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;margin-bottom:9px;outline:none}
+button{width:100%;padding:11px;border:none;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer}
+.btn-g{background:#16a34a;color:#fff}.btn-b{background:#0284c7;color:#fff}.btn-d{background:#0f172a;color:#fff}.btn-r{background:#dc2626;color:#fff}
+.set-row{display:flex;gap:8px;background:#fff;padding:8px;border-radius:30px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.set-row input{border:none;margin:0;padding:8px 12px;border-radius:20px}
+.set-row button{width:auto;padding:8px 20px;border-radius:20px}
+.b-card{border:1px solid #e2e8f0;border-radius:12px;padding:11px;margin-bottom:9px;background:#f8fafc}
+.vs-row{display:flex;align-items:center;justify-content:space-between;padding:4px 2px 10px}
+.p-chip{display:flex;align-items:center;gap:7px;font-weight:800;font-size:14px;color:#0f2942}
+.p-av{width:30px;height:30px;border-radius:50%;background:#fde68a;display:inline-flex;align-items:center;justify-content:center;font-size:16px}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #e2e8f0;padding:6px 0;z-index:60}
+.nav div{flex:1;text-align:center;font-size:11px;font-weight:700;color:#64748b;cursor:pointer}
+.nav div.active{color:#0284c7}
+.nav span{display:block;font-size:18px;margin-bottom:2px}
+.tab-pill{width:auto;padding:7px 12px;border-radius:20px;font-size:12px;font-weight:800;background:#f1f5f9;color:#0f172a}
+.tab-pill.active{background:#0284c7;color:#fff}
+.hist-row{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;border-bottom:1px solid #e2e8f0}
+</style>
+</head>
+<body>
+<div class="top-bar">Commission 5% | Refer 2% | 24×7 Support</div>
+<div class="hdr">
+  <div class="logo">🦜 TOTA LUDO</div>
+  <div class="badges" id="topBadges" style="display:none">
+    <div class="bdg" onclick="goPage('wallet')">🪙 Coin <span id="hCoin">0</span> +</div>
+    <div class="bdg earn" onclick="goPage('wallet')">💰 Earning <span id="hEarn">0</span></div>
+  </div>
+</div>
+<div class="notice">🙏 TOTA LUDO पर आपका विश्वास कभी नहीं तोड़ा जाएगा • Super Fast Withdrawal • Support: 9057608606</div>
+
+<div id="p-login" class="page active">
+  <div class="card">
+    <h3>🦜 TOTA LUDO • Secure Login</h3>
+    <input id="aMob" type="tel" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर डालें">
+    <button class="btn-b" onclick="sendOtp()">Send OTP 📲</button>
+    <div id="otpBox" style="display:none;margin-top:12px">
+      <input id="aOtp" type="tel" maxlength="6" placeholder="6-अंकों का OTP डालें" style="text-align:center;font-size:18px;font-weight:900">
+      <input id="aPin" type="tel" maxlength="4" placeholder="4-अंकों का गुप्त PIN डालें" style="text-align:center;font-size:18px;font-weight:900">
+      <div id="newFields" style="display:none">
+        <input id="aName" type="text" placeholder="अपना पूरा नाम लिखें">
+        <input id="aRef" type="text" placeholder="Refer Code (वैकल्पिक)">
+      </div>
+      <button class="btn-g" onclick="verifyLogin()">Verify & Login ✅</button>
+    </div>
+  </div>
+</div>
+
+<div id="p-home" class="page">
+  <button id="adminEntryBtn" class="btn-b" style="display:none;margin-bottom:10px" onclick="goPage('admin')">👑 Owner Admin Panel खोलें</button>
+  <div class="set-row">
+    <input id="bAmt" type="tel" placeholder="Amount ₹ (50, 100, 150...)">
+    <button class="btn-g" onclick="createBattle()">Set ✅</button>
+  </div>
+  <div class="card"><h3>⚔️ Open Battles</h3><div id="openList">लोड हो रहा है...</div></div>
+  <div class="card"><h3>🔥 Running Battles</h3><div id="runList">लोड हो रहा है...</div></div>
+</div>
+
+<div id="p-room" class="page">
+  <button class="btn-b" style="width:auto;padding:7px 14px;margin-bottom:10px" onclick="goPage('home')">← Back to Home</button>
+  <div class="card" style="background:linear-gradient(135deg,#0f172a,#0284c7);color:#fff;text-align:center">
+    <div id="rmTitle" style="font-size:18px;font-weight:900">Player 1 VS Player 2</div>
+    <div id="rmSub" style="font-size:13px;color:#bae6fd;margin-top:4px">Playing for ₹0</div>
+  </div>
+  <div class="card">
+    <h3>🔑 ROOM CODE</h3>
+    <div id="rmCreatorBox" style="display:flex;gap:8px">
+      <input id="rmCodeInp" type="text" placeholder="Ludo King Room Code डालें" style="margin:0">
+      <button class="btn-b" style="width:auto;padding:0 18px" onclick="saveRoomCode()">Update</button>
+    </div>
+    <div style="background:#f0fdf4;border:1px dashed #16a34a;padding:12px;border-radius:10px;text-align:center;margin-top:8px">
+      <div style="font-size:12px;color:#15803d;font-weight:700">Room Code (कॉपी करने के लिए दबाएं):</div>
+      <div id="rmCodeText" onclick="copyRoomCode()" style="font-size:22px;font-weight:900;color:#0f172a;letter-spacing:2px;margin-top:4px;cursor:pointer">--------</div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>🏆 Game Result Submit</h3>
+    <div style="display:flex;gap:8px">
+      <button class="btn-g" onclick="submitResult('WON')">I Won ✅</button>
+      <button class="btn-b" onclick="submitResult('LOST')">I Lost ❌</button>
+      <button class="btn-r" onclick="submitResult('CANCEL')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="p-wallet" class="page">
+  <div class="card">
+    <h3>💳 Add Coins (Deposit)</h3>
+    <div style="background:#f8fafc;padding:10px;border-radius:10px;margin-bottom:9px;font-size:13px">
+      <b>Admin UPI:</b> <span id="admUpiTxt" style="color:#0284c7;font-weight:900">9057608606@ybl</span>
+      <button class="btn-d" style="width:auto;padding:4px 10px;font-size:11px;margin-left:8px" onclick="navigator.clipboard?.writeText('9057608606@ybl');alert('✅ UPI कॉपी हो गई!')">Copy</button>
+    </div>
+    <input id="depAmt" type="tel" placeholder="Amount ₹ (Min 50)">
+    <input id="depUtr" type="text" placeholder="12-अंकों का UTR नंबर डालें">
+    <button class="btn-g" onclick="reqDeposit()">Deposit Request भेजें ✅</button>
+  </div>
+  <div class="card">
+    <h3>🏦 Withdraw Winning (Earning)</h3>
+    <input id="wdAmt" type="tel" placeholder="Withdraw Amount ₹ (Min 100)">
+    <select id="wdMode"><option value="UPI">UPI ID में निकालें</option><option value="BANK">Bank Account में निकालें</option></select>
+    <input id="wdDetail" type="text" placeholder="अपना UPI ID या Bank A/c + IFSC लिखें">
+    <button class="btn-b" onclick="reqWithdraw()">Withdraw Request भेजें 💸</button>
+  </div>
+</div>
+
+<div id="p-history" class="page">
+  <div class="card">
+    <h3>📜 Transaction & Match History</h3>
+    <div id="histTabs" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+      <button class="tab-pill active" data-cat="ALL" onclick="setHistFilter('ALL')">All</button>
+      <button class="tab-pill" data-cat="WALLET" onclick="setHistFilter('WALLET')">Wallet</button>
+      <button class="tab-pill" data-cat="GAME" onclick="setHistFilter('GAME')">Game</button>
+      <button class="tab-pill" data-cat="PENALTY" onclick="setHistFilter('PENALTY')">Penalty</button>
+      <button class="tab-pill" data-cat="BONUS" onclick="setHistFilter('BONUS')">Bonus</button>
+    </div>
+    <div id="histBody">लोड हो रहा है...</div>
+  </div>
+</div>
+
+<div id="p-refer" class="page">
+  <div class="card" style="text-align:center">
+    <h3>🤝 Refer & Earn 2% Lifetime</h3>
+    <div style="background:#f0f9ff;border:1px dashed #0284c7;padding:12px;border-radius:12px;margin:10px 0">
+      <div style="font-size:12px;color:#0369a1;font-weight:700">आपका Refer Code:</div>
+      <div id="myRefCode" style="font-size:24px;font-weight:900;color:#0f172a;letter-spacing:3px">------</div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn-g" onclick="shareWhatsApp()">📲 WhatsApp Share</button>
+      <button class="btn-b" onclick="copyInvite()">📋 Copy Link</button>
+    </div>
+  </div>
+</div>
+
+<div id="p-profile" class="page">
+  <div class="card">
+    <h3>👤 My Profile & KYC</h3>
+    <p style="font-size:13px;margin-bottom:8px"><b>Mobile:</b> <span id="prMob">-</span> | <b>KYC:</b> <span id="prKyc">Pending</span></p>
+    <input id="prName" type="text" placeholder="आपका नाम">
+    <input id="prAadhaar" type="tel" maxlength="12" placeholder="12-अंकों का आधार नंबर">
+    <input id="prBank" type="text" placeholder="Bank Account / UPI विवरण">
+    <button class="btn-g" onclick="saveProfile()">Save Profile & KYC ✅</button>
+    <button class="btn-r" style="margin-top:10px" onclick="logoutUser()">🚪 LOG OUT</button>
+  </div>
+</div>
+
+<div id="p-admin" class="page">
+  <button class="btn-b" style="width:auto;padding:7px 14px;margin-bottom:10px" onclick="goPage('home')">← Back to Home</button>
+  <div class="card"><h3>👑 Admin Control Panel</h3><div id="admContent">लोड हो रहा है...</div></div>
+</div>
+
+<div class="nav" id="botNav" style="display:none">
+  <div id="n-home" class="active" onclick="goPage('home')"><span>🏠</span>Home</div>
+  <div id="n-wallet" onclick="goPage('wallet')"><span>💳</span>Wallet</div>
+  <div id="n-history" onclick="goPage('history')"><span>📜</span>History</div>
+  <div id="n-refer" onclick="goPage('refer')"><span>🤝</span>Refer</div>
+  <div id="n-profile" onclick="goPage('profile')"><span>👤</span>Profile</div>
+</div>
+
+<script>
+const DB = "https://panchiludo-cae9e-default-rtdb." + "firebaseio.com";
+const ADMIN_MOB = "9057608606";
+let U = null, curRoomId = null, _otp = "", _mob = "", _isNew = false;
+let histFilter = "ALL", allHistCache = [];
+
+const gJ = async (p) => { try { let r = await fetch(DB + "/" + p + ".json"); return await r.json(); } catch(e){ return null; } };
+const pJ = async (p, d) => { try { await fetch(DB + "/" + p + ".json", {method:"PATCH", body:JSON.stringify(d)}); } catch(e){} };
+const postJ = async (p, d) => { try { await fetch(DB + "/" + p + ".json", {method:"POST", body:JSON.stringify(d)}); } catch(e){} };
+const nowStr = () => new Date().toLocaleString('en-IN', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true});
+const addLog = async (mob, cat, title, amt, sign) => { await postJ("txns/" + mob, { cat, title, amt:Number(amt), sign, time:nowStr(), ts:Date.now() }); };
+
+function goPage(pg){
+  document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+  let t = document.getElementById('p-' + pg); if(t) t.classList.add('active');
+  document.querySelectorAll('.nav div').forEach(x => x.classList.remove('active'));
+  let n = document.getElementById('n-' + pg); if(n) n.classList.add('active');
+  if(pg === 'home') refreshBattles();
+  if(pg === 'history') loadHistory();
+  if(pg === 'admin') loadAdmin();
+}
+
+async function sendOtp(){
+  let m = (document.getElementById('aMob').value || '').trim();
+  if(!/^[6-9]\d{9}$/.test(m)) return alert('❌ कृपया सही 10-अंकों का मोबाइल नंबर डालें!');
+  let u = await gJ('users/' + m);
+  if(u && u.blocked) return alert('🚫 आपका अकाउंट Block है!');
+  _mob = m; _isNew = !u;
+  _otp = String(Math.floor(100000 + Math.random()*900000));
+  document.getElementById('otpBox').style.display = 'block';
+  document.getElementById('aMob').readOnly = true;
+  document.getElementById('aPin').placeholder = _isNew ? 'नया 4-अंकों का गुप्त PIN बनाएं' : 'अपना 4-अंकों का गुप्त PIN डालें';
+  document.getElementById('newFields').style.display = _isNew ? 'block' : 'none';
+  alert('📲 🦜 TOTA LUDO OTP (' + m + '):\nआपका OTP है: ' + _otp);
+}
+
+async function verifyLogin(){
+  let code = (document.getElementById('aOtp').value || '').trim();
+  let pin = (document.getElementById('aPin').value || '').trim();
+  let n = (document.getElementById('aName').value || '').trim();
+  let ref = (document.getElementById('aRef').value || new URLSearchParams(location.search).get('ref') || '').trim();
+  if(!_otp || code !== _otp) return alert('❌ गलत OTP!');
+  if(!/^\d{4}$/.test(pin)) return alert('❌ 4-अंकों का गुप्त PIN डालें!');
+  let u = await gJ('users/' + _mob);
+  if(!u){
+    if(n.length < 2) return alert('❌ कृपया अपना नाम लिखें!');
+    let rc = String(100000 + (Number(_mob.slice(-6)) % 899999));
+    u = { m:_mob, n, pin, c:0, w:0, kyc:'Pending', refCode:rc, ref };
+    await pJ('users/' + _mob, u);
+  } else {
+    if(u.pin && String(u.pin) !== pin) return alert('🔒 गलत 4-अंकों का गुप्त PIN!');
+    if(!u.pin) await pJ('users/' + _mob, { pin });
+  }
+  localStorage.setItem('tota_mob', _mob);
+  U = u; startApp();
+}
+
+function logoutUser(){ localStorage.removeItem('tota_mob'); location.reload(); }
+
+function startApp(){
+  document.getElementById('topBadges').style.display = 'flex';
+  document.getElementById('botNav').style.display = 'flex';
+  if(String(U.m) === ADMIN_MOB) document.getElementById('adminEntryBtn').style.display = 'block';
+  syncUserUI(); goPage('home');
+}
+
+async function syncUserUI(){
+  if(!U) return;
+  let fresh = await gJ('users/' + U.m); if(fresh) U = fresh;
+  document.getElementById('hCoin').innerText = U.c || 0;
+  document.getElementById('hEarn').innerText = U.w || 0;
+  document.getElementById('myRefCode').innerText = U.refCode || '130647';
+  document.getElementById('prMob').innerText = U.m;
+  document.getElementById('prKyc').innerText = U.kyc || 'Pending';
+  document.getElementById('prName').value = U.n || '';
+  document.getElementById('prAadhaar').value = U.aadhaar || '';
+  document.getElementById('prBank').value = U.bank || '';
+}
+
+async function createBattle(){
+  let amt = Number((document.getElementById('bAmt').value || '').trim());
+  if(!amt || amt < 50 || amt % 50 !== 0) return alert('❌ केवल ₹50 के गुणक में राशि डालें (50, 100, 150, 200...)!');
+  if((Number(U.c||0) + Number(U.w||0)) < amt) return alert('❌ वॉलेट में पर्याप्त बैलेंस नहीं है!');
+  let bats = await gJ('battles');
+  if(bats && Object.values(bats).some(b => b.st === 'open' && Number(b.amt) === amt)){
+    return alert('⚠️ ₹' + amt + ' का एक ओपन मैच पहले से लगा हुआ है! कृपया नीचे Play दबाएं या दूसरी राशि चुनें।');
+  }
+  let c = Number(U.c||0), w = Number(U.w||0);
+  if(c >= amt) c -= amt; else { let rem = amt - c; c = 0; w -= rem; }
+  await pJ('users/' + U.m, { c, w });
+  await addLog(U.m, 'GAME', '🎲 Battle Set (₹' + amt + ')', amt, '-');
+  let prize = Math.round(amt * 2 * 0.95);
+  await postJ('battles', { cM:U.m, cN:U.n, amt, prize, st:'open', ts:Date.now(), time:nowStr() });
+  document.getElementById('bAmt').value = '';
+  await syncUserUI(); refreshBattles();
+}
+
+async function refreshBattles(){
+  if(!U) return;
+  let bats = await gJ('battles');
+  let oHtml = '', rHtml = '';
+  if(bats){
+    Object.entries(bats).reverse().forEach(([id, b]) => {
+      if(b.st === 'open'){
+        let isMine = String(b.cM) === String(U.m);
+        oHtml += `<div class="b-card" style="display:flex;justify-content:space-between;align-items:center">
+          <div><b>${b.cN}</b><div style="font-size:12px;color:#16a34a;font-weight:800">Entry ₹${b.amt} • Prize ₹${b.prize}</div></div>
+          ${isMine ? `<button class="btn-r" style="width:auto;padding:7px 14px" onclick="cancelOpen('${id}')">Cancel</button>`
+                   : `<button class="btn-g" style="width:auto;padding:7px 18px" onclick="joinBattle('${id}')">Play</button>`}
+        </div>`;
+      } else if(b.st === 'running'){
+        let inMatch = (String(b.cM) === String(U.m) || String(b.jM) === String(U.m) || String(U.m) === ADMIN_MOB);
+        rHtml += `<div class="b-card">
+          <div class="vs-row">
+            <div class="p-chip"><span class="p-av">👦</span><span>${b.cN}</span></div>
+            <div style="text-align:center"><div style="font-weight:900;font-style:italic;color:#f59e0b;font-size:16px">⚡VS</div><div style="font-weight:800;color:#16a34a;font-size:12px">Rs ${b.amt}</div></div>
+            <div class="p-chip"><span>${b.jN}</span><span class="p-av" style="background:#fed7aa">👦</span></div>
+          </div>
+          ${inMatch ? `<button class="btn-b" onclick="openRoom('${id}')">🎲 Open Room</button>` : ''}
+        </div>`;
+      }
+    });
+  }
+  document.getElementById('openList').innerHTML = oHtml || '<div style="color:#64748b;font-size:13px">अभी कोई ओपन मैच नहीं है।</div>';
+  document.getElementById('runList').innerHTML = rHtml || '<div style="color:#64748b;font-size:13px">अभी कोई रनिंग मैच नहीं है।</div>';
+}
+
+async function cancelOpen(id){
+  let b = await gJ('battles/' + id);
+  if(!b || b.st !== 'open') return refreshBattles();
+  await pJ('battles/' + id, { st:'cancelled' });
+  await pJ('users/' + U.m, { c: Number(U.c||0) + Number(b.amt) });
+  await addLog(U.m, 'GAME', '↩️ Match Cancelled Refund', b.amt, '+');
+  await syncUserUI(); refreshBattles();
+}
+
+async function joinBattle(id){
+  let b = await gJ('battles/' + id);
+  if(!b || b.st !== 'open') return alert('यह मैच अब उपलब्ध नहीं है!');
+  let amt = Number(b.amt);
+  if((Number(U.c||0) + Number(U.w||0)) < amt) return alert('❌ वॉलेट में पर्याप्त बैलेंस नहीं है!');
+  let c = Number(U.c||0), w = Number(U.w||0);
+  if(c >= amt) c -= amt; else { let rem = amt - c; c = 0; w -= rem; }
+  await pJ('users/' + U.m, { c, w });
+  await addLog(U.m, 'GAME', '🎲 Joined Battle vs ' + b.cN, amt, '-');
+  await pJ('battles/' + id, { jM:U.m, jN:U.n, st:'running' });
+  await syncUserUI(); openRoom(id);
+}
+
+async function openRoom(id){
+  curRoomId = id;
+  let b = await gJ('battles/' + id); if(!b) return;
+  goPage('room');
+  document.getElementById('rmTitle').innerText = b.cN + ' VS ' + b.jN;
+  document.getElementById('rmSub').innerText = 'Playing for ₹' + b.amt + ' • Prize ₹' + b.prize;
+  document.getElementById('rmCreatorBox').style.display = (String(b.cM) === String(U.m)) ? 'flex' : 'none';
+  document.getElementById('rmCodeInp').value = b.code || '';
+  document.getElementById('rmCodeText').innerText = b.code || 'Creator द्वारा Room Code डाला जा रहा है...';
+}
+
+async function saveRoomCode(){
+  let code = (document.getElementById('rmCodeInp').value || '').trim();
+  if(code.length < 4) return alert('❌ कृपया सही Room Code डालें!');
+  await pJ('battles/' + curRoomId, { code });
+  document.getElementById('rmCodeText').innerText = code;
+  alert('✅ Room Code अपडेट हो गया है: ' + code);
+}
+
+function copyRoomCode(){
+  let t = document.getElementById('rmCodeText').innerText;
+  if(t && !t.includes('Creator')){ navigator.clipboard?.writeText(t); alert('✅ Room Code कॉपी हो गया: ' + t); }
+}
+
+async function submitResult(res){
+  let b = await gJ('battles/' + curRoomId);
+  if(!b || b.st !== 'running') return goPage('home');
+  let field = (String(b.cM) === String(U.m)) ? 'cRes' : 'jRes';
+  await pJ('battles/' + curRoomId, { [field]: res });
+  let u = await gJ('battles/' + curRoomId);
+   if(u.cRes === 'WON' && u.jRes === 'LOST') await finishMatch(curRoomId, u, u.cM, u.cN);
+  else if(u.jRes === 'WON' && u.cRes === 'LOST') await finishMatch(curRoomId, u, u.jM, u.jN);
+  else if(u.cRes === 'CANCEL' && u.jRes === 'CANCEL'){
+    await pJ('battles/' + curRoomId, { st:'cancelled' });
+    let u1 = await gJ('users/' + u.cM), u2 = await gJ('users/' + u.jM);
+    await pJ('users/' + u.cM, { c: Number(u1.c||0) + Number(u.amt) });
+    await pJ('users/' + u.jM, { c: Number(u2.c||0) + Number(u.amt) });
+    await addLog(u.cM, 'GAME', '↩️ Mutual Match Cancel Refund', u.amt, '+');
+    await addLog(u.jM, 'GAME', '↩️ Mutual Match Cancel Refund', u.amt, '+');
+    alert('✅ मैच रद्द होकर पैसे वापस कर दिए गए!'); goPage('home');
+  } else { alert('✅ आपका रिजल्ट (' + res + ') दर्ज हो गया है!'); goPage('home'); }
+}
+
+async function finishMatch(id, b, winMob, winName){
+  await pJ('battles/' + id, { st:'done', winM:winMob, winN:winName });
+  let wu = await gJ('users/' + winMob);
+  await pJ('users/' + winMob, { w: Number(wu.w||0) + Number(b.prize) });
+  await addLog(winMob, 'GAME', '🏆 Match Won vs ' + (String(winMob)===String(b.cM)?b.jN:b.cN), b.prize, '+');
+  if(wu.ref){
+    let ru = await gJ('users/' + wu.ref);
+    if(ru){
+      let bon = Math.max(1, Math.round(Number(b.amt) * 0.02));
+      await pJ('users/' + wu.ref, { w: Number(ru.w||0) + bon });
+      await addLog(wu.ref, 'BONUS', '🤝 2% Refer Commission (' + wu.n + ')', bon, '+');
+    }
+  }
+  await syncUserUI(); alert('🎉 विजेता ' + winName + ' को ₹' + b.prize + ' जोड़ दिए गए!'); goPage('home');
+}
+
+async function reqDeposit(){
+  let amt = Number((document.getElementById('depAmt').value || '').trim());
+  let utr = (document.getElementById('depUtr').value || '').trim();
+  if(amt < 50) return alert('❌ न्यूनतम Deposit ₹50 है!');
+  if(utr.length < 6) return alert('❌ कृपया सही UTR नंबर डालें!');
+  await postJ('deposits', { m:U.m, n:U.n, amt, utr, st:'Pending', time:nowStr(), ts:Date.now() });
+  await addLog(U.m, 'WALLET', '💰 Deposit Request (UTR: ' + utr + ')', amt, '+');
+  document.getElementById('depAmt').value = ''; document.getElementById('depUtr').value = '';
+  alert('✅ Deposit Request भेज दी गई है!');
+}
+
+async function reqWithdraw(){
+  let amt = Number((document.getElementById('wdAmt').value || '').trim());
+  let mode = document.getElementById('wdMode').value;
+  let det = (document.getElementById('wdDetail').value || '').trim();
+  if(amt < 100) return alert('❌ न्यूनतम Withdrawal ₹100 है!');
+  if(Number(U.w||0) < amt) return alert('❌ Earning वॉलेट में पर्याप्त बैलेंस नहीं है!');
+  if(det.length < 4) return alert('❌ अपना UPI या Bank विवरण लिखें!');
+  await pJ('users/' + U.m, { w: Number(U.w||0) - amt });
+  await postJ('withdrawals', { m:U.m, n:U.n, amt, mode, det, st:'Pending', time:nowStr(), ts:Date.now() });
+  await addLog(U.m, 'WALLET', '🏦 Withdraw Request (' + mode + ')', amt, '-');
+  document.getElementById('wdAmt').value = ''; await syncUserUI();
+  alert('✅ Withdrawal Request भेज दी गई है!');
+}
+
+async function loadHistory(){
+  if(!U) return;
+  let body = document.getElementById('histBody');
+  body.innerHTML = '⏳ पूरा रिकॉर्ड लोड हो रहा है...';
+  let [uObj, txs, deps, wds, bats] = await Promise.all([
+    gJ('users/' + U.m), gJ('txns/' + U.m), gJ('deposits'), gJ('withdrawals'), gJ('battles')
+  ]);
+  let list = [];
+  if(uObj && typeof uObj === 'object'){
+    Object.values(uObj).forEach(val => {
+      if(val && typeof val === 'object'){
+        Object.values(val).forEach(h => {
+          if(h && typeof h === 'object' && (h.t || h.title || h.amt || h.a)){
+            let txt = String(h.t || h.title || 'Account Entry');
+            let up = txt.toUpperCase();
+            let cat = /(WIN|LOSS|MATCH|GAME)/.test(up) ? 'GAME' : (/(PENALTY)/.test(up) ? 'PENALTY' : (/(BONUS|REFER)/.test(up) ? 'BONUS' : 'WALLET'));
+            let raw = Number(h.a ?? h.amt ?? 0);
+            list.push({ cat, title:txt, amt:Math.abs(raw), sign:(raw<0 || /(LOSS|WITHDRAW|PENALTY|-)/.test(up))?'-':'+', time:h.time||'', ts:Number(h.ts)||0 });
+          }
+        });
+      }
+    });
+  }
+  if(txs) Object.values(txs).forEach(x => list.push(x));
+  if(deps) Object.values(deps).forEach(d => { if(String(d.m)===String(U.m)) list.push({cat:'WALLET',title:'💰 Deposit ('+d.st+')',amt:d.amt,sign:'+',time:d.time||'',ts:d.ts||0}); });
+  if(wds) Object.values(wds).forEach(w => { if(String(w.m)===String(U.m)) list.push({cat:'WALLET',title:'🏦 Withdrawal ('+w.st+')',amt:w.amt,sign:'-',time:w.time||'',ts:w.ts||0}); });
+  if(bats) Object.values(bats).forEach(b => {
+    if(String(b.cM)===String(U.m) || String(b.jM)===String(U.m)){
+      let opp = String(b.cM)===String(U.m) ? (b.jN||'Opponent') : (b.cN||'Opponent');
+      list.push({cat:'GAME',title:'🎲 Match vs '+opp+' ('+b.st+')',amt:b.amt,sign:String(b.winM)===String(U.m)?'+':'-',time:b.time||'',ts:b.ts||0});
+    }
+  });
+  list.sort((a,b) => (Number(b.ts)||0) - (Number(a.ts)||0));
+  allHistCache = list; renderHist();
+}
+
+function setHistFilter(cat){
+  histFilter = cat;
+  document.querySelectorAll('#histTabs .tab-pill').forEach(b => b.classList.toggle('active', b.dataset.cat === cat));
+  renderHist();
+}
+
+function renderHist(){
+  let body = document.getElementById('histBody');
+  let f = allHistCache.filter(x => histFilter === 'ALL' || x.cat === histFilter);
+  if(!f.length){ body.innerHTML = '📭 अभी ' + histFilter + ' में कोई रिकॉर्ड नहीं है।'; return; }
+  body.innerHTML = f.map(x => {
+    let clr = x.sign === '+' ? '#16a34a' : '#dc2626';
+    return `<div class="hist-row"><div><div style="font-weight:800;font-size:13px">${x.title}</div><div style="font-size:11px;color:#64748b;margin-top:2px">🕒 ${x.time || 'हाल ही में'}</div></div><div style="font-weight:900;font-size:14px;color:${clr}">${x.sign}₹${x.amt}</div></div>`;
+  }).join('');
+}
+
+function getInviteText(){
+  let rc = (U && U.refCode) ? U.refCode : '130647';
+  let lnk = location.origin + location.pathname + '?ref=' + rc;
+  return `🔥🎮 *TOTA LUDO पर खेलो, जीतो और कमाओ!* 💰\n\n🎲 Ludo खेलकर Cash जीतें।\n🤝 दोस्तों को Invite करें और *2% Extra Income* पाएं।\n\n💳 जीत की राशि तुरंत 🏦 Bank या 📲 UPI में Withdraw करें।\n⚡ Fast Deposit • ⚡ Super Fast Withdrawal\n🛡️ 100% Trusted • 🔒 Safe & Secure • 🕒 24×7 Support\n\n🌐 अभी Join करें:\n👉 ${lnk}\n🎁 Refer Code: *${rc}*`;
+}
+function shareWhatsApp(){ window.open('https://api.whatsapp.'+'com/send?text=' + encodeURIComponent(getInviteText()), '_blank'); }
+function copyInvite(){ navigator.clipboard?.writeText(getInviteText()); alert('✅ पूरा TOTA LUDO Invite मैसेज कॉपी हो गया है!'); }
+
+async function saveProfile(){
+  let n = document.getElementById('prName').value.trim();
+  let aadhaar = document.getElementById('prAadhaar').value.trim();
+  let bank = document.getElementById('prBank').value.trim();
+  if(n.length < 2) return alert('❌ कृपया सही नाम लिखें!');
+  await pJ('users/' + U.m, { n, aadhaar, bank, kyc: (aadhaar.length===12 && bank.length>4) ? 'Submitted' : 'Pending' });
+  await syncUserUI(); alert('✅ Profile और KYC सेव हो गई!');
+}
+
+async function loadAdmin(){
+  let [deps, wds] = await Promise.all([gJ('deposits'), gJ('withdrawals')]);
+  let html = '<h4 style="margin-bottom:8px">💰 Pending Deposits</h4>';
+  if(deps) Object.entries(deps).reverse().forEach(([id,d]) => {
+    if(d.st === 'Pending') html += `<div class="b-card"><b>${d.n} (${d.m})</b> • ₹${d.amt} • UTR: ${d.utr}<div style="display:flex;gap:8px;margin-top:8px"><button class="btn-g" onclick="approveDep('${id}','${d.m}',${d.amt})">Approve ✅</button><button class="btn-r" onclick="pJ('deposits/${id}',{st:'Rejected'}).then(loadAdmin)">Reject</button></div></div>`;
+  });
+  html += '<h4 style="margin:12px 0 8px">🏦 Pending Withdrawals</h4>';
+  if(wds) Object.entries(wds).reverse().forEach(([id,w]) => {
+    if(w.st === 'Pending') html += `<div class="b-card"><b>${w.n} (${w.m})</b> • ₹${w.amt} • ${w.mode}: ${w.det}<div style="display:flex;gap:8px;margin-top:8px"><button class="btn-g" onclick="pJ('withdrawals/${id}',{st:'Paid'}).then(loadAdmin)">Mark Paid ✅</button></div></div>`;
+  });
+  document.getElementById('admContent').innerHTML = html;
+}
+
+async function approveDep(id, mob, amt){
+  await pJ('deposits/' + id, { st:'Approved' });
+  let u = await gJ('users/' + mob);
+  await pJ('users/' + mob, { c: Number(u.c||0) + Number(amt) });
+  await addLog(mob, 'WALLET', '✅ Deposit Approved', amt, '+');
+  loadAdmin();
+}
+
+setInterval(() => {
+  if(U && document.getElementById('p-home').classList.contains('active')){ syncUserUI(); refreshBattles(); }
+}, 4000);
+
+window.onload = async () => {
+  let saved = localStorage.getItem('tota_mob');
+  if(saved){ let u = await gJ('users/' + saved); if(u && !u.blocked){ U = u; startApp(); } }
+};
+</script>
+</body>
+</html>
