@@ -2780,3 +2780,124 @@ window.verifyFreePinOtp = async () => {
   setInterval(fixSmoothUI, 1200);
 })();
 </script>
+<script>
+(()=>{
+  // 1. पूरे पेज और WhatsApp प्रीव्यू का नाम TOTA LUDO करना
+  document.title = '🦜 TOTA LUDO • Play & Win';
+
+  // 2. प्रीमियम WhatsApp व Copy Invite मैसेज
+  const getTotaPromo = () => {
+    let rCode = (typeof U !== 'undefined' && U && U.refCode) ? U.refCode :
+      ((typeof U !== 'undefined' && U && U.m) ? String(100000 + (Number(String(U.m).slice(-6)) % 899999)) : '130647');
+    let baseLink = location.origin + location.pathname + '?ref=' + rCode;
+    return (
+      "🔥🎮 *TOTA LUDO पर खेलो, जीतो और कमाओ!* 💰\n\n" +
+      "🎲 Ludo खेलकर Cash जीतें।\n" +
+      "🤝 दोस्तों को Invite करें और *2% Extra Income* पाएं।\n\n" +
+      "💳 जीत की राशि तुरंत\n" +
+      "🏦 Bank Account या 📲 UPI में Withdraw करें।\n\n" +
+      "⚡ Fast Deposit\n" +
+      "⚡ Super Fast Withdrawal\n\n" +
+      "🛡️ 100% Trusted Platform\n" +
+      "🔒 Safe & Secure\n" +
+      "🕒 24×7 Support\n\n" +
+      "🌐 अभी Join करें:\n" +
+      "👉 " + baseLink + "\n" +
+      "🎁 Refer Code: *" + rCode + "*"
+    );
+  };
+
+  window.shareWa = () => {
+    let msg = getTotaPromo();
+    window.open('https://api.whatsapp.' + 'com/send?text=' + encodeURIComponent(msg), '_blank');
+  };
+
+  window.copyRefLink = () => {
+    let msg = getTotaPromo();
+    navigator.clipboard?.writeText(msg);
+    alert('✅ पूरा 🦜 TOTA LUDO Invite मैसेज और लिंक कॉपी हो गया है! अब WhatsApp पर Paste करके भेजें।');
+  };
+
+  // 3. History के चारों बटन (Wallet, Game, Penalty, Bonus) को 100% चालू करना
+  let activeHistTab = 'ALL';
+  const applyHistoryFilter = (tabName) => {
+    activeHistTab = tabName;
+    let hPage = document.getElementById('p-history');
+    if(!hPage) return;
+
+    hPage.querySelectorAll('button').forEach(btn => {
+      let t = (btn.innerText || '').trim().toUpperCase();
+      if(['WALLET','GAME','PENALTY','BONUS'].includes(t)){
+        let isMatch = (t === tabName);
+        btn.style.background = isMatch ? '#0284c7' : '#f1f5f9';
+        btn.style.color = isMatch ? '#ffffff' : '#0f172a';
+        btn.style.fontWeight = '800';
+      }
+    });
+
+    let cards = hPage.querySelectorAll('.b-card, .card > div');
+    let shownCount = 0;
+    cards.forEach(item => {
+      let txt = (item.innerText || '').toUpperCase();
+      if(!txt || txt.includes('TRANSACTION & MATCH HISTORY')) return;
+      if(!/(DEPOSIT|WITHDRAW|WIN|LOSS|MATCH|BATTLE|PENALTY|BONUS|REFER|CASHBACK|CREDITED|REJECTED|PENDING)/.test(txt)) return;
+
+      let show = true;
+      if(tabName === 'WALLET'){
+        show = /(DEPOSIT|WITHDRAW|CREDITED|REJECTED|PENDING)/.test(txt) && !/(MATCH|BATTLE|WIN|LOSS|PENALTY|BONUS|REFER)/.test(txt);
+      } else if(tabName === 'GAME'){
+        show = /(MATCH|BATTLE|WIN|LOSS|ROOM|VS)/.test(txt);
+      } else if(tabName === 'PENALTY'){
+        show = /(PENALTY|WRONG|FAKE|CANCEL)/.test(txt);
+      } else if(tabName === 'BONUS'){
+        show = /(BONUS|REFER|CASHBACK|COMMISSION)/.test(txt);
+      }
+      item.style.display = show ? '' : 'none';
+      if(show) shownCount++;
+    });
+
+    let emptyEl = document.getElementById('tota-hist-empty');
+    if(!emptyEl){
+      emptyEl = document.createElement('div');
+      emptyEl.id = 'tota-hist-empty';
+      emptyEl.style.cssText = 'text-align:center;padding:20px;color:#64748b;font-weight:700;font-size:13px';
+      let container = hPage.querySelector('.card') || hPage;
+      container.appendChild(emptyEl);
+    }
+    emptyEl.style.display = (shownCount === 0 && tabName !== 'ALL') ? 'block' : 'none';
+    emptyEl.innerText = '📭 अभी ' + tabName + ' श्रेणी में कोई रिकॉर्ड नहीं है।';
+  };
+
+  setInterval(() => {
+    let refPage = document.getElementById('p-refer');
+    if(refPage){
+      refPage.querySelectorAll('a, button').forEach(el => {
+        let txt = (el.innerText || '').toLowerCase();
+        if(el.tagName === 'A' && el.href && (el.href.includes('wa.me') || el.href.includes('whatsapp'))){
+          el.href = 'https://api.whatsapp.' + 'com/send?text=' + encodeURIComponent(getTotaPromo());
+        }
+        if(txt.includes('whatsapp') || txt.includes('share')){
+          el.setAttribute('onclick', 'shareWa()');
+        }
+        if(txt.includes('copy')){
+          el.setAttribute('onclick', 'copyRefLink()');
+        }
+      });
+    }
+
+    let hPage = document.getElementById('p-history');
+    if(hPage){
+      hPage.querySelectorAll('button').forEach(btn => {
+        let t = (btn.innerText || '').trim().toUpperCase();
+        if(['WALLET','GAME','PENALTY','BONUS'].includes(t) && !btn.dataset.histBound){
+          btn.dataset.histBound = '1';
+          btn.onclick = (e) => {
+            e.preventDefault();
+            applyHistoryFilter(activeHistTab === t ? 'ALL' : t);
+          };
+        }
+      });
+    }
+  }, 1000);
+})();
+</script>
