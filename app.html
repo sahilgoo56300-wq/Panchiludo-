@@ -4428,3 +4428,11 @@ window.verifyFreePinOtp = async () => {
   };
 })();
 </script>
+<script>
+setInterval(()=>{
+  let rc=(typeof U!=='undefined'&&U&&U.refCode)?U.refCode:'130647';
+  let link=location.origin+location.pathname+'?ref='+rc;
+  let msg=`🔥🎮 *TOTA LUDO पर खेलो, जीतो और कमाओ!* 💰\n\n🎲 Ludo खेलकर Cash जीतें।\n🤝 दोस्तों को Invite करें और *2% Extra Income* पाएं।\n\n💳 जीत की राशि तुरंत\n🏦 Bank Account या 📲 UPI में Withdraw करें।\n\n⚡ Fast Deposit\n⚡ Super Fast Withdrawal\n\n🛡️ 100% Trusted Platform\n🔒 Safe & Secure\n🕒 24×7 Support\n\n🌐 अभी Join करें:\n👉 ${link}\n🎁 Refer Code: *${rc}*`;
+  document.querySelectorAll('a[href*="wa.me"],a[href*="whatsapp"]').forEach(a=>{a.href='https://api.whatsapp.'+'com/send?text='+encodeURIComponent(msg);});
+},500);
+</script>
