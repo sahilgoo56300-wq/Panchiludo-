@@ -167,7 +167,7 @@ button{width:100%;padding:11px;border:none;border-radius:10px;font-weight:800;fo
 </div>
 
 <script>
-const DB_URL = "https://firebaseio.com";
+const DB_URL = "https://panchiludo-cae9e-default-rtdb.firebaseio.com";
 const ADMIN_MOB = "9057608606";
 const SUPPORT_MOB = "919610206939";
 const UPI_ID = "sahilgoo56300@okhdfcbank";
@@ -221,37 +221,47 @@ function updateQr() {
 document.getElementById('depAmt').addEventListener('input', updateQr);
 
 async function sendOtp() {
-  let m = (document.getElementById('aMob').value || '').trim();
-  if (!/^[6-9]\d{9}$/.test(m)) return alert("❌ कृपया सही 10-अंकों का मोबाइल नंबर डालें।");
-  let ex = await get(`users/${m}`);
-  genOtp = String(Math.floor(100000 + Math.random() * 900000));
-  document.getElementById('otpBox').style.display = 'block';
-  document.getElementById('newFields').style.display = ex ? 'none' : 'block';
-  alert(`📲 आपका TOTA LUDO OTP है: ${genOtp}\n(नीचे बॉक्स में OTP और अपना 4-अंकों का PIN डालें)`);
+  try {
+    let m = (document.getElementById('aMob').value || '').trim();
+    if (!/^[6-9]\d{9}$/.test(m)) return alert("❌ कृपया सही 10-अंकों का मोबाइल नंबर डालें।");
+    let ex = null;
+    try { ex = await get(`users/${m}`); } catch(e) {}
+    genOtp = String(Math.floor(100000 + Math.random() * 900000));
+    document.getElementById('otpBox').style.display = 'block';
+    document.getElementById('newFields').style.display = ex ? 'none' : 'block';
+    alert(`📲 आपका TOTA LUDO OTP है: ${genOtp}\n(नीचे बॉक्स में OTP और अपना 4-अंकों का PIN डालें)`);
+  } catch (err) {
+    alert("Error: " + err.message);
+  }
 }
 
 async function verifyLogin() {
-  let m = (document.getElementById('aMob').value || '').trim();
-  let otp = (document.getElementById('aOtp').value || '').trim();
-  let pin = (document.getElementById('aPin').value || '').trim();
-  if (otp !== genOtp) return alert("❌ गलत OTP डाला है!");
-  if (!/^\d{4}$/.test(pin)) return alert("❌ कृपया 4-अंकों का गुप्त PIN डालें।");
-  let ex = await get(`users/${m}`);
-  if (ex) {
-    if (ex.blocked) return alert("🚫 आपकी ID ब्लॉक कर दी गई है। Support (9610206939) पर संपर्क करें।");
-    if (ex.pin && ex.pin !== pin) return alert("❌ आपका गुप्त PIN गलत है!");
-    U = ex;
-  } else {
-    let nm = (document.getElementById('aName').value || '').trim();
-    if (nm.length < 3) return alert("❌ कृपया अपना पूरा नाम डालें।");
-    let rf = (document.getElementById('aRef').value || '').trim();
-    let myCode = String(Math.floor(100000 + Math.random() * 900000));
-    U = { m, n: nm, pin, c: 0, w: 0, kyc: 'Pending', refBy: rf, myRef: myCode, blocked: false };
-    await set(`users/${m}`, U);
+  try {
+    let m = (document.getElementById('aMob').value || '').trim();
+    let otp = (document.getElementById('aOtp').value || '').trim();
+    let pin = (document.getElementById('aPin').value || '').trim();
+    if (otp !== genOtp) return alert("❌ गलत OTP डाला है!");
+    if (!/^\d{4}$/.test(pin)) return alert("❌ कृपया 4-अंकों का गुप्त PIN डालें।");
+    let ex = null;
+    try { ex = await get(`users/${m}`); } catch(e) {}
+    if (ex) {
+      if (ex.blocked) return alert("🚫 आपकी ID ब्लॉक कर दी गई है। Support (9610206939) पर संपर्क करें।");
+      if (ex.pin && ex.pin !== pin) return alert("❌ आपका गुप्त PIN गलत है!");
+      U = ex;
+    } else {
+      let nm = (document.getElementById('aName').value || '').trim();
+      if (nm.length < 3) return alert("❌ कृपया अपना पूरा नाम डालें।");
+      let rf = (document.getElementById('aRef').value || '').trim();
+      let myCode = String(Math.floor(100000 + Math.random() * 900000));
+      U = { m, n: nm, pin, c: 0, w: 0, kyc: 'Pending', refBy: rf, myRef: myCode, blocked: false };
+      await set(`users/${m}`, U);
+    }
+    localStorage.setItem('tl_user', m);
+    syncUserUI();
+    goPage('home');
+  } catch (err) {
+    alert("Login Error: " + err.message);
   }
-  localStorage.setItem('tl_user', m);
-  syncUserUI();
-  goPage('home');
 }
 
 function syncUserUI() {
@@ -276,7 +286,7 @@ function syncUserUI() {
 }
 
 function logoutUser() { localStorage.removeItem('tl_user'); location.reload(); }
-async function createBattle() {
+  async function createBattle() {
   let amt = Number(document.getElementById('bAmt').value || 0);
   if (amt < 50 || amt % 10 !== 0) return alert("❌ कम से कम ₹50 की Bet लगाएं (10 के गुणांक में, जैसे 50, 100, 150)।");
   let uFresh = await get(`users/${U.m}`);
@@ -387,13 +397,10 @@ async function submitResult(res) {
   b = await get(`battles/${curBatId}`);
   if (b.r1 && b.r2) {
     let winPrize = Math.floor(b.amt * 1.95);
-    if (b.r1 === 'WON' && b.r2 === 'LOST') {
-      await finishMatch(curBatId, b, b.p1, winPrize, 'COMPLETED');
-    } else if (b.r2 === 'WON' && b.r1 === 'LOST') {
-      await finishMatch(curBatId, b, b.p2, winPrize, 'COMPLETED');
-    } else if (b.r1 === 'CANCEL' && b.r2 === 'CANCEL') {
-      await refundMatch(curBatId, b);
-    } else {
+    if (b.r1 === 'WON' && b.r2 === 'LOST') await finishMatch(curBatId, b, b.p1, winPrize, 'COMPLETED');
+    else if (b.r2 === 'WON' && b.r1 === 'LOST') await finishMatch(curBatId, b, b.p2, winPrize, 'COMPLETED');
+    else if (b.r1 === 'CANCEL' && b.r2 === 'CANCEL') await refundMatch(curBatId, b);
+    else {
       await patch(`battles/${curBatId}`, { status: 'DISPUTED' });
       alert("⚠️ दोनों खिलाड़ियों के रिजल्ट अलग हैं! यह मैच जांच के लिए Admin Panel में भेज दिया गया है।");
     }
@@ -432,8 +439,7 @@ async function refundMatch(id, b) {
   let uFresh = await get(`users/${U.m}`);
   if (uFresh) { U = uFresh; syncUserUI(); }
 }
-
-async function submitDepositProof() {
+  async function submitDepositProof() {
   let amt = Number(document.getElementById('depAmt').value || 0);
   let payer = (document.getElementById('depPayer').value || '').trim();
   let utr = (document.getElementById('depUtr').value || '').trim();
@@ -461,7 +467,7 @@ async function reqBankWithdraw() {
   if (amt < 100) return alert("❌ कम से कम ₹100 Withdraw कर सकते हैं।");
   if (Number(U.w || 0) < amt) return alert(`❌ आपका Winning / Earning Balance सिर्फ ₹${U.w || 0} है।`);
   if (holder.length < 3 || acc.length < 8 || ifsc.length < 8) return alert("❌ कृपया सही Bank Account डिटेल भरें।");
-    await patch(`users/${U.m}`, { w: Number(U.w) - amt });
+  await patch(`users/${U.m}`, { w: Number(U.w) - amt });
   U.w = Number(U.w) - amt;
   syncUserUI();
   await post('withdraws', { m: U.m, uName: U.n, kycName: U.kycData ? U.kycData.name : U.n, holder, acc, ifsc, amt, status: 'PENDING', time: nowStr() });
@@ -520,7 +526,7 @@ async function loadHistory() {
   Object.keys(h).reverse().forEach(k => {
     html += `<div class="hist-row"><div><div style="font-weight:800;font-size:13px">${h[k].t}</div><div style="font-size:11px;color:#64748b">${h[k].d}</div></div><div style="font-size:12px;font-weight:800;color:#0284c7">${h[k].s}</div></div>`;
   });
-  document.getElementById('histList').innerHTML = html || 'अभी कोई हिस्ट्री नहीं है।';
+  document.getElementById('histList').innerHTML = html || '<div style="font-size:13px;color:#64748b">अभी कोई हिस्ट्री नहीं है।</div>';
 }
 
 function setAdmTab(t) {
@@ -597,7 +603,7 @@ async function actDep(k, st) {
 
 async function actWd(k, st) {
   let w = await get(`withdraws/${k}`);
-  if (!w || w.status !== 'PENDING') return;
+    if (!w || w.status !== 'PENDING') return;
   if (st === 'REFUND') {
     let u = await get(`users/${w.m}`);
     if (u) await patch(`users/${w.m}`, { w: Number(u.w || 0) + Number(w.amt) });
