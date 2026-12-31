@@ -580,3 +580,151 @@ window.onload = async () => {
 </script>
 </body>
 </html>
+<script>
+(()=>{
+  // 1. दूसरे खिलाड़ी के फोन पर 2 सेकंड में Room Code लाइव दिखाना
+  setInterval(async () => {
+    if(typeof U !== 'undefined' && U && typeof curRoomId !== 'undefined' && curRoomId && document.getElementById('p-room')?.classList.contains('active')){
+      let b = await gJ('battles/' + curRoomId);
+      if(!b) return;
+      if(b.st !== 'running'){ alert('ℹ️ यह मैच समाप्त या रद्द हो चुका है!'); goPage('home'); return; }
+      if(b.code){
+        document.getElementById('rmCodeText').innerText = b.code;
+        let inp = document.getElementById('rmCodeInp');
+        if(inp && document.activeElement !== inp && !inp.value) inp.value = b.code;
+      }
+    }
+  }, 2000);
+
+  // 2. WON / LOSS सबमिट + Dispute हैंडलिंग + History में साफ WON/LOSS दिखाना
+  window.submitResult = async (res) => {
+    let b = await gJ('battles/' + curRoomId);
+    if(!b || b.st !== 'running') return goPage('home');
+    let isP1 = (String(b.cM) === String(U.m));
+    let field = isP1 ? 'cRes' : 'jRes';
+    let patch = { [field]: res };
+    if(res === 'WON'){
+      let proof = prompt('📸 जीत का Ludo King स्क्रीनशॉट लिंक या Win Note लिखें (या OK दबाएं):', 'Ludo Win Screenshot');
+      if(proof === null) return;
+      patch[isP1 ? 'cProof' : 'jProof'] = proof;
+    }
+    await pJ('battles/' + curRoomId, patch);
+    let u = await gJ('battles/' + curRoomId);
+
+    if(u.cRes === 'WON' && u.jRes === 'LOST') await finishMatch(curRoomId, u, u.cM, u.cN);
+    else if(u.jRes === 'WON' && u.cRes === 'LOST') await finishMatch(curRoomId, u, u.jM, u.jN);
+    else if(u.cRes === 'WON' && u.jRes === 'WON'){
+      await pJ('battles/' + curRoomId, { st:'dispute' });
+      alert('⚠️ दोनों खिलाड़ियों ने WON दबाया है! मैच Admin Dispute जाँच में भेज दिया गया है।');
+      goPage('home');
+    } else if(u.cRes === 'CANCEL' && u.jRes === 'CANCEL'){
+      await pJ('battles/' + curRoomId, { st:'cancelled' });
+      let u1 = await gJ('users/' + u.cM), u2 = await gJ('users/' + u.jM);
+      await pJ('users/' + u.cM, { c: Number(u1.c||0) + Number(u.amt) });
+      await pJ('users/' + u.jM, { c: Number(u2.c||0) + Number(u.amt) });
+      alert('✅ दोनों की सहमति से मैच रद्द होकर पैसे वापस कर दिए गए!');
+      goPage('home');
+    } else {
+      alert('✅ आपका रिजल्ट (' + res + ') दर्ज हो गया है! दूसरे खिलाड़ी के सबमिट करते ही वॉलेट अपडेट हो जाएगा।');
+      goPage('home');
+    }
+  };
+})();
+</script>
+<script>
+window.loadAdmin = async () => {
+  let [deps, wds, bats, users] = await Promise.all([gJ('deposits'), gJ('withdrawals'), gJ('battles'), gJ('users')]);
+  let uList = users ? Object.values(users) : [];
+  let html = `<div style="background:#0f172a;color:#fff;padding:10px;border-radius:10px;margin-bottom:12px;font-size:13px;font-weight:800">👥 कुल रजिस्टर्ड खिलाड़ी: ${uList.length}</div>`;
+
+  // 1. Disputed Matches (यदि दोनों ने WON दबाया हो)
+  html += '<h4 style="margin:8px 0;color:#dc2626">⚖️ Disputed Matches (Admin फैसला)</h4>';
+  let hasDisp = false;
+  if(bats) Object.entries(bats).reverse().forEach(([id, b]) => {
+    if(b.st === 'dispute'){
+      hasDisp = true;
+      html += `<div class="b-card" style="border-color:#dc2626">
+        <b>${b.cN} (${b.cM}) VS ${b.jN} (${b.jM})</b> • Entry ₹${b.amt} • Prize ₹${b.prize}<br>
+        <small>P1 Proof: ${b.cProof||'-'} | P2 Proof: ${b.jProof||'-'}</small>
+        <div style="display:flex;gap:5px;margin-top:8px">
+          <button class="btn-g" onclick="finishMatch('${id}',${JSON.stringify(b).replace(/"/g,'&quot;')},'${b.cM}','${b.cN}').then(loadAdmin)">Win: ${b.cN} 🏆</button>
+          <button class="btn-b" onclick="finishMatch('${id}',${JSON.stringify(b).replace(/"/g,'&quot;')},'${b.jM}','${b.jN}').then(loadAdmin)">Win: ${b.jN} 🏆</button>
+          <button class="btn-r" onclick="adminRefundBattle('${id}')">Refund</button>
+        </div>
+      </div>`;
+    }
+  });
+  if(!hasDisp) html += '<div style="font-size:12px;color:#64748b;margin-bottom:10px">कोई Dispute पेंडिंग नहीं है।</div>';
+
+  // 2. Pending Deposits (KYC नाम मिलान सहित)
+  html += '<h4 style="margin:10px 0 6px">💰 Pending Deposits (KYC नाम मिलान सहित)</h4>';
+  let hasDep = false;
+  if(deps) Object.entries(deps).reverse().forEach(([id, d]) => {
+    if(d.st === 'Pending'){
+      hasDep = true;
+      let mismatch = d.payer && String(d.n||'').toLowerCase().trim() !== String(d.payer||'').toLowerCase().trim();
+      html += `<div class="b-card" style="border-color:${mismatch?'#dc2626':'#cbd5e1'}">
+        <b>KYC नाम: ${d.n} (${d.m})</b><br>
+        <span style="color:${mismatch?'#dc2626':'#16a34a'};font-weight:800">पेमेंट बैंक नाम: ${d.payer || 'नहीं लिखा'} ${mismatch?'⚠️ नाम अलग है!':'✅ नाम मैच'}</span><br>
+        राशि: <b>₹${d.amt}</b> • UTR: <b>${d.utr}</b>
+        <div style="display:flex;gap:6px;margin-top:8px">
+          <button class="btn-g" onclick="approveDep('${id}','${d.m}',${d.amt})">Approve ✅</button>
+          <button class="btn-r" onclick="pJ('deposits/${id}',{st:'Rejected'}).then(loadAdmin)">Reject</button>
+          ${mismatch ? `<button class="btn-d" onclick="pJ('users/${d.m}',{blocked:true}).then(()=>{alert('🚫 ID Block!');loadAdmin();})">Block ID 🚫</button>` : ''}
+        </div>
+      </div>`;
+    }
+  });
+  if(!hasDep) html += '<div style="font-size:12px;color:#64748b;margin-bottom:10px">कोई Pending Deposit नहीं है।</div>';
+
+  // 3. Pending Bank Withdrawals
+  html += '<h4 style="margin:10px 0 6px">🏦 Pending Bank Withdrawals</h4>';
+  let hasWd = false;
+  if(wds) Object.entries(wds).reverse().forEach(([id, w]) => {
+    if(w.st === 'Pending'){
+      hasWd = true;
+      html += `<div class="b-card"><b>${w.n} (${w.m})</b> • <b>₹${w.amt}</b><br>A/c Holder: <b>${w.holder||w.n}</b><br>A/c No: <b>${w.acc||w.det}</b> • IFSC: <b>${w.ifsc||''}</b><div style="display:flex;gap:8px;margin-top:8px"><button class="btn-g" onclick="pJ('withdrawals/${id}',{st:'Paid'}).then(loadAdmin)">Mark Paid ✅</button></div></div>`;
+    }
+  });
+  if(!hasWd) html += '<div style="font-size:12px;color:#64748b;margin-bottom:10px">कोई Pending Withdrawal नहीं है।</div>';
+
+  // 4. All Registered Users (Direct Coins / Earning / Penalty / Block Control)
+  html += '<h4 style="margin:12px 0 6px">👥 All Registered Users & Direct Wallet Control</h4>';
+  uList.forEach(u => {
+    if(!u || !u.m) return;
+    html += `<div class="b-card">
+      <div style="display:flex;justify-content:space-between"><b>${u.n || 'Player'} (${u.m})</b><span style="font-size:11px;font-weight:800;color:${u.blocked?'#dc2626':'#16a34a'}">${u.blocked?'🚫 BLOCKED':'✅ ACTIVE'}</span></div>
+      <div style="font-size:12px;margin:4px 0">🪙 Coins: <b>₹${u.c||0}</b> | 💰 Earning: <b>₹${u.w||0}</b> | PIN: <b>${u.pin||'-'}</b></div>
+      <div style="display:flex;gap:5px;margin-top:6px">
+        <button class="btn-g" style="padding:7px;font-size:12px" onclick="admAdjWallet('${u.m}','c',1)">+ Coins</button>
+        <button class="btn-r" style="padding:7px;font-size:12px" onclick="admAdjWallet('${u.m}','c',-1)">- Penalty</button>
+        <button class="btn-b" style="padding:7px;font-size:12px" onclick="admAdjWallet('${u.m}','w',1)">+ Earn</button>
+        <button class="btn-d" style="padding:7px;font-size:12px" onclick="pJ('users/${u.m}',{blocked:${!u.blocked}}).then(loadAdmin)">${u.blocked?'Unblock':'Block'}</button>
+      </div>
+    </div>`;
+  });
+  document.getElementById('admContent').innerHTML = html;
+};
+
+window.admAdjWallet = async (mob, field, dir) => {
+  let val = Number(prompt(dir > 0 ? 'कितने ₹ जोड़ने हैं?' : 'कितने ₹ काटने (Penalty) हैं?'));
+  if(!val || val <= 0) return;
+  let u = await gJ('users/' + mob);
+  let cur = Number(u[field] || 0);
+  let nxt = dir > 0 ? cur + val : Math.max(0, cur - val);
+  await pJ('users/' + mob, { [field]: nxt });
+  if(dir < 0) await addLog(mob, 'PENALTY', '⚠️ Penalty / Deduction by Admin', val, '-');
+  else await addLog(mob, 'BONUS', '🎁 Coins / Bonus Added by Admin', val, '+');
+  alert('✅ बैलेंस अपडेट हो गया!'); loadAdmin();
+};
+
+window.adminRefundBattle = async (id) => {
+  let b = await gJ('battles/' + id); if(!b) return;
+  await pJ('battles/' + id, { st:'cancelled' });
+  let u1 = await gJ('users/' + b.cM), u2 = await gJ('users/' + b.jM);
+  await pJ('users/' + b.cM, { c: Number(u1.c||0) + Number(b.amt) });
+  await pJ('users/' + b.jM, { c: Number(u2.c||0) + Number(b.amt) });
+  alert('✅ दोनों खिलाड़ियों के पैसे वापस कर दिए गए!'); loadAdmin();
+};
+                                                                                          </script>
+                                                                                          
