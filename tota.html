@@ -728,3 +728,31 @@ window.adminRefundBattle = async (id) => {
 };
                                                                                           </script>
                                                                                           
+<script>
+(()=>{
+  // 1. ऊपर हेडर से Earning बैज हटाना (केवल Coin दिखेगा)
+  let earnBadge = document.querySelector('.bdg.earn');
+  if(earnBadge) earnBadge.remove();
+
+  // 2. KYC नाम और पेमेंट बैंक नाम का सख्त मिलान व चेतावनी
+  window.submitDepositProof = async () => {
+    let amt = Number((document.getElementById('depAmt').value || '').trim());
+    let payer = (document.getElementById('depPayer').value || '').trim();
+    let utr = (document.getElementById('depUtr').value || '').trim();
+    if(!amt || amt < 100) return alert('❌ कृपया पहले राशि भरकर Proceed दबाएं!');
+    if(payer.length < 3) return alert('❌ भुगतान करने वाले बैंक खाते का पूरा नाम लिखें!');
+    if(!/^\d{12}$/.test(utr)) return alert('❌ पेमेंट करने के बाद सही 12-अंकों का UTR नंबर डालें!');
+    let kycName = (U.n || '').trim();
+    let nameMatch = kycName.toLowerCase() === payer.toLowerCase();
+    await postJ('deposits', { m:U.m, n:kycName, payer, nameMatch, amt, utr, st:'Pending', time:nowStr(), ts:Date.now() });
+    clearInterval(qrInt);
+    document.getElementById('qrPayBox').style.display = 'none';
+    document.getElementById('depAmt').value = ''; document.getElementById('depUtr').value = ''; document.getElementById('depPayer').value = '';
+    if(!nameMatch){
+      alert('⚠️ चेतावनी: आपका पेमेंट बैंक नाम (' + payer + ') और KYC नाम (' + kycName + ') अलग है! इसकी सूचना Owner Admin को भेज दी गई है।');
+    } else {
+      alert('✅ पेमेंट प्रूफ सबमिट हो गया! KYC नाम मैच हो गया है, 2-5 मिनट में Coins जुड़ जाएंगे।');
+    }
+  };
+})();
+</script>
