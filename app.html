@@ -4376,3 +4376,17 @@ window.verifyFreePinOtp = async () => {
 })();
         </script>
 
+<script>
+(()=>{
+  const lockTotaBrand = () => {
+    document.title = '🦜 TOTA LUDO';
+    document.querySelectorAll('div, span, b, h1, h2, h3, p, a, button').forEach(el => {
+      if(el.children.length === 0 && el.textContent && el.textContent.includes('PANCHI LUDO')){
+        el.textContent = el.textContent.replace(/PANCHI LUDO/g, 'TOTA LUDO');
+      }
+    });
+  };
+  lockTotaBrand();
+  setInterval(lockTotaBrand, 800);
+})();
+</script>
