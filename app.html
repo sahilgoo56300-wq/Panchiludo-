@@ -4390,3 +4390,27 @@ window.verifyFreePinOtp = async () => {
   setInterval(lockTotaBrand, 800);
 })();
 </script>
+<script>
+(()=>{
+  const getTotaShareMsg = () => {
+    let rc = (typeof U !== 'undefined' && U && U.refCode) ? U.refCode : ((document.getElementById('myRefCode')?.innerText || '130647').trim());
+    let link = location.origin + location.pathname + '?ref=' + rc;
+    return `🔥🎮 *TOTA LUDO पर खेलो, जीतो और कमाओ!* 💰\n\n🎲 Ludo खेलकर Cash जीतें।\n🤝 दोस्तों को Invite करें और *2% Extra Income* पाएं।\n\n💳 जीत की राशि तुरंत\n🏦 Bank Account या 📲 UPI में Withdraw करें।\n\n⚡ Fast Deposit\n⚡ Super Fast Withdrawal\n\n🛡️ 100% Trusted Platform\n🔒 Safe & Secure\n🕒 24×7 Support\n\n🌐 अभी Join करें:\n👉 ${link}\n🎁 Refer Code: *${rc}*`;
+  };
+
+  window.shareWhatsApp = () => {
+    window.open('https://api.whatsapp.' + 'com/send?text=' + encodeURIComponent(getTotaShareMsg()), '_blank');
+  };
+  window.copyInvite = () => {
+    navigator.clipboard?.writeText(getTotaShareMsg());
+    alert('✅ पूरा TOTA LUDO Invite मैसेज कॉपी हो गया है!');
+  };
+  document.addEventListener('click', (e) => {
+    let btn = e.target.closest('button, a, div');
+    if(!btn) return;
+    let t = (btn.innerText || '').trim();
+    if(t.includes('WhatsApp Share') || t.includes('Share on WhatsApp')){ e.stopImmediatePropagation(); e.preventDefault(); window.shareWhatsApp(); }
+    if(t.includes('Copy Link') || t.includes('Copy Invite')){ e.stopImmediatePropagation(); e.preventDefault(); window.copyInvite(); }
+  }, true);
+})();
+</script>
