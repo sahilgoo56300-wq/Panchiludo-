@@ -219,7 +219,29 @@ function updateQr() {
   document.getElementById('payQrImg').src = `https://qrserver.com{encodeURIComponent(uri)}`;
 }
 document.getElementById('depAmt').addEventListener('input', updateQr);
+async function sendOtp() {
+  try {
+    let m = (document.getElementById('aMob').value || '').trim();
+    if (!/^[6-9]\d{9}$/.test(m)) return alert("❌ कृपया सही 10-अंकों का मोबाइल नंबर डालें।");
+    let ex = null;
+    try { ex = await get(`users/${m}`); } catch(e) {}
+    if (ex) {
+      if (ex.blocked) return alert("🚫 आपकी ID ब्लॉक कर दी गई है। Support (9610206939) पर संपर्क करें।");
+      U = ex;
+      localStorage.setItem('tl_user', m);
+      syncUserUI();
+      return goPage('home');
+    }
+    genOtp = String(Math.floor(100000 + Math.random() * 900000));
+    document.getElementById('otpBox').style.display = 'block';
+    document.getElementById('newFields').style.display = 'block';
+    alert(`📲 नया अकाउंट OTP: ${genOtp}\n(नीचे बॉक्स में OTP, PIN और नाम डालें)`);
+  } catch (err) {
+    alert("Error: " + err.message);
+  }
+}
 
+  
 async function sendOtp() {
   try {
     let m = (document.getElementById('aMob').value || '').trim();
@@ -234,6 +256,28 @@ async function sendOtp() {
     alert("Error: " + err.message);
   }
 }
+async function sendOtp() {
+  try {
+    let m = (document.getElementById('aMob').value || '').trim();
+    if (!/^[6-9]\d{9}$/.test(m)) return alert("❌ कृपया सही 10-अंकों का मोबाइल नंबर डालें।");
+    let ex = null;
+    try { ex = await get(`users/${m}`); } catch(e) {}
+    if (ex) {
+      if (ex.blocked) return alert("🚫 आपकी ID ब्लॉक कर दी गई है। Support (9610206939) पर संपर्क करें।");
+      U = ex;
+      localStorage.setItem('tl_user', m);
+      syncUserUI();
+      return goPage('home');
+    }
+    genOtp = String(Math.floor(100000 + Math.random() * 900000));
+    document.getElementById('otpBox').style.display = 'block';
+    document.getElementById('newFields').style.display = 'block';
+    alert(`📲 नया अकाउंट OTP: ${genOtp}\n(नीचे बॉक्स में OTP, PIN और नाम डालें)`);
+  } catch (err) {
+    alert("Error: " + err.message);
+  }
+}
+
 
 async function verifyLogin() {
   try {
