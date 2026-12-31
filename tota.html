@@ -756,3 +756,63 @@ window.adminRefundBattle = async (id) => {
   };
 })();
 </script>
+<script>
+(()=>{
+  // 1. बिना लॉगिन किसी भी पेज पर जाना बंद
+  const origGo = window.goPage;
+  window.goPage = (pg) => {
+    if(!U && pg !== 'login'){ alert('🔒 कृपया पहले अपना मोबाइल नंबर और PIN डालकर लॉगिन करें!'); return origGo('login'); }
+    origGo(pg);
+  };
+
+  // 2. Deposit में डुप्लीकेट UTR रोकना + KYC नाम जाँच
+  window.submitDepositProof = async () => {
+    if(!U) return alert('🔒 पहले लॉगिन करें!');
+    let amt = Number((document.getElementById('depAmt').value || '').trim());
+    let payer = (document.getElementById('depPayer').value || '').trim();
+    let utr = (document.getElementById('depUtr').value || '').trim();
+    if(!amt || amt < 100) return alert('❌ कृपया पहले राशि भरकर Proceed दबाएं!');
+    if(payer.length < 3) return alert('❌ भुगतान करने वाले बैंक खाते का पूरा नाम लिखें!');
+    if(!/^\d{12}$/.test(utr)) return alert('❌ पेमेंट करने के बाद सही 12-अंकों का UTR नंबर डालें (बिना पेमेंट सबमिट नहीं होगा)!');
+    let allDeps = await gJ('deposits');
+    if(allDeps && Object.values(allDeps).some(d => String(d.utr) === utr)){
+      return alert('🚫 यह 12-अंकों का UTR नंबर पहले ही इस्तेमाल हो चुका है! कृपया असली पेमेंट का नया UTR डालें।');
+    }
+    let kycName = (U.n || '').trim();
+    let nameMatch = kycName.toLowerCase() === payer.toLowerCase();
+    await postJ('deposits', { m:U.m, n:kycName, payer, nameMatch, amt, utr, st:'Pending', time:nowStr(), ts:Date.now() });
+    clearInterval(qrInt);
+    document.getElementById('qrPayBox').style.display = 'none';
+    document.getElementById('depAmt').value = ''; document.getElementById('depUtr').value = ''; document.getElementById('depPayer').value = '';
+    if(!nameMatch) alert('⚠️ चेतावनी: पेमेंट बैंक नाम (' + payer + ') और KYC नाम (' + kycName + ') अलग है! इसकी रिपोर्ट Admin को भेज दी गई है।');
+    else alert('✅ पेमेंट प्रूफ सफलतापूर्वक सबमिट हो गया! जाँच के बाद 2-5 मिनट में Coins जुड़ जाएंगे।');
+  };
+
+  // 3. Withdraw में 3 पक्के ताले: KYC पूरी हो + Winning Balance हो + KYC नाम मैच हो
+  window.reqBankWithdraw = async () => {
+    if(!U) return alert('🔒 पहले लॉगिन करें!');
+    if(!U.kyc || U.kyc === 'Pending'){
+      alert('🛡️ Withdraw लेने के लिए पहले अपनी Profile & KYC पूरी करना अनिवार्य है!');
+      return goPage('profile');
+    }
+    let winBal = Number(U.w || 0);
+    let amt = Number((document.getElementById('wdAmt').value || '').trim());
+    let holder = (document.getElementById('wdHolder').value || '').trim();
+    let acc = (document.getElementById('wdAcc').value || '').trim();
+    let acc2 = (document.getElementById('wdAcc2').value || '').trim();
+    let ifsc = (document.getElementById('wdIfsc').value || '').trim().toUpperCase();
+    if(winBal < 100) return alert('❌ आपके Winning वॉलेट में कम से कम ₹100 होने चाहिए (आपका बैलेंस: ₹' + winBal + ')!');
+    if(!amt || amt < 100 || amt > winBal) return alert('❌ आप केवल अपने उपलब्ध Winning Balance (₹' + winBal + ') के अंदर ही Withdraw ले सकते हैं!');
+    if(holder.toLowerCase() !== (U.n || '').toLowerCase().trim()){
+      return alert('⚠️ Bank Account Holder Name (' + holder + ') और आपका KYC नाम (' + U.n + ') एक जैसा होना अनिवार्य है!');
+    }
+    if(!/^\d{9,18}$/.test(acc) || acc !== acc2) return alert('❌ दोनों Bank Account Number सही और एक जैसे डालें!');
+    if(!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) return alert('❌ कृपया सही 11-अंकों का IFSC Code डालें!');
+    await pJ('users/' + U.m, { w: winBal - amt });
+    await postJ('withdrawals', { m:U.m, n:U.n, amt, holder, acc, ifsc, st:'Pending', time:nowStr(), ts:Date.now() });
+    document.getElementById('wdAmt').value = '';
+    await syncUserUI();
+    alert('✅ Bank Withdrawal Request सफलतापूर्वक भेज दी गई है!');
+  };
+})();
+</script>
