@@ -1364,8 +1364,40 @@ setInterval(() => {
   });
 }, 800);
 </script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"TOTA LUDO","alternateName":"Tota Ludo Official","url":"https://netlify.app"}</script>
+<script>
+(()=>{
+  const CLEAN_URL = 'https://netlify.app';
+  let can = document.querySelector('link[rel="canonical"]');
+  if(can) can.href = CLEAN_URL + '/';
+  let ogU = document.querySelector('meta[property="og:url"]');
+  if(ogU) ogU.content = CLEAN_URL + '/';
+
+  window.shareTotaLink = () => {
+    let refCode = (U && U.m) ? String(U.m).slice(-6) : '130647';
+    let shareUrl = CLEAN_URL + '/?ref=' + refCode;
+    let msg = `🔥🎮 TOTA LUDO पर खेलो, जीतो और कमाओ! 💰\n\n` +
+              `🎲 Ludo खेलकर Cash जीतें।\n` +
+              `🤝 दोस्तों को Invite करें और 2% Extra Income पाएं।\n` +
+              `💳 जीत की राशि तुरंत 🏦 Bank Account में Withdraw करें।\n` +
+              `⚡ Fast Deposit • ⚡ Super Fast Withdrawal\n` +
+              `🛡️ 100% Trusted • 🔒 Safe & Secure • 🕒 24×7 Support\n\n` +
+              `🌐 अभी Join करें:\n` +
+              `👉 ${shareUrl}\n` +
+              `🎁 Refer Code: ${refCode}`;
+    if(navigator.share){
+      navigator.share({ title:'🦜 TOTA LUDO • Play Ludo & Win Real Cash', text: msg }).catch(()=>{});
+    } else {
+      navigator.clipboard?.writeText(msg);
+      window.open('https://api.whatsapp.'+'com/send?text=' + encodeURIComponent(msg), '_blank');
+    }
+  };
+})();
+</script>
 </body>
 </html>
+
+
 
 
 
