@@ -656,3 +656,66 @@ window.onload = async () => {
 </script>
 </body>
 </html>
+<script>
+(()=>{
+  // 1. प्रीमियम TOTA LUDO डैशबोर्ड डिज़ाइन (LUDO Classic + WhatsApp Support कार्ड + Notice बॉक्स)
+  let wb = document.querySelector('.warn-bar');
+  if(wb){
+    wb.style.cssText = 'background:#090d16;border:2px solid #facc15;color:#fde047;margin:10px 12px;padding:11px;border-radius:12px;font-size:12px;font-weight:800;line-height:1.45;box-shadow:0 4px 12px rgba(0,0,0,.25)';
+    wb.innerText = '⚠️ TOTA LUDO में आपका स्वागत है दोस्तों 🙏 प्लीज़ पेमेंट उसी बैंक अकाउंट से करें, जिस नाम से आपकी KYC है। अन्यथा आपकी ID ब्लॉक कर दी जाएगी 🙏 (9610206939)';
+  }
+
+  let homePg = document.getElementById('p-home');
+  if(homePg && !document.getElementById('tlDashCards')){
+    let dash = document.createElement('div');
+    dash.id = 'tlDashCards';
+    dash.innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+        <div onclick="document.getElementById('ludoArenaBox').style.display='block';document.getElementById('bAmt').focus()" style="background:linear-gradient(145deg,#1e293b,#0f172a);border:2px solid #38bdf8;border-radius:14px;padding:12px;text-align:center;color:#fff;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.2)">
+          <div style="text-align:right;font-size:10px;color:#f87171;font-weight:900">• LIVE</div>
+          <div style="font-size:42px;margin:4px 0">🎲</div>
+          <div style="font-size:17px;font-weight:900;color:#38bdf8;letter-spacing:.5px">LUDO</div>
+          <div style="font-size:13px;font-weight:800;color:#fde047">Classic</div>
+        </div>
+        <div onclick="window.open('https://api.whatsapp.'+'com/send?phone=919610206939','_blank')" style="background:linear-gradient(145deg,#1e293b,#0f172a);border:2px solid #22c55e;border-radius:14px;padding:12px;text-align:center;color:#fff;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.2)">
+          <div style="text-align:right;font-size:10px;color:#f87171;font-weight:900">• LIVE</div>
+          <div style="width:52px;height:52px;border-radius:50%;background:#22c55e;color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;margin:6px auto">💬</div>
+          <div style="font-size:15px;font-weight:900;color:#fff;letter-spacing:.5px;margin-top:4px">SUPPORT</div>
+          <div style="font-size:11px;color:#86efac;font-weight:700">9610206939</div>
+        </div>
+      </div>
+      <div style="text-align:center;font-size:15px;font-weight:800;color:#1e293b;margin-bottom:8px">Our Tournaments</div>
+      <div onclick="goPage('wallet')" style="background:linear-gradient(90deg,#0f172a,#1e3a8a);border:1px solid #38bdf8;border-radius:12px;padding:12px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;color:#fff;cursor:pointer">
+        <div style="font-size:30px">🏆</div>
+        <div style="text-align:right"><div style="font-size:13px;font-weight:900;color:#fde047">24×7 SUPPORT</div><div style="font-size:12px;font-weight:800;color:#fff">DEPOSIT AND WITHDRAWAL</div></div>
+      </div>`;
+
+    let arena = document.createElement('div');
+    arena.id = 'ludoArenaBox';
+    let admBtn = document.getElementById('adminEntryBtn');
+    while(homePg.children.length > 1){ arena.appendChild(homePg.children[1]); }
+    homePg.appendChild(dash);
+    homePg.appendChild(arena);
+  }
+
+  // 2. Deposit में केवल सीधा बड़ा QR Code (कोई GST/फालतू हिसाब नहीं — Only QR Code!)
+  let depCard = document.querySelector('#p-wallet .card');
+  if(depCard){
+    let sumBox = document.getElementById('sExcl')?.closest('div[style*="background:#f8fafc"]');
+    if(sumBox) sumBox.remove();
+    let qrBox = document.getElementById('qrPayBox');
+    if(qrBox){
+      qrBox.style.background = '#ffffff';
+      qrBox.style.border = '2px solid #0284c7';
+      let qrImg = document.getElementById('qrImg');
+      if(qrImg){
+        qrImg.style.width = '235px';
+        qrImg.style.height = '235px';
+        qrImg.style.border = '1px solid #e2e8f0';
+      }
+    }
+  }
+})();
+</script>
+</body>
+</html>
