@@ -748,8 +748,92 @@ window.onload = async () => {
   }
 })();
 </script>
+<script>
+(()=>{
+  // 1. LUDO Classic पर टैप करने पर ही टेबल पोस्ट करने का ऑप्शन खोलना (बाहर छिपा रहेगा)
+  let box = document.getElementById('ludoPlayBox');
+  let homePg = document.getElementById('p-home');
+  if(!box && homePg){
+    box = document.createElement('div');
+    box.id = 'ludoPlayBox';
+    while(homePg.children.length > 3){ box.appendChild(homePg.children[3]); }
+    homePg.appendChild(box);
+  }
+  if(box) box.style.display = 'none';
+  let ludoCard = document.querySelector('#p-home div[onclick*="LUDO"], #p-home div[onclick*="bAmt"], #p-home div[onclick*="ludoPlayBox"]');
+  if(ludoCard){
+    ludoCard.onclick = () => {
+      let b = document.getElementById('ludoPlayBox');
+      if(b){
+        b.style.display = (b.style.display === 'none') ? 'block' : 'none';
+        if(b.style.display === 'block') document.getElementById('bAmt')?.focus();
+      }
+    };
+  }
+
+  // 2. KYC सबमिट होने पर केवल "KYC रिक्वेस्ट Admin के पास भेज दी गई है" दिखाना (और Reject होने पर दोबारा फॉर्म खोलना)
+  const _prevSync = window.syncUserUI;
+  window.syncUserUI = async () => {
+    await _prevSync();
+    if(!U) return;
+    let locked = (U.kyc === 'Submitted' || U.kyc === 'Approved');
+    document.getElementById('kycFormBox').style.display = locked ? 'none' : 'block';
+    let kBox = document.getElementById('kycLockedBox');
+    if(locked){
+      kBox.style.display = 'block';
+      kBox.style.background = '#f0fdf4';
+      kBox.style.borderColor = '#16a34a';
+      kBox.style.color = '#15803d';
+      kBox.innerHTML = (U.kyc === 'Approved')
+        ? '✅ आपकी KYC Approve हो चुकी है।'
+        : '✅ आपकी KYC रिक्वेस्ट Admin के पास भेज दी गई है।';
+    } else if(U.kyc === 'Rejected'){
+      kBox.style.display = 'block';
+      kBox.style.background = '#fef2f2';
+      kBox.style.borderColor = '#dc2626';
+      kBox.style.color = '#dc2626';
+      kBox.innerHTML = '❌ आपकी पिछली KYC रिक्वेस्ट Reject कर दी गई है। कृपया सही डॉक्यूमेंट दोबारा अपलोड करें।';
+    } else {
+      kBox.style.display = 'none';
+    }
+  };
+  if(U) syncUserUI();
+
+  // 3. Admin Panel में Approve KYC के बगल में Reject KYC ❌ बटन जोड़ना
+  window.rejectKycAdm = async (mob) => {
+    await pJ('users/' + mob, { kyc: 'Rejected' });
+    alert('❌ KYC Reject कर दी गई है! अब खिलाड़ी दोबारा सही KYC सबमिट कर सकेगा।');
+    loadAdmin();
+  };
+  const _prevAdm = window.loadAdmin;
+  window.loadAdmin = async () => {
+    await _prevAdm();
+    document.querySelectorAll('#admContent button').forEach(btn => {
+      if(btn.innerText.includes('Approve KYC') && !btn.dataset.hasRej){
+        btn.dataset.hasRej = '1';
+        let mMatch = (btn.getAttribute('onclick') || '').match(/users\/(\d+)/);
+        if(mMatch){
+          let wrap = document.createElement('div');
+          wrap.style.cssText = 'display:flex;gap:6px;margin-top:6px';
+          btn.style.marginTop = '0';
+          btn.parentNode.insertBefore(wrap, btn);
+          wrap.appendChild(btn);
+          let rBtn = document.createElement('button');
+          rBtn.className = 'btn-r';
+          rBtn.style.cssText = 'padding:7px;font-size:12px';
+          rBtn.innerText = 'Reject KYC ❌';
+          rBtn.onclick = () => rejectKycAdm(mMatch[1]);
+          wrap.appendChild(rBtn);
+        }
+      }
+    });
+  };
+})();
+</script>
 </body>
 </html>
+
+
 
 
 
