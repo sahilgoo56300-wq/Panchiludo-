@@ -1336,8 +1336,21 @@ setInterval(() => {
   };
 })();
 </script>
+<script>
+document.querySelectorAll('#p-room button').forEach(b => {
+  if(b.innerText.includes('Loss') || b.innerText.includes('LOST')){
+    b.innerText = 'I Lost ❌';
+    b.onclick = () => {
+      document.getElementById('lostConfirmChk').checked = false;
+      document.getElementById('lostModal').style.display = 'flex';
+    };
+  }
+});
+</script>
 </body>
 </html>
+
+
 
 
 
