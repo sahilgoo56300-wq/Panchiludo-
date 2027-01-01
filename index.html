@@ -1074,8 +1074,52 @@ window.onload = async () => {
   };
 })();
 </script>
+
+<script>
+(()=>{
+  window.refreshBattles = async () => {
+    let bats = await gJ('battles');
+    let oH = '', rH = '';
+    if(bats) Object.entries(bats).reverse().forEach(([id, b]) => {
+      if(b.st === 'open'){
+        let mine = (String(b.cM) === String(U.m));
+        oH += `<div class="b-card"><div class="vs-row"><div class="p-chip"><span class="p-av">🦜</span>${b.cN}</div><b style="color:#0284c7">Entry ₹${b.amt} • Win ₹${b.prize}</b></div>${mine ? `<button class="btn-r" onclick="cancelOpen('${id}')">Delete Table ❌</button>` : `<button class="btn-g" onclick="joinBattle('${id}')">Play Now ⚔️</button>`}</div>`;
+      } else if(b.st === 'running' || b.st === 'dispute'){
+        let isMine = (String(b.cM) === String(U.m) || String(b.jM) === String(U.m));
+        let viewBtn = isMine
+          ? `<button style="width:auto;background:#16a34a;color:#fff;padding:4px 12px;border-radius:6px;font-size:11px;font-weight:900;letter-spacing:.5px" onclick="openRoom('${id}')">VIEW</button>`
+          : `<span style="background:#334155;color:#fde047;padding:3px 9px;border-radius:6px;font-size:10px;font-weight:800">LIVE</span>`;
+        let pendNote = (b.st === 'dispute')
+          ? `<div style="text-align:center;font-size:10px;font-weight:800;color:#fde047;margin-top:6px">⏳ Result Submitted • क्लियर होने तक लॉक है</div>` : '';
+        rH += `<div style="background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;border-radius:14px;padding:11px 12px;margin-bottom:10px;border:1px solid #334155;box-shadow:0 4px 10px rgba(0,0,0,.2)">
+          <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:8px;margin-bottom:10px;font-size:12px;font-weight:800">
+            <div>Playing For <span style="color:#fde047">🟡 ${b.amt}</span></div>
+            <div>${viewBtn}</div>
+            <div style="color:#4ade80">Prize <span style="color:#fde047">🟡 ${b.prize}</span></div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:2px 6px">
+            <div style="text-align:center;width:38%">
+              <div style="width:36px;height:36px;border-radius:50%;background:#ef4444;display:inline-flex;align-items:center;justify-content:center;font-size:18px;border:2px solid #fff">👦</div>
+              <div style="font-size:12px;font-weight:800;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${b.cN}</div>
+            </div>
+            <div style="font-size:22px;font-weight:900;color:#f97316;font-style:italic">VS</div>
+            <div style="text-align:center;width:38%">
+              <div style="width:36px;height:36px;border-radius:50%;background:#8b5cf6;display:inline-flex;align-items:center;justify-content:center;font-size:18px;border:2px solid #fff">🧑</div>
+              <div style="font-size:12px;font-weight:800;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${b.jN}</div>
+            </div>
+          </div>${pendNote}
+        </div>`;
+      }
+    });
+    document.getElementById('openList').innerHTML = oH || '<div style="font-size:13px;color:#64748b">अभी कोई Open टेबल नहीं है। ऊपर से नया टेबल लगाएं!</div>';
+    document.getElementById('runList').innerHTML = rH || '<div style="font-size:13px;color:#64748b">अभी कोई Running मैच नहीं है।</div>';
+  };
+  if(document.getElementById('p-ludo')?.classList.contains('active')) refreshBattles();
+})();
+</script>
 </body>
 </html>
+
 
 
 
