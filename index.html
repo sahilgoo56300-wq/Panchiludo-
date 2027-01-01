@@ -906,8 +906,77 @@ window.onload = async () => {
   }
 })();
 </script>
+<div id="maintScreen" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.95);color:#fff;z-index:990;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px">
+  <div style="font-size:54px;margin-bottom:12px">🔧</div>
+  <div style="font-size:22px;font-weight:900;color:#fde047;margin-bottom:8px">🦜 TOTA LUDO</div>
+  <div style="font-size:17px;font-weight:800;line-height:1.5;max-width:320px">अभी वेबसाइट में काम चल रहा है, कृपया कुछ देर प्रतीक्षा करें 🙏</div>
+  <div style="font-size:12px;color:#94a3b8;margin-top:12px">24×7 Support: 9610206939</div>
+</div>
+<script>
+(()=>{
+  // 1. ऊपर काली पट्टी को वापस साफ़ रखना
+  let tb = document.querySelector('.top-bar');
+  if(tb) tb.innerText = 'Instant Bank & QR | 24×7 Support: 9610206939';
+
+  // 2. सटीक कमीशन नियम: ₹450 तक Entry का 10% (100 → 190, 200 → 380, 450 → 855), ₹450 से ऊपर Entry का 6% (500 → 940)
+  window.createBattle = async () => {
+    let amt = Number((document.getElementById('bAmt').value || '').trim());
+    if(!Number.isInteger(amt) || amt < 50 || amt % 50 !== 0) return alert('❌ केवल 50 के गुणक में टेबल लगाएं!');
+    if(Number(U.c||0) < amt) return alert('❌ आपके वॉलेट में कम से कम ₹' + amt + ' Coins होने चाहिए!');
+    let bats = await gJ('battles');
+    let allB = bats ? Object.values(bats) : [];
+    if(allB.filter(b => b.st === 'open' && String(b.cM) === String(U.m)).length >= 2) return alert('⚠️ कोई भी खिलाड़ी 2 से ज़्यादा Open टेबल नहीं लगा सकता!');
+    if(allB.some(b => b.st === 'open' && Number(b.amt) === amt)) return alert('⚠️ ₹' + amt + ' का एक Open टेबल पहले से लगा हुआ है!');
+    let comm = (amt <= 450) ? (amt * 0.10) : (amt * 0.06);
+    let prize = Math.round((amt * 2) - comm);
+    await postJ('battles', { cM:U.m, cN:U.n, amt, prize, st:'open', ts:Date.now(), time:nowStr() });
+    document.getElementById('bAmt').value = '';
+    alert('✅ ₹' + amt + ' का टेबल पोस्ट हो गया! (Winning: ₹' + prize + ') Coins तभी कटेंगे जब कोई खिलाड़ी टेबल पकड़ेगा।');
+    refreshBattles();
+  };
+
+  // 3. Admin Panel में Website Maintenance Lock (ON / OFF) बटन
+  let admPg = document.getElementById('p-admin');
+  if(admPg && !document.getElementById('maintCtrlBox')){
+    let mBox = document.createElement('div');
+    mBox.id = 'maintCtrlBox';
+    mBox.className = 'card';
+    mBox.innerHTML = `<h3>🔧 Website Maintenance Lock (24×7 Live)</h3>
+      <div id="maintStTxt" style="font-size:12px;font-weight:800;margin-bottom:8px;color:#16a34a">Status: वेबसाइट अभी सबके लिए चालू है ✅</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn-r" onclick="setMaintLock(true)">🔒 Lock (काम चल रहा है)</button>
+        <button class="btn-g" onclick="setMaintLock(false)">🔓 Unlock (चालू करें)</button>
+      </div>`;
+    admPg.insertBefore(mBox, admPg.firstChild);
+  }
+
+  window.setMaintLock = async (locked) => {
+    await pJ('config', { locked: !!locked });
+    alert(locked ? '🔒 वेबसाइट को Maintenance Mode पर लॉक कर दिया गया है (केवल Admin खुला रहेगा)!' : '🔓 वेबसाइट को फिर से सभी खिलाड़ियों के लिए खोल दिया गया है!');
+    checkMaintLock();
+  };
+
+  window.checkMaintLock = async () => {
+    let cfg = await gJ('config');
+    let isLocked = !!(cfg && cfg.locked);
+    let stEl = document.getElementById('maintStTxt');
+    if(stEl){
+      stEl.style.color = isLocked ? '#dc2626' : '#16a34a';
+      stEl.innerText = isLocked ? 'Status: 🔒 LOCKED (अभी वेबसाइट में काम चल रहा है)' : 'Status: 🔓 UNLOCKED (वेबसाइट सबके लिए चालू है)';
+    }
+    let isAdmin = (U && String(U.m) === '9057608606');
+    let scr = document.getElementById('maintScreen');
+    if(scr) scr.style.display = (isLocked && !isAdmin) ? 'flex' : 'none';
+  };
+
+  checkMaintLock();
+  setInterval(checkMaintLock, 5000);
+})();
+</script>
 </body>
 </html>
+
+
 
 
 
