@@ -695,3 +695,452 @@ window.onload = async function() {
 </script>
 </body>
 </html>
+<script>
+(()=>{
+  // 1. Refer & Earning पूरी तरह हटाना + Support नंबर 9610206939 लगाना
+  let tb = document.querySelector('.top-bar'); if(tb) tb.innerText = 'Commission 5% | Instant Bank & QR | 24×7 Support: 9610206939';
+  let earnBdg = document.querySelector('.bdg.earn'); if(earnBdg) earnBdg.remove();
+  let navRef = document.getElementById('n-refer'); if(navRef) navRef.remove();
+  let refInp = document.getElementById('aRef'); if(refInp) refInp.remove();
+  document.querySelectorAll('.d-item').forEach(el => {
+    if(el.innerText.includes('Refer')) el.remove();
+    if(el.innerText.includes('WhatsApp Support')) el.setAttribute('onclick', "window.open('https://api.whatsapp.'+'com/send?phone=919610206939','_blank')");
+  });
+
+  // 2. साफ़ फ़ोटो कंप्रेस व स्क्रीनशॉट जांच हेल्पर
+  window.readCleanImg = (file) => new Promise((res, rej) => {
+    if(!file) return rej('कृपया पहले फ़ोटो चुनें!');
+    if(file.size < 6144) return rej('❌ यह फ़ोटो बहुत छोटी या नकली लग रही है! कृपया असली फ़ोटो अपलोड करें।');
+    let r = new FileReader();
+    r.onload = (e) => {
+      let img = new Image();
+      img.onload = () => {
+        if(img.width < 200 || img.height < 200) return rej('❌ कृपया साफ़ और पूरा फ़ोटो अपलोड करें!');
+        let c = document.createElement('canvas');
+        let scale = Math.min(1, 720 / Math.max(img.width, img.height));
+        c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        res({ data: c.toDataURL('image/jpeg', 0.72), w: img.width, h: img.height, kb: Math.round(file.size/1024) });
+      };
+      img.onerror = () => rej('❌ गलत फ़ोटो फ़ाइल!');
+      img.src = e.target.result;
+    };
+    r.readAsDataURL(file);
+  });
+
+  // 3. केवल 50 के गुणक (50, 100, 150, 350, 500, 550, 1000, 1050...) की टेबल + Join पर Coins कटना
+  window.createBattle = async () => {
+    let amt = Number((document.getElementById('bAmt').value || '').trim());
+    if(!Number.isInteger(amt) || amt < 50 || amt % 50 !== 0){
+      return alert('❌ 55 या 56 जैसी राशि नहीं चलेगी! केवल 50 के गुणक में टेबल लगाएं (जैसे: 50, 100, 150, 350, 500, 550, 1000, 1050)');
+    }
+    if(Number(U.c||0) < amt) return alert('❌ आपके वॉलेट में कम से कम ₹' + amt + ' Coins होने चाहिए!');
+    let bats = await gJ('battles');
+    let allB = bats ? Object.values(bats) : [];
+    if(allB.filter(b => b.st === 'open' && String(b.cM) === String(U.m)).length >= 2) return alert('⚠️ कोई भी खिलाड़ी 2 से ज़्यादा Open टेबल नहीं लगा सकता!');
+    if(allB.some(b => b.st === 'open' && Number(b.amt) === amt)) return alert('⚠️ ₹' + amt + ' का एक Open टेबल पहले से लगा हुआ है!');
+    let prize = Math.round(amt * 2 * 0.95);
+    await postJ('battles', { cM:U.m, cN:U.n, amt, prize, st:'open', ts:Date.now(), time:nowStr() });
+    document.getElementById('bAmt').value = '';
+    alert('✅ ₹' + amt + ' का टेबल पोस्ट हो गया! Coins तभी कटेंगे जब कोई खिलाड़ी टेबल पकड़ेगा।');
+    refreshBattles();
+  };
+
+  window.cancelOpen = async (id) => {
+    let b = await gJ('battles/' + id);
+    if(!b || b.st !== 'open') return refreshBattles();
+    await pJ('battles/' + id, { st:'cancelled' });
+    refreshBattles();
+  };
+
+  window.joinBattle = async (id) => {
+    let b = await gJ('battles/' + id);
+    if(!b || b.st !== 'open') return alert('यह टेबल अब उपलब्ध नहीं है!');
+    let amt = Number(b.amt);
+    let u1 = await gJ('users/' + b.cM), u2 = await gJ('users/' + U.m);
+    if(!u1 || Number(u1.c||0) < amt){ await pJ('battles/' + id, { st:'cancelled' }); refreshBattles(); return alert('⚠️ टेबल लगाने वाले के पास पर्याप्त Coins नहीं हैं!'); }
+    if(Number(u2.c||0) < amt) return alert('❌ आपके वॉलेट में पर्याप्त Coins नहीं हैं!');
+    await pJ('users/' + b.cM, { c: Number(u1.c) - amt });
+    await pJ('users/' + U.m, { c: Number(u2.c) - amt });
+    await pJ('battles/' + id, { jM:U.m, jN:U.n, st:'running', joinTs:Date.now(), joinTime:nowStr() });
+    await syncUserUI(); openRoom(id);
+  };
+
+  // 4. केवल 8-अंकों का असली Ludo King Room Code + Joiner के लिए Copy बटन
+  window.saveRoomCode = async () => {
+    let code = (document.getElementById('rmCodeInp').value || '').trim();
+    if(!/^\d{8}$/.test(code) || /^(\d)\1{7}$/.test(code) || code === '12345678' || code === '87654321'){
+      return alert('❌ कृपया Ludo King ऐप का असली 8-अंकों का नंबर वाला Room Code ही डालें!');
+    }
+    await pJ('battles/' + curRoomId, { code, codeTs:Date.now(), codeTime:nowStr() });
+    document.getElementById('rmCodeText').innerText = code;
+    alert('✅ असली 8-अंकों का Room Code (' + code + ') पोस्ट हो गया है!');
+  };
+
+  // 5. Room में Result UI: WON (फ़ोटो अपलोड + Submit), LOSS (2-क्लिक), CANCEL (2-क्लिक) और एक बार सबमिट पर लॉक
+  let resCard = document.querySelector('#p-room .card:last-child');
+  if(resCard){
+    resCard.innerHTML = `<h3>🏆 Game Result Submit</h3>
+      <div id="resLockMsg" style="display:none;background:#fef3c7;color:#92400e;padding:10px;border-radius:10px;font-weight:800;font-size:13px"></div>
+      <div id="resBtnGrp" style="display:flex;gap:8px">
+        <button class="btn-g" onclick="showWinUpload()">I Won ✅</button>
+        <button id="btnLoss2" class="btn-b" onclick="confirmTwoClick('LOST')">I Lost ❌</button>
+        <button id="btnCan2" class="btn-r" onclick="confirmTwoClick('CANCEL')">Cancel</button>
+      </div>
+      <div id="winUploadBox" style="display:none;margin-top:10px;background:#f0fdf4;border:1px solid #16a34a;padding:10px;border-radius:10px">
+        <div style="font-size:12px;font-weight:800;color:#15803d;margin-bottom:6px">📸 Ludo King जीत का स्क्रीनशॉट फ़ोटो अपलोड करें:</div>
+        <input id="winPhotoInp" type="file" accept="image/*" style="background:#fff;padding:7px">
+        <button class="btn-g" onclick="submitWinWithPhoto()">Submit Win Proof ✅</button>
+      </div>`;
+  }
+
+  let _clkState = { LOST:0, CANCEL:0 };
+  window.showWinUpload = () => { document.getElementById('winUploadBox').style.display = 'block'; };
+  window.confirmTwoClick = (type) => {
+    _clkState[type]++;
+    let btn = document.getElementById(type === 'LOST' ? 'btnLoss2' : 'btnCan2');
+    if(_clkState[type] === 1){
+      btn.innerText = type === 'LOST' ? '⚠️ Confirm Loss?' : '⚠️ Confirm Cancel?';
+      setTimeout(() => { _clkState[type] = 0; if(btn) btn.innerText = type === 'LOST' ? 'I Lost ❌' : 'Cancel'; }, 5000);
+    } else {
+      _clkState[type] = 0;
+      submitResultNew(type, null);
+    }
+  };
+
+  window.submitWinWithPhoto = async () => {
+    try {
+      let imgObj = await readCleanImg(document.getElementById('winPhotoInp').files[0]);
+      await submitResultNew('WON', imgObj);
+    } catch(err){ alert(err); }
+  };
+
+  window.submitResultNew = async (res, imgObj) => {
+    let b = await gJ('battles/' + curRoomId);
+    if(!b || b.st !== 'running') return goPage('home');
+    let isP1 = (String(b.cM) === String(U.m));
+    if((isP1 && b.cRes) || (!isP1 && b.jRes)) return alert('🔒 आप अपना रिजल्ट पहले ही सबमिट कर चुके हैं!');
+    let durMin = b.codeTs ? Math.max(1, Math.round((Date.now() - b.codeTs)/60000)) : 0;
+    let patch = { [isP1 ? 'cRes' : 'jRes']: res, [isP1 ? 'cResTime' : 'jResTime']: nowStr() };
+    if(imgObj) patch[isP1 ? 'cProofImg' : 'jProofImg'] = { ...imgObj, durMin };
+    await pJ('battles/' + curRoomId, patch);
+    let u = await gJ('battles/' + curRoomId);
+
+    if(res === 'LOST'){
+      let winMob = isP1 ? u.jM : u.cM, winName = isP1 ? u.jN : u.cN;
+      return await finishMatchCoins(curRoomId, u, winMob, winName);
+    }
+    if(u.cRes === 'WON' && u.jRes === 'LOST') return await finishMatchCoins(curRoomId, u, u.cM, u.cN);
+    if(u.jRes === 'WON' && u.cRes === 'LOST') return await finishMatchCoins(curRoomId, u, u.jM, u.jN);
+    if(u.cRes === 'CANCEL' && u.jRes === 'CANCEL'){
+      await pJ('battles/' + curRoomId, { st:'cancelled' });
+      let u1 = await gJ('users/' + u.cM), u2 = await gJ('users/' + u.jM);
+      await pJ('users/' + u.cM, { c: Number(u1.c||0) + Number(u.amt) });
+      await pJ('users/' + u.jM, { c: Number(u2.c||0) + Number(u.amt) });
+      await addLog(u.cM, 'DEPOSIT', '↩️ Match Cancelled Refund', u.amt, '+');
+      await addLog(u.jM, 'DEPOSIT', '↩️ Match Cancelled Refund', u.amt, '+');
+      alert('✅ दोनों की सहमति से मैच रद्द होकर दोनों के Coins वापस जुड़ गए!');
+      return goPage('home');
+    }
+    await pJ('battles/' + curRoomId, { st:'dispute' });
+    alert('✅ आपकी ' + res + ' रिक्वेस्ट और प्रूफ Owner Admin Panel को भेज दिए गए हैं!');
+    goPage('home');
+  };
+
+  window.finishMatchCoins = async (id, b, winMob, winName) => {
+    let lossMob = (String(b.cM) === String(winMob)) ? b.jM : b.cM;
+    let lossName = (String(b.cM) === String(winMob)) ? b.jN : b.cN;
+    await pJ('battles/' + id, { st:'done', winM:winMob, winN:winName, endTime:nowStr() });
+    let wu = await gJ('users/' + winMob);
+    await pJ('users/' + winMob, { c: Number(wu.c||0) + Number(b.prize) });
+    await addLog(winMob, 'WON', '🏆 Won vs ' + lossName, b.prize, '+');
+    await addLog(lossMob, 'LOSS', '❌ Lost vs ' + winName, b.amt, '-');
+    await syncUserUI();
+    alert('🎉 विजेता ' + winName + ' के वॉलेट में ₹' + b.prize + ' Coins जुड़ गए!');
+    goPage('home');
+  };
+})();
+      </script>
+      <script>
+(()=>{
+  // 1. Deposit में पेमेंट स्क्रीनशॉट फ़ोटो अपलोड बॉक्स जोड़ना + सख्त नकली UTR/फ़ोटो जाँच
+  let qrBox = document.getElementById('qrPayBox');
+  if(qrBox && !document.getElementById('depPhotoInp')){
+    let utrInp = document.getElementById('depUtr');
+    let fDiv = document.createElement('div');
+    fDiv.innerHTML = '<div style="font-size:12px;font-weight:800;color:#0f172a;text-align:left;margin:4px 0">📸 पेमेंट स्क्रीनशॉट फ़ोटो अपलोड करें (अनिवार्य):</div><input id="depPhotoInp" type="file" accept="image/*" style="background:#fff;padding:7px">';
+    utrInp.parentNode.insertBefore(fDiv, utrInp.nextSibling);
+  }
+
+  window.submitDepositProof = async () => {
+    if(!U) return alert('🔒 पहले लॉगिन करें!');
+    let amt = Number((document.getElementById('depAmt').value || '').trim());
+    let payer = (document.getElementById('depPayer').value || '').trim();
+    let utr = (document.getElementById('depUtr').value || '').trim();
+    if(!amt || amt < 100) return alert('❌ कृपया पहले राशि भरकर Proceed दबाएं!');
+    if(payer.length < 3) return alert('❌ जिस बैंक खाते से पैसे भेजे उसका पूरा नाम लिखें!');
+    if(!/^\d{12}$/.test(utr) || /^(\d)\1{11}$/.test(utr) || utr === '123456789012' || utr === '012345678901'){
+      return alert('❌ नकली या गलत UTR स्वीकार नहीं होगा! कृपया असली पेमेंट का 12-अंकों का UTR नंबर डालें।');
+    }
+    let imgObj;
+    try { imgObj = await readCleanImg(document.getElementById('depPhotoInp').files[0]); }
+    catch(err){ return alert(err); }
+
+    let allDeps = await gJ('deposits');
+    if(allDeps && Object.values(allDeps).some(d => String(d.utr) === utr)){
+      return alert('🚫 यह 12-अंकों का UTR नंबर पहले ही इस्तेमाल हो चुका है! असली पेमेंट का नया UTR डालें।');
+    }
+    let kycName = (U.n || '').trim();
+    let nameMatch = kycName.toLowerCase() === payer.toLowerCase();
+    await postJ('deposits', { m:U.m, n:kycName, payer, nameMatch, amt, utr, proofImg:imgObj, st:'Pending', time:nowStr(), ts:Date.now() });
+    clearInterval(qrInt);
+    document.getElementById('qrPayBox').style.display = 'none';
+    document.getElementById('depAmt').value = ''; document.getElementById('depUtr').value = ''; document.getElementById('depPayer').value = '';
+    if(!nameMatch) alert('⚠️ चेतावनी: आपका पेमेंट बैंक नाम (' + payer + ') और KYC नाम (' + kycName + ') अलग है! इसकी रिपोर्ट Admin Panel को भेज दी गई है।');
+    else alert('✅ पेमेंट प्रूफ (UTR + स्क्रीनशॉट) सफलतापूर्वक सबमिट हो गया! Admin जाँच के बाद Coins जुड़ जाएंगे।');
+  };
+
+  // 2. सख्त KYC फॉर्म (Mobile + Name + 12-अंकों का Aadhaar + Gmail + Front & Back Photo + 1 बार के बाद लॉक)
+  let profCard = document.querySelector('#p-profile .card');
+  if(profCard){
+    profCard.innerHTML = `<h3>🛡️ Complete KYC Verification</h3>
+      <p style="font-size:13px;margin-bottom:8px"><b>Mobile:</b> <span id="prMob">-</span> | <b>KYC Status:</b> <span id="prKyc" style="color:#0284c7;font-weight:800">Pending</span></p>
+      <div id="kycLockedBox" style="display:none;background:#f0fdf4;border:1px solid #16a34a;padding:12px;border-radius:10px;font-size:13px;color:#15803d;font-weight:800;margin-bottom:10px"></div>
+      <div id="kycFormBox">
+        <input id="prName" type="text" placeholder="पूरा नाम (बैंक खाते / आधार के अनुसार)">
+        <input id="prAadhaar" type="tel" maxlength="12" placeholder="12-अंकों का आधार नंबर (Aadhaar Number)">
+        <input id="prGmail" type="email" placeholder="आपका Gmail पता (जैसे name@gmail.com)">
+        <div style="font-size:12px;font-weight:800;margin:4px 0">🪪 आधार कार्ड आगे का फ़ोटो (Front Photo):</div>
+        <input id="kycFrontInp" type="file" accept="image/*" style="padding:7px">
+        <div style="font-size:12px;font-weight:800;margin:4px 0">🪪 आधार कार्ड पीछे का फ़ोटो (Back Photo):</div>
+        <input id="kycBackInp" type="file" accept="image/*" style="padding:7px">
+        <button class="btn-g" onclick="submitFullKyc()">Submit KYC Documents ✅</button>
+      </div>
+      <button class="btn-r" style="margin-top:12px" onclick="logoutUser()">🚪 LOG OUT</button>`;
+  }
+
+  const origSync = window.syncUserUI;
+  window.syncUserUI = async () => {
+    await origSync();
+    if(!U) return;
+    let wdAv = document.getElementById('wdAvail'); if(wdAv) wdAv.innerText = U.c || 0;
+    let locked = (U.kyc === 'Submitted' || U.kyc === 'Approved');
+    let fb = document.getElementById('kycFormBox'), lb = document.getElementById('kycLockedBox');
+    if(fb && lb){
+      fb.style.display = locked ? 'none' : 'block';
+      lb.style.display = locked ? 'block' : 'none';
+      if(locked) lb.innerHTML = '✅ आपकी KYC (' + U.kyc + ') पूरी तरह जमा हो चुकी है और सारे डॉक्यूमेंट Admin Panel के पास सुरक्षित हैं। अब दोबारा KYC फॉर्म नहीं खुलेगा।<br><small>नाम: ' + U.n + ' | आधार: XXXX-XXXX-' + String(U.aadhaar||'').slice(-4) + ' | Gmail: ' + (U.gmail||'') + '</small>';
+    }
+  };
+
+  window.submitFullKyc = async () => {
+    let n = document.getElementById('prName').value.trim();
+    let aadhaar = document.getElementById('prAadhaar').value.trim();
+    let gmail = document.getElementById('prGmail').value.trim().toLowerCase();
+    if(n.length < 3) return alert('❌ कृपया आधार कार्ड वाला पूरा नाम लिखें!');
+    if(!/^\d{12}$/.test(aadhaar) || /^(\d)\1{11}$/.test(aadhaar)) return alert('❌ कृपया सही 12-अंकों का आधार नंबर डालें!');
+    if(!/^[a-z0-9._%+-]+@gmail\.com$/.test(gmail)) return alert('❌ कृपया सही Gmail पता (@gmail.com) डालें!');
+    let fImg, bImg;
+    try {
+      fImg = await readCleanImg(document.getElementById('kycFrontInp').files[0]);
+      bImg = await readCleanImg(document.getElementById('kycBackInp').files[0]);
+    } catch(err){ return alert('❌ कृपया आधार कार्ड के दोनों साइड (Front और Back) के साफ़ फ़ोटो अपलोड करें!'); }
+    await pJ('users/' + U.m, { n, aadhaar, gmail, kyc:'Submitted', kycTime:nowStr() });
+    await pJ('kycDocs/' + U.m, { m:U.m, n, aadhaar, gmail, frontImg:fImg, backImg:bImg, time:nowStr() });
+    await syncUserUI();
+    alert('✅ आपके सारे KYC डॉक्यूमेंट वेरीफ़ाई होकर Admin Panel को भेज दिए गए हैं!');
+  };
+
+  // 3. Withdraw नियम: ₹2000 तक QR Code फ़ोटो / ₹2000 से ऊपर Bank Account + 5 घंटे का लॉक + Cancel पर Coins वापस
+  let wdCard = document.querySelectorAll('#p-wallet .card')[1];
+  if(wdCard){
+    wdCard.innerHTML = `<h3>💸 Withdraw Coins (₹2000 तक QR / ₹2000+ Bank)</h3>
+      <div style="font-size:12px;color:#16a34a;font-weight:800;margin-bottom:8px">उपलब्ध Coins Balance: ₹<span id="wdAvail">${U?U.c:0}</span> (Min ₹100)</div>
+      <div id="wdCoolMsg" style="display:none;background:#fef3c7;color:#92400e;padding:10px;border-radius:10px;font-size:12px;font-weight:800;margin-bottom:8px"></div>
+      <input id="wdAmt" type="tel" oninput="toggleWdMode()" placeholder="Withdraw Amount ₹ (Min ₹100)">
+      <div id="wdQrFields">
+        <div style="font-size:11px;color:#0284c7;font-weight:800;margin-bottom:6px">📲 ₹2000 तक QR Code Withdraw: अपना नाम व QR Code फ़ोटो अपलोड करें</div>
+        <input id="wdQrName" type="text" placeholder="आपका पूरा नाम (KYC के अनुसार)">
+        <input id="wdQrPhotoInp" type="file" accept="image/*" style="padding:7px">
+      </div>
+      <div id="wdBankFields" style="display:none">
+        <div style="font-size:11px;color:#16a34a;font-weight:800;margin-bottom:6px">🏦 ₹2000 से ऊपर Bank Account Withdraw अनिवार्य है:</div>
+        <input id="wdHolder" type="text" placeholder="Account Holder Name (KYC के अनुसार)">
+        <input id="wdAcc" type="tel" placeholder="Bank Account Number">
+        <input id="wdAcc2" type="tel" placeholder="Confirm Bank Account Number">
+        <input id="wdIfsc" type="text" placeholder="IFSC Code (जैसे PUNB0123456)" style="text-transform:uppercase">
+      </div>
+      <button id="wdSubmitBtn" class="btn-b" onclick="reqSmartWithdraw()">Submit Withdraw Request 💸</button>`;
+  }
+
+  window.toggleWdMode = () => {
+    let a = Number((document.getElementById('wdAmt').value || '').trim()) || 0;
+    document.getElementById('wdQrFields').style.display = (a > 2000) ? 'none' : 'block';
+    document.getElementById('wdBankFields').style.display = (a > 2000) ? 'block' : 'none';
+  };
+
+  window.reqSmartWithdraw = async () => {
+    if(!U) return alert('🔒 पहले लॉगिन करें!');
+    if(!U.kyc || U.kyc === 'Pending'){
+      alert('🛡️ Withdraw लेने के लिए पहले अपनी Profile & KYC पूरी करना अनिवार्य है!');
+      return goPage('profile');
+    }
+    let lastWd = Number(U.lastWdTs || 0);
+    let waitMs = (5 * 60 * 60 * 1000) - (Date.now() - lastWd);
+    if(lastWd && waitMs > 0){
+      let hrs = Math.floor(waitMs / 3600000), mins = Math.ceil((waitMs % 3600000) / 60000);
+      return alert('⏳ आप एक बार Withdraw लगा चुके हैं! अगला Withdraw ' + hrs + ' घंटे ' + mins + ' मिनट बाद खुलेगा।');
+    }
+    let bal = Number(U.c || 0);
+    let amt = Number((document.getElementById('wdAmt').value || '').trim());
+    if(bal < 100) return alert('❌ आपके वॉलेट में कम से कम ₹100 Coins होने चाहिए!');
+    if(!amt || amt < 100 || amt > bal) return alert('❌ कृपया अपने उपलब्ध Coins Balance (₹' + bal + ') के अंदर सही राशि डालें!');
+
+    if(amt <= 2000){
+      let qName = (document.getElementById('wdQrName').value || '').trim();
+      if(qName.toLowerCase() !== (U.n || '').toLowerCase().trim()) return alert('⚠️ नाम (' + qName + ') और आपका KYC नाम (' + U.n + ') एक जैसा होना अनिवार्य है!');
+      let qrImg;
+      try { qrImg = await readCleanImg(document.getElementById('wdQrPhotoInp').files[0]); }
+      catch(err){ return alert('❌ कृपया अपना साफ़ QR Code फ़ोटो अपलोड करें!'); }
+      await pJ('users/' + U.m, { c: bal - amt, lastWdTs: Date.now() });
+      await postJ('withdrawals', { m:U.m, n:U.n, mode:'QR', amt, holder:qName, qrImg, st:'Pending', time:nowStr(), ts:Date.now() });
+    } else {
+      let holder = (document.getElementById('wdHolder').value || '').trim();
+      let acc = (document.getElementById('wdAcc').value || '').trim();
+      let acc2 = (document.getElementById('wdAcc2').value || '').trim();
+           let ifsc = (document.getElementById('wdIfsc').value || '').trim().toUpperCase();
+      if(holder.toLowerCase() !== (U.n || '').toLowerCase().trim()) return alert('⚠️ Account Holder Name (' + holder + ') और आपका KYC नाम (' + U.n + ') एक जैसा होना अनिवार्य है!');
+      if(!/^\d{9,18}$/.test(acc) || acc !== acc2) return alert('❌ दोनों Bank Account Number सही और एक जैसे डालें!');
+      if(!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) return alert('❌ कृपया सही 11-अंकों का IFSC Code डालें!');
+      await pJ('users/' + U.m, { c: bal - amt, lastWdTs: Date.now() });
+      await postJ('withdrawals', { m:U.m, n:U.n, mode:'BANK', amt, holder, acc, ifsc, st:'Pending', time:nowStr(), ts:Date.now() });
+    }
+    document.getElementById('wdAmt').value = '';
+    await syncUserUI();
+    alert('✅ Withdraw Request भेज दी गई है और ₹' + amt + ' Coins कट गए हैं! (अगला Withdraw 5 घंटे बाद खुलेगा)');
+  };
+
+  // 4. अलग-अलग History (Deposit | Won | Loss | Withdraw | Bonus | Penalty) तारीख व समय के साथ
+  let hTabs = document.getElementById('histTabs');
+  if(hTabs){
+    hTabs.innerHTML = `<button class="tab-pill active" data-cat="DEPOSIT" onclick="setHistFilter('DEPOSIT')">Deposit</button>
+      <button class="tab-pill" data-cat="WON" onclick="setHistFilter('WON')">Won 🏆</button>
+      <button class="tab-pill" data-cat="LOSS" onclick="setHistFilter('LOSS')">Loss ❌</button>
+      <button class="tab-pill" data-cat="WITHDRAW" onclick="setHistFilter('WITHDRAW')">Withdraw</button>
+      <button class="tab-pill" data-cat="BONUS" onclick="setHistFilter('BONUS')">Bonus</button>
+      <button class="tab-pill" data-cat="PENALTY" onclick="setHistFilter('PENALTY')">Penalty</button>`;
+  }
+
+  window.loadHistory = async () => {
+    if(!U) return;
+    let body = document.getElementById('histBody'); body.innerHTML = '⏳ लोड हो रहा है...';
+    let [deps, wds, txns] = await Promise.all([gJ('deposits'), gJ('withdrawals'), gJ('txns/' + U.m)]);
+    let list = [];
+    if(deps) Object.values(deps).forEach(d => { if(String(d.m)===String(U.m) && d.st!=='Approved') list.push({cat:'DEPOSIT',title:'💰 Deposit ('+d.st+')',amt:d.amt,sign:'+',time:d.time||'',ts:d.ts||0}); });
+    if(wds) Object.values(wds).forEach(w => { if(String(w.m)===String(U.m)) list.push({cat:'WITHDRAW',title:'💸 Withdraw ('+(w.mode||'BANK')+' • '+w.st+')',amt:w.amt,sign:'-',time:w.time||'',ts:w.ts||0}); });
+    if(txns) Object.values(txns).forEach(t => list.push(t));
+    list.sort((a,b) => (Number(b.ts)||0) - (Number(a.ts)||0));
+    allHistCache = list; renderHist();
+  };
+
+  // 5. पूरा स्थायी Owner Admin Panel (सारे डॉक्यूमेंट व फ़ोटो हमेशा सुरक्षित + Cancel Withdraw पर Coins वापस)
+  window.loadAdmin = async () => {
+    let [deps, wds, bats, users, kycs] = await Promise.all([gJ('deposits'), gJ('withdrawals'), gJ('battles'), gJ('users'), gJ('kycDocs')]);
+    let uList = users ? Object.values(users) : [];
+    let kList = kycs ? Object.values(kycs) : [];
+    let html = `<div style="background:#0f172a;color:#fff;padding:10px;border-radius:10px;margin-bottom:12px;font-size:13px;font-weight:800">👥 कुल खिलाड़ी: ${uList.length} | 🪪 कुल KYC डॉक्यूमेंट: ${kList.length}</div>`;
+
+    html += '<h4 style="margin:8px 0;color:#dc2626">⚖️ Match Results & Ludo Screenshot Audit</h4>';
+    if(bats) Object.entries(bats).reverse().forEach(([id, b]) => {
+      if(b.st === 'dispute'){
+        let p1Img = b.cProofImg ? `<div style="margin:6px 0"><small><b>${b.cN} Screenshot</b> (${b.cProofImg.w}x${b.cProofImg.h}, ${b.cProofImg.kb}KB, समय: ${b.cProofImg.durMin} मिनट):</small><br><img src="${b.cProofImg.data}" style="width:100%;max-height:240px;object-fit:contain;border:1px solid #cbd5e1;border-radius:8px"></div>` : '';
+        let p2Img = b.jProofImg ? `<div style="margin:6px 0"><small><b>${b.jN} Screenshot</b> (${b.jProofImg.w}x${b.jProofImg.h}, ${b.jProofImg.kb}KB, समय: ${b.jProofImg.durMin} मिनट):</small><br><img src="${b.jProofImg.data}" style="width:100%;max-height:240px;object-fit:contain;border:1px solid #cbd5e1;border-radius:8px"></div>` : '';
+        html += `<div class="b-card" style="border-color:#dc2626">
+          <b>${b.cN} (${b.cM}) VS ${b.jN} (${b.jM})</b> • Entry ₹${b.amt} • Prize ₹${b.prize}<br>
+          <small>P1: <b>${b.cRes||'Pending'}</b> | P2: <b>${b.jRes||'Pending'}</b></small>${p1Img}${p2Img}
+          <div style="display:flex;gap:5px;margin-top:8px">
+            <button class="btn-g" onclick="finishMatchCoins('${id}',${JSON.stringify(b).replace(/"/g,'&quot;')},'${b.cM}','${b.cN}').then(loadAdmin)">Win: ${b.cN} 🏆</button>
+            <button class="btn-b" onclick="finishMatchCoins('${id}',${JSON.stringify(b).replace(/"/g,'&quot;')},'${b.jM}','${b.jN}').then(loadAdmin)">Win: ${b.jN} 🏆</button>
+            <button class="btn-r" onclick="adminRefundBattle('${id}')">Cancel Refund</button>
+          </div>
+        </div>`;
+      }
+    });
+
+    html += '<h4 style="margin:10px 0 6px">💰 Pending Deposits (KYC नाम मिलान व फ़ोटो सहित)</h4>';
+    if(deps) Object.entries(deps).reverse().forEach(([id, d]) => {
+      if(d.st === 'Pending'){
+        let mismatch = d.payer && String(d.n||'').toLowerCase().trim() !== String(d.payer||'').toLowerCase().trim();
+        let dImg = d.proofImg ? `<img src="${d.proofImg.data}" style="width:100%;max-height:220px;object-fit:contain;margin-top:6px;border-radius:8px;border:1px solid #cbd5e1">` : '';
+        html += `<div class="b-card" style="border-color:${mismatch?'#dc2626':'#cbd5e1'}">
+          <b>KYC नाम: ${d.n} (${d.m})</b><br>
+          <span style="color:${mismatch?'#dc2626':'#16a34a'};font-weight:800">पेमेंट बैंक नाम: ${d.payer || '-'} ${mismatch?'⚠️ नाम अलग है!':'✅ नाम मैच'}</span><br>
+          राशि: <b>₹${d.amt}</b> • UTR: <b>${d.utr}</b>${dImg}
+          <div style="display:flex;gap:6px;margin-top:8px">
+            <button class="btn-g" onclick="approveDep('${id}','${d.m}',${d.amt})">Approve ✅</button>
+            <button class="btn-r" onclick="pJ('deposits/${id}',{st:'Rejected'}).then(loadAdmin)">Reject</button>
+            ${mismatch ? `<button class="btn-d" onclick="pJ('users/${d.m}',{blocked:true}).then(()=>{alert('🚫 ID Block!');loadAdmin();})">Block ID 🚫</button>` : ''}
+          </div>
+        </div>`;
+      }
+    });
+
+    html += '<h4 style="margin:10px 0 6px">💸 Pending Withdrawals (QR व Bank दोनों)</h4>';
+    if(wds) Object.entries(wds).reverse().forEach(([id, w]) => {
+      if(w.st === 'Pending'){
+        let qImg = w.qrImg ? `<img src="${w.qrImg.data}" style="width:180px;height:180px;object-fit:contain;display:block;margin:6px auto;border-radius:8px;border:1px solid #cbd5e1">` : '';
+        let det = w.mode === 'QR' ? `Mode: <b>QR Code (₹2000 तक)</b> • Name: <b>${w.holder}</b>${qImg}` : `Mode: <b>Bank Account</b> • A/c Holder: <b>${w.holder||w.n}</b><br>A/c No: <b>${w.acc||w.det}</b> • IFSC: <b>${w.ifsc||''}</b>`;
+        html += `<div class="b-card"><b>${w.n} (${w.m})</b> • <b>₹${w.amt}</b><br>${det}
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn-g" onclick="pJ('withdrawals/${id}',{st:'Paid'}).then(loadAdmin)">Mark Paid ✅</button>
+            <button class="btn-r" onclick="cancelWithdrawRefund('${id}','${w.m}',${w.amt})">Cancel & Refund Coins ↩️</button>
+          </div>
+        </div>`;
+      }
+    });
+
+    html += '<h4 style="margin:12px 0 6px">🪪 All Saved KYC Documents (सदा के लिए सुरक्षित)</h4>';
+    kList.forEach(k => {
+      html += `<div class="b-card"><b>${k.n} (${k.m})</b><br>Aadhaar: <b>${k.aadhaar}</b> | Gmail: <b>${k.gmail}</b><br>
+        <div style="display:flex;gap:6px;margin-top:6px">
+          ${k.frontImg ? `<img src="${k.frontImg.data}" style="width:48%;max-height:130px;object-fit:contain;border:1px solid #cbd5e1;border-radius:6px">` : ''}
+          ${k.backImg ? `<img src="${k.backImg.data}" style="width:48%;max-height:130px;object-fit:contain;border:1px solid #cbd5e1;border-radius:6px">` : ''}
+        </div>
+        <button class="btn-g" style="margin-top:6px;padding:7px;font-size:12px" onclick="pJ('users/${k.m}',{kyc:'Approved'}).then(()=>{alert('✅ KYC Approved!');loadAdmin();})">Approve KYC ✅</button>
+      </div>`;
+    });
+
+    html += '<h4 style="margin:12px 0 6px">👥 All Registered Users & Wallet Control</h4>';
+    uList.forEach(u => {
+      if(!u || !u.m) return;
+      html += `<div class="b-card">
+        <div style="display:flex;justify-content:space-between"><b>${u.n || 'Player'} (${u.m})</b><span style="font-size:11px;font-weight:800;color:${u.blocked?'#dc2626':'#16a34a'}">${u.blocked?'🚫 BLOCKED':'✅ ACTIVE'}</span></div>
+        <div style="font-size:12px;margin:4px 0">🪙 Coins: <b>₹${u.c||0}</b> | KYC: <b>${u.kyc||'Pending'}</b> | PIN: <b>${u.pin||'-'}</b></div>
+        <div style="display:flex;gap:5px;margin-top:6px">
+          <button class="btn-g" style="padding:7px;font-size:12px" onclick="admAddDeposit('${u.m}')">+ Add Coins</button>
+          <button class="btn-r" style="padding:7px;font-size:12px" onclick="admAdjWallet('${u.m}','c',-1)">- Penalty</button>
+          <button class="btn-d" style="padding:7px;font-size:12px" onclick="pJ('users/${u.m}',{blocked:${!u.blocked}}).then(loadAdmin)">${u.blocked?'Unblock':'Block'}</button>
+        </div>
+      </div>`;
+    });
+    document.getElementById('admContent').innerHTML = html;
+  };
+
+  window.admAddDeposit = async (mob) => {
+    let val = Number(prompt('खिलाड़ी के वॉलेट में कितने ₹ Coins जोड़ने हैं?'));
+    if(!val || val <= 0) return;
+    let u = await gJ('users/' + mob);
+    await pJ('users/' + mob, { c: Number(u.c||0) + val });
+    await addLog(mob, 'DEPOSIT', '✅ Coins Added by Admin', val, '+');
+    alert('✅ ₹' + val + ' Coins जोड़ दिए गए (Deposit History में दिखेगा)!'); loadAdmin();
+  };
+
+  window.cancelWithdrawRefund = async (id, mob, amt) => {
+    await pJ('withdrawals/' + id, { st:'Cancelled' });
+    let u = await gJ('users/' + mob);
+        await pJ('users/' + mob, { c: Number(u.c||0) + Number(amt), lastWdTs: 0 });
+    await addLog(mob, 'DEPOSIT', '↩️ Withdraw Cancelled Coins Refund', amt, '+');
+    alert('✅ Withdraw रद्द करके ₹' + amt + ' Coins खिलाड़ी के वॉलेट में वापस जोड़ दिए गए!'); loadAdmin();
+  };
+})();
+</script>
