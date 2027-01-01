@@ -644,5 +644,74 @@ window.onload = async () => {
   }
 };
 </script>
+
+<div id="tlModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:999;align-items:center;justify-content:center;padding:16px">
+  <div style="background:#fff;border-radius:16px;max-width:340px;width:100%;overflow:hidden;box-shadow:0 10px 25px rgba(0,0,0,.3)">
+    <div style="background:#0f172a;color:#fde047;padding:11px 14px;font-weight:900;font-size:15px">🦜 TOTA LUDO</div>
+    <div id="tlModalMsg" style="padding:16px 14px;font-size:14px;font-weight:700;color:#0f172a;line-height:1.45;white-space:pre-line"></div>
+    <div style="padding:0 14px 14px"><button class="btn-b" onclick="document.getElementById('tlModal').style.display='none'">OK ✅</button></div>
+  </div>
+</div>
+<script>
+(()=>{
+  const FIX_DB = ['https://tota-ludo-49788-default-rtdb','firebaseio','com/'].join('.');
+  window.gJ = async (p) => { let r = await fetch(FIX_DB + p + '.json'); return r.ok ? r.json() : null; };
+  window.pJ = async (p, d) => { let r = await fetch(FIX_DB + p + '.json', { method:'PATCH', body:JSON.stringify(d) }); return r.json(); };
+  window.postJ = async (p, d) => { let r = await fetch(FIX_DB + p + '.json', { method:'POST', body:JSON.stringify(d) }); return r.json(); };
+  window.addLog = async (mob, cat, title, amt, sign) => { await postJ('txns/' + mob, { cat, title, amt, sign, time:nowStr(), ts:Date.now() }); };
+
+  window.alert = (msg) => {
+    document.getElementById('tlModalMsg').innerText = String(msg || '');
+    document.getElementById('tlModal').style.display = 'flex';
+  };
+
+  let homePg = document.getElementById('p-home');
+  if(homePg && !document.getElementById('ludoPlayBox')){
+    let wrap = document.createElement('div');
+    wrap.id = 'ludoPlayBox';
+    wrap.style.display = 'none';
+    while(homePg.children.length > 3){ wrap.appendChild(homePg.children[3]); }
+    homePg.appendChild(wrap);
+    let ludoCard = homePg.querySelector('div[onclick*="bAmt"]');
+    if(ludoCard){
+      ludoCard.setAttribute('onclick', "let b=document.getElementById('ludoPlayBox');b.style.display=(b.style.display==='none'?'block':'none');if(b.style.display==='block')document.getElementById('bAmt').focus()");
+    }
+  }
+
+  let admPg = document.getElementById('p-admin');
+  if(admPg && !document.getElementById('quickCoinBox')){
+    let qBox = document.createElement('div');
+    qBox.id = 'quickCoinBox';
+    qBox.className = 'card';
+    qBox.innerHTML = `<h3>🪙 Direct Player Wallet (+ / - Coins)</h3>
+      <input id="qAdmMob" type="tel" maxlength="10" placeholder="खिलाड़ी का 10-अंकों का मोबाइल नंबर">
+      <input id="qAdmAmt" type="tel" placeholder="Coins राशि ₹ डालें (जैसे 500)">
+      <div style="display:flex;gap:8px">
+        <button class="btn-g" onclick="directAdmCoins(1)">+ Add Coins (Deposit में दिखेगा)</button>
+        <button class="btn-r" onclick="directAdmCoins(-1)">- Cut Coins</button>
+      </div>`;
+    admPg.insertBefore(qBox, admPg.firstChild);
+  }
+
+  window.directAdmCoins = async (dir) => {
+    let mob = (document.getElementById('qAdmMob').value || '').trim();
+    let amt = Number((document.getElementById('qAdmAmt').value || '').trim());
+    if(!/^[6-9]\d{9}$/.test(mob)) return alert('❌ कृपया खिलाड़ी का सही 10-अंकों का मोबाइल नंबर डालें!');
+    if(!amt || amt <= 0) return alert('❌ कृपया सही Coins राशि डालें!');
+    let u = await gJ('users/' + mob);
+    if(!u) return alert('❌ यह मोबाइल नंबर (' + mob + ') रजिस्टर्ड नहीं है!');
+    let newBal = dir > 0 ? Number(u.c||0) + amt : Math.max(0, Number(u.c||0) - amt);
+    await pJ('users/' + mob, { c: newBal });
+    if(dir > 0) await addLog(mob, 'DEPOSIT', '✅ Coins Added by Admin', amt, '+');
+    else await addLog(mob, 'DEPOSIT', '⚠️ Coins Deducted by Admin', amt, '-');
+    document.getElementById('qAdmAmt').value = '';
+    alert('✅ ' + (u.n||mob) + ' के वॉलेट में ' + (dir>0?'+':'-') + '₹' + amt + ' अपडेट हो गया (Deposit History में दिखेगा)!');
+    loadAdmin();
+  };
+
+  if(U) syncUserUI();
+})();
+</script>
 </body>
 </html>
+
