@@ -1216,8 +1216,129 @@ setInterval(() => {
   if(document.getElementById('p-ludo')?.classList.contains('active')) refreshBattles();
 }, 6000);
 </script>
+
+<!-- 1. पहले फ़ोटो जैसा LOSS कन्फर्मेशन पॉप-अप -->
+<div id="lostModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:995;align-items:center;justify-content:center;padding:16px">
+  <div style="background:#fff;border-radius:16px;max-width:340px;width:100%;padding:18px 16px;text-align:center;position:relative;box-shadow:0 10px 25px rgba(0,0,0,.3)">
+    <div onclick="document.getElementById('lostModal').style.display='none'" style="position:absolute;top:10px;right:14px;font-size:20px;font-weight:900;color:#64748b;cursor:pointer">✕</div>
+    <div style="font-size:16px;font-weight:900;color:#0f172a;margin-top:10px;line-height:1.45">Are you sure you Lost this game?<br>क्या आप निश्चित हैं कि आप यह गेम हार गए हैं?</div>
+    <label style="display:inline-flex;align-items:center;gap:8px;margin:14px 0;font-size:14px;font-weight:800;color:#1e3a8a;cursor:pointer">
+      <input type="checkbox" id="lostConfirmChk" style="width:18px;height:18px;margin:0"> Yes, I Confirm
+    </label>
+    <button onclick="confirmLostSubmit()" style="background:#f47280;color:#fff;padding:11px;border-radius:10px;font-size:15px;font-weight:900;margin-bottom:8px">Yes, I Lost</button>
+    <button onclick="document.getElementById('lostModal').style.display='none'" style="background:#fff;color:#0f172a;border:1.5px solid #cbd5e1;padding:10px;border-radius:10px;font-size:14px;font-weight:800">No</button>
+  </div>
+</div>
+
+<!-- 2. दूसरे फ़ोटो जैसा CANCEL कारण चुनने का पॉप-अप -->
+<div id="cancelModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:995;align-items:center;justify-content:center;padding:16px">
+  <div style="background:#fff;border-radius:16px;max-width:350px;width:100%;padding:18px 14px;text-align:center;position:relative;box-shadow:0 10px 25px rgba(0,0,0,.3)">
+    <div onclick="document.getElementById('cancelModal').style.display='none'" style="position:absolute;top:10px;right:14px;font-size:20px;font-weight:900;color:#64748b;cursor:pointer">✕</div>
+    <div style="font-size:16px;font-weight:900;color:#1e3a8a;margin-top:8px">We would like to know more</div>
+    <div style="font-size:13px;font-weight:700;color:#475569;margin:4px 0 12px">Select Reason for cancelling</div>
+    <div id="cancelReasonsWrap" style="display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-bottom:14px">
+      <button type="button" class="c-rsn" onclick="pickCancelReason(this)">No Room code</button>
+      <button type="button" class="c-rsn" onclick="pickCancelReason(this)">Not joined</button>
+      <button type="button" class="c-rsn" onclick="pickCancelReason(this)">Not Playing</button>
+      <button type="button" class="c-rsn" onclick="pickCancelReason(this)">Dont Want to Play</button>
+      <button type="button" class="c-rsn" onclick="pickCancelReason(this)">Opponent Abusing</button>
+      <button type="button" class="c-rsn" onclick="pickCancelReason(this)">Game not Started</button>
+      <button type="button" class="c-rsn" onclick="pickCancelReason(this)">Others</button>
+    </div>
+    <button onclick="confirmCancelSubmit()" style="background:#ef233c;color:#fff;padding:11px;border-radius:10px;font-size:15px;font-weight:900">Submit</button>
+  </div>
+</div>
+
+<style>
+.c-rsn{width:auto;background:#073b4c;color:#fff;padding:7px 12px;border-radius:20px;font-size:12px;font-weight:800;border:2px solid transparent}
+.c-rsn.sel{background:#ef233c;border-color:#0f172a}
+</style>
+
+<script>
+(()=>{
+  window.selCancelReason = '';
+  window.pickCancelReason = (btn) => {
+    document.querySelectorAll('.c-rsn').forEach(x => x.classList.remove('sel'));
+    btn.classList.add('sel');
+    window.selCancelReason = btn.innerText;
+  };
+
+  document.querySelectorAll('#p-room button').forEach(b => {
+    let oc = b.getAttribute('onclick') || '';
+    if(oc.includes('LOSS')){
+      b.removeAttribute('onclick');
+      b.onclick = () => {
+        document.getElementById('lostConfirmChk').checked = false;
+        document.getElementById('lostModal').style.display = 'flex';
+      };
+    } else if(oc.includes('CANCEL')){
+      b.removeAttribute('onclick');
+      b.onclick = () => {
+        window.selCancelReason = '';
+        document.querySelectorAll('.c-rsn').forEach(x => x.classList.remove('sel'));
+        document.getElementById('cancelModal').style.display = 'flex';
+      };
+    }
+  });
+
+  window.confirmLostSubmit = async () => {
+    if(!document.getElementById('lostConfirmChk').checked) return alert('⚠️ कृपया पहले "Yes, I Confirm" बॉक्स पर टिक करें!');
+    document.getElementById('lostModal').style.display = 'none';
+    let b = await gJ('battles/' + curRoomId);
+    if(!b || b.st === 'completed' || b.st === 'cancelled') return alert('ℹ️ यह मैच पहले ही क्लियर हो चुका है!');
+    let isCreator = (String(b.cM) === String(U.m));
+    let winMob = isCreator ? b.jM : b.cM;
+    let winName = isCreator ? b.jN : b.cN;
+    let loseMob = U.m;
+    let loseName = U.n;
+    let prize = Number(b.prize || 0);
+    let amt = Number(b.amt || 0);
+
+    let wu = await gJ('users/' + winMob);
+    if(wu){
+      await pJ('users/' + winMob, { c: Number(wu.c||0) + prize });
+      await addLog(winMob, 'WON', `🏆 Won vs ${loseName} (Opponent Lost)`, prize, '+');
+    }
+    await addLog(loseMob, 'LOSS', `❌ Lost vs ${winName}`, amt, '-');
+    let upd = isCreator ? { cRes:'LOSS', st:'completed', winM:winMob } : { jRes:'LOSS', st:'completed', winM:winMob };
+    await pJ('battles/' + curRoomId, upd);
+    await syncUserUI();
+    alert(`✅ आपने हार स्वीकार की। सामने वाले खिलाड़ी (${winName}) के वॉलेट में तुरंत ₹${prize} Coins जुड़ गए हैं!`);
+    goPage('ludo'); refreshBattles();
+  };
+
+  window.confirmCancelSubmit = async () => {
+    if(!window.selCancelReason) return alert('⚠️ कृपया कैंसिल करने का कोई एक कारण चुनें!');
+    document.getElementById('cancelModal').style.display = 'none';
+    let b = await gJ('battles/' + curRoomId);
+    if(!b || b.st === 'completed' || b.st === 'cancelled') return alert('ℹ️ यह मैच पहले ही क्लियर हो चुका है!');
+    let isCreator = (String(b.cM) === String(U.m));
+    let myKey = isCreator ? 'cRes' : 'jRes';
+    let oppRes = isCreator ? b.jRes : b.cRes;
+    let rsnKey = isCreator ? 'cCancelReason' : 'jCancelReason';
+
+    if(oppRes === 'CANCEL'){
+      let amt = Number(b.amt || 0);
+      let [cu, ju] = await Promise.all([gJ('users/' + b.cM), gJ('users/' + b.jM)]);
+      if(cu) await pJ('users/' + b.cM, { c: Number(cu.c||0) + amt });
+      if(ju) await pJ('users/' + b.jM, { c: Number(ju.c||0) + amt });
+      await addLog(b.cM, 'DEPOSIT', `🔄 Match Cancelled Refund (Both Agreed)`, amt, '+');
+      await addLog(b.jM, 'DEPOSIT', `🔄 Match Cancelled Refund (Both Agreed)`, amt, '+');
+      await pJ('battles/' + curRoomId, { [myKey]:'CANCEL', [rsnKey]:window.selCancelReason, st:'cancelled' });
+      await syncUserUI();
+      alert(`✅ दोनों खिलाड़ियों ने Cancel चुना! दोनों के वॉलेट में ₹${amt} Coins वापस जुड़ गए हैं।`);
+      goPage('ludo'); refreshBattles();
+    } else {
+      await pJ('battles/' + curRoomId, { [myKey]:'CANCEL', [rsnKey]:window.selCancelReason, st:'dispute' });
+      alert('✅ आपकी Cancel रिक्वेस्ट (' + window.selCancelReason + ') Admin Panel को भेज दी गई है! यदि दूसरा खिलाड़ी भी Cancel चुनेगा तो दोनों को तुरंत Coins वापस मिल जाएंगे।');
+      openRoom(curRoomId);
+    }
+  };
+})();
+</script>
 </body>
 </html>
+
 
 
 
