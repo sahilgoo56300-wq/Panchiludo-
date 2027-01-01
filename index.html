@@ -1208,8 +1208,17 @@ window.openRoom = async (id) => {
   }
 };
 </script>
+
+<script>
+for(let i = 1; i < 9999; i++) clearInterval(i);
+setInterval(() => {
+  if(typeof checkMaintLock === 'function') checkMaintLock();
+  if(document.getElementById('p-ludo')?.classList.contains('active')) refreshBattles();
+}, 6000);
+</script>
 </body>
 </html>
+
 
 
 
