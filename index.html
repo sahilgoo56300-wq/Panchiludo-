@@ -830,8 +830,38 @@ window.onload = async () => {
   };
 })();
 </script>
+<div id="p-ludo" class="page">
+  <button class="btn-d" style="width:auto;padding:7px 14px;margin-bottom:10px" onclick="goPage('home')">← Back to Home</button>
+  <div id="ludoInnerSlot"></div>
+</div>
+<script>
+(()=>{
+  let inp = document.getElementById('bAmt');
+  if(inp) inp.placeholder = 'Amount ₹';
+
+  let slot = document.getElementById('ludoInnerSlot');
+  let box = document.getElementById('ludoPlayBox');
+  if(!box){
+    let homePg = document.getElementById('p-home');
+    box = document.createElement('div');
+    while(homePg && homePg.children.length > 3){ box.appendChild(homePg.children[3]); }
+  }
+  if(box && slot){
+    box.style.display = 'block';
+    slot.appendChild(box);
+  }
+
+  let ludoCard = document.querySelector('#p-home div[onclick*="LUDO"], #p-home div[onclick*="bAmt"], #p-home div[onclick*="ludoPlayBox"]');
+  if(ludoCard){
+    ludoCard.removeAttribute('onclick');
+    ludoCard.onclick = () => { goPage('ludo'); refreshBattles(); };
+  }
+})();
+</script>
 </body>
 </html>
+
+
 
 
 
