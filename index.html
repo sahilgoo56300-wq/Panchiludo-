@@ -973,8 +973,111 @@ window.onload = async () => {
   setInterval(checkMaintLock, 5000);
 })();
 </script>
+<script>
+(()=>{
+  // 1. पहला मैच (running या dispute) क्लियर हुए बिना खिलाड़ी दूसरी टेबल नहीं लगा सकता
+  const _prevCreate = window.createBattle;
+  window.createBattle = async () => {
+    let bats = await gJ('battles');
+    let allB = bats ? Object.values(bats) : [];
+    let hasActiveMatch = allB.some(b => (b.st === 'running' || b.st === 'dispute') && (String(b.cM) === String(U.m) || String(b.jM) === String(U.m)));
+    if(hasActiveMatch) return alert('⚠️ जब तक आपका पहला मैच पूरा क्लियर (Win/Loss/Cancel) नहीं हो जाता, तब तक आप दूसरी नई टेबल नहीं लगा सकते!');
+    return _prevCreate();
+  };
+
+  // 2. तीसरे फ़ोटो जैसा Running Matches कार्ड (सभी को दिखे + पेंडिंग dispute मैच भी क्लियर होने तक दिखे)
+  window.refreshBattles = async () => {
+    let bats = await gJ('battles');
+    let oH = '', rH = '';
+    if(bats) Object.entries(bats).reverse().forEach(([id, b]) => {
+      if(b.st === 'open'){
+        let mine = (String(b.cM) === String(U.m));
+        oH += `<div class="b-card"><div class="vs-row"><div class="p-chip"><span class="p-av">🦜</span>${b.cN}</div><b style="color:#0284c7">Entry ₹${b.amt} • Win ₹${b.prize}</b></div>${mine ? `<button class="btn-r" onclick="cancelOpen('${id}')">Delete Table ❌</button>` : `<button class="btn-g" onclick="joinBattle('${id}')">Play Now ⚔️</button>`}</div>`;
+      } else if(b.st === 'running' || b.st === 'dispute'){
+        let isMine = (String(b.cM) === String(U.m) || String(b.jM) === String(U.m));
+        let stTag = b.st === 'dispute' ? `<div style="text-align:center;font-size:11px;font-weight:800;color:#d97706;margin-top:4px">⏳ Result Submitted • Admin Verification Pending</div>` : '';
+        let enterBtn = (isMine && b.st === 'running') ? `<button class="btn-b" style="margin-top:8px" onclick="openRoom('${id}')">Enter Match Room (Win ₹${b.prize}) →</button>` : '';
+        rH += `<div class="b-card" style="background:#fff;border:1px solid #e2e8f0;padding:12px">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div class="p-chip" style="font-size:13px"><span class="p-av">👦</span>${b.cN}</div>
+            <div style="text-align:center"><div style="font-size:18px;font-weight:900;color:#f59e0b">⚡VS⚡</div><div style="font-size:13px;font-weight:900;color:#16a34a;margin-top:2px">Rs ${b.amt}</div></div>
+            <div class="p-chip" style="font-size:13px">${b.jN}<span class="p-av">🧑</span></div>
+          </div>${stTag}${enterBtn}
+        </div>`;
+      }
+    });
+    document.getElementById('openList').innerHTML = oH || '<div style="font-size:13px;color:#64748b">अभी कोई Open टेबल नहीं है। ऊपर से नया टेबल लगाएं!</div>';
+    document.getElementById('runList').innerHTML = rH || '<div style="font-size:13px;color:#64748b">अभी कोई Running मैच नहीं है।</div>';
+  };
+
+  // 3. केवल नया व अनयूज़्ड 8-अंकों का असली Room Code पोस्ट हो + 1 बार पोस्ट होते ही हमेशा के लिए लॉक
+  const _prevOpenRoom = window.openRoom;
+  window.openRoom = async (id) => {
+    await _prevOpenRoom(id);
+    let b = await gJ('battles/' + id);
+    if(b && b.code){
+      document.getElementById('rmCreatorBox').style.display = 'none';
+      document.getElementById('rmCodeText').innerText = b.code;
+    }
+  };
+  window.saveRoomCode = async () => {
+    let code = (document.getElementById('rmCodeInp').value || '').trim();
+    if(!/^\d{8}$/.test(code) || /^(\d)\1{7}$/.test(code) || code === '12345678' || code === '87654321' || code === '01234567' || code === '11223344'){
+      return alert('❌ कृपया Ludo King ऐप का असली 8-अंकों का नया Room Code ही डालें!');
+    }
+    let curB = await gJ('battles/' + curRoomId);
+    if(curB && curB.code) return alert('🔒 Room Code पहले ही पोस्ट हो चुका है — अब दोबारा पोस्ट नहीं होगा!');
+    let [bats, usedC] = await Promise.all([gJ('battles'), gJ('usedCodes')]);
+    let alreadyUsed = (bats && Object.values(bats).some(b => String(b.code) === code)) || (usedC && Object.values(usedC).some(x => String(x.code) === code));
+    if(alreadyUsed) return alert('🚫 यह Room Code (' + code + ') पहले किसी मैच में इस्तेमाल हो चुका है! कृपया Ludo King ऐप से नया Room Code बनाकर डालें।');
+    await postJ('usedCodes', { code, m:U.m, room:curRoomId, time:nowStr() });
+    await pJ('battles/' + curRoomId, { code, codeTs:Date.now(), codeTime:nowStr() });
+    document.getElementById('rmCodeText').innerText = code;
+    document.getElementById('rmCreatorBox').style.display = 'none';
+    alert('✅ नया असली Room Code (' + code + ') पोस्ट और लॉक हो गया है!');
+  };
+
+  // 4. नकली / पुराना स्क्रीनशॉट पकड़ने के लिए Duplicate Image Hash + Room Code Audit
+  window.submitWinWithPhoto = async () => {
+    try {
+      let imgObj = await readCleanImg(document.getElementById('winPhotoInp').files[0]);
+      let sig = imgObj.data.length + '_' + imgObj.data.slice(120, 220);
+      let used = await gJ('usedProofs');
+      let isDup = used && Object.values(used).some(x => x.sig === sig);
+      if(isDup) return alert('🚫 यह स्क्रीनशॉट पहले किसी दूसरे मैच में इस्तेमाल हो चुका है! कृपया इसी मैच का नया असली स्क्रीनशॉट अपलोड करें।');
+      await postJ('usedProofs', { sig, m:U.m, room:curRoomId, time:nowStr() });
+      imgObj.sig = sig;
+      await submitResultNew('WON', imgObj);
+    } catch(err){ alert(err); }
+  };
+
+  // 5. Admin Panel में असली Room Code + Fake/Fast Win चेतावनी दिखाना
+  const _prevAdm2 = window.loadAdmin;
+  window.loadAdmin = async () => {
+    await _prevAdm2();
+    let bats = await gJ('battles');
+    if(!bats) return;
+    document.querySelectorAll('#admContent .b-card').forEach(card => {
+      if(card.innerHTML.includes('Win:') && !card.dataset.codeAudited){
+        card.dataset.codeAudited = '1';
+        let txt = card.innerText;
+        let found = Object.values(bats).find(b => b.st === 'dispute' && txt.includes(b.cM) && txt.includes(b.jM));
+        if(found){
+          let fastWarn = ((found.cProofImg && found.cProofImg.durMin < 3) || (found.jProofImg && found.jProofImg.durMin < 3))
+            ? `<div style="background:#fef2f2;color:#dc2626;padding:6px;border-radius:6px;font-size:12px;font-weight:900;margin:4px 0">🚨 ALERT: 3 मिनट से पहले Win आया है — स्क्रीनशॉट में Room Code (${found.code||'N/A'}) ध्यान से मिलाएं!</div>` : '';
+          let banner = document.createElement('div');
+          banner.innerHTML = `<div style="background:#0f172a;color:#fde047;padding:6px 10px;border-radius:8px;font-size:13px;font-weight:900;margin:6px 0">🔑 असली Ludo Room Code: ${found.code || 'Not Posted'} (फ़ोटो में यही कोड मिलाएं)</div>${fastWarn}`;
+          card.insertBefore(banner, card.children[2] || null);
+        }
+      }
+    });
+  };
+})();
+</script>
 </body>
 </html>
+
+
 
 
 
