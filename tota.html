@@ -719,3 +719,26 @@ window.onload = async () => {
 </script>
 </body>
 </html>
+<script src="https://cloudflare.com"></script>
+<script>
+window.openQrStep = () => {
+  let a = Number((document.getElementById('depAmt').value || '').trim());
+  if(!a || a < 100) return alert('❌ कम से कम ₹100 Deposit राशि डालें!');
+  document.getElementById('qrPayAmt').innerText = a;
+  let upi = 'upi://pay?pa=sahilgoo56300@okaxis&pn=TOTA%20LUDO&am=' + a + '&cu=INR';
+  let img = document.getElementById('qrImg');
+  if(window.QRious){
+    img.src = new QRious({ value: upi, size: 240, level: 'H' }).toDataURL();
+  } else {
+    img.src = 'https://quickchart.io' + encodeURIComponent(upi);
+  }
+  document.getElementById('qrPayBox').style.display = 'block';
+  clearInterval(qrInt); qrSec = 179;
+  qrInt = setInterval(() => {
+    qrSec--; if(qrSec <= 0){ clearInterval(qrInt); document.getElementById('qrPayBox').style.display = 'none'; }
+    document.getElementById('qrTimer').innerText = String(Math.floor(qrSec/60)).padStart(2,'0') + ':' + String(qrSec%60).padStart(2,'0');
+  }, 1000);
+};
+</script>
+</body>
+</html>
