@@ -1347,8 +1347,26 @@ document.querySelectorAll('#p-room button').forEach(b => {
   }
 });
 </script>
+
+<script>
+setInterval(() => {
+  document.querySelectorAll('#p-room button').forEach(b => {
+    let t = b.textContent || '';
+    if((t.includes('Loss') || t.includes('Lost')) && !b.dataset.newLost){
+      b.dataset.newLost = '1';
+      b.textContent = 'I Lost ❌';
+      b.removeAttribute('onclick');
+      b.onclick = () => {
+        document.getElementById('lostConfirmChk').checked = false;
+        document.getElementById('lostModal').style.display = 'flex';
+      };
+    }
+  });
+}, 800);
+</script>
 </body>
 </html>
+
 
 
 
