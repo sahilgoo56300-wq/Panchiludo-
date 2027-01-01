@@ -858,8 +858,58 @@ window.onload = async () => {
   }
 })();
 </script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"TOTA LUDO","alternateName":"Tota Ludo Official","url":"https://github.io"}</script>
+<script>
+(()=>{
+  // 1. नया कमीशन नियम: ₹450 तक 10% कमीशन (0.90), और ₹450 से ऊपर 6% कमीशन (0.94)
+  let tb = document.querySelector('.top-bar');
+  if(tb) tb.innerText = '₹450 तक 10% | ₹450+ पर 6% Commission | Instant Bank & QR | Support: 9610206939';
+
+  window.createBattle = async () => {
+    let amt = Number((document.getElementById('bAmt').value || '').trim());
+    if(!Number.isInteger(amt) || amt < 50 || amt % 50 !== 0) return alert('❌ केवल 50 के गुणक में टेबल लगाएं!');
+    if(Number(U.c||0) < amt) return alert('❌ आपके वॉलेट में कम से कम ₹' + amt + ' Coins होने चाहिए!');
+    let bats = await gJ('battles');
+    let allB = bats ? Object.values(bats) : [];
+    if(allB.filter(b => b.st === 'open' && String(b.cM) === String(U.m)).length >= 2) return alert('⚠️ कोई भी खिलाड़ी 2 से ज़्यादा Open टेबल नहीं लगा सकता!');
+    if(allB.some(b => b.st === 'open' && Number(b.amt) === amt)) return alert('⚠️ ₹' + amt + ' का एक Open टेबल पहले से लगा हुआ है!');
+    let rate = (amt <= 450) ? 0.90 : 0.94;
+    let prize = Math.round(amt * 2 * rate);
+    await postJ('battles', { cM:U.m, cN:U.n, amt, prize, st:'open', ts:Date.now(), time:nowStr() });
+    document.getElementById('bAmt').value = '';
+    alert('✅ ₹' + amt + ' का टेबल पोस्ट हो गया! (Winning: ₹' + prize + ') Coins तभी कटेंगे जब कोई खिलाड़ी टेबल पकड़ेगा।');
+    refreshBattles();
+  };
+
+  // 2. Share Link फ़ंक्शन (WhatsApp / Telegram / Copy)
+  window.shareTotaLink = () => {
+    let url = 'https://github.io';
+    let txt = '🦜 TOTA LUDO खेलें और जीतें रियल कैश! अभी जुड़ें: ' + url;
+    if(navigator.share){
+      navigator.share({ title:'🦜 TOTA LUDO', text:'🦜 TOTA LUDO खेलें और जीतें रियल कैश!', url }).catch(()=>{});
+    } else {
+      navigator.clipboard?.writeText(txt);
+      window.open('https://api.whatsapp.'+'com/send?text=' + encodeURIComponent(txt), '_blank');
+    }
+  };
+
+  // 3. History टैब्स में "📤 Share Link" बटन जोड़ना
+  let hTabs = document.getElementById('histTabs');
+  if(hTabs && !document.getElementById('btnShareHist')){
+    let sBtn = document.createElement('button');
+    sBtn.id = 'btnShareHist';
+    sBtn.className = 'tab-pill';
+    sBtn.style.cssText = 'background:#16a34a;color:#fff';
+    sBtn.innerText = '📤 Share Link';
+    sBtn.onclick = shareTotaLink;
+    hTabs.appendChild(sBtn);
+  }
+})();
+</script>
 </body>
 </html>
+
+
 
 
 
