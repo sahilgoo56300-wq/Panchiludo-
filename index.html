@@ -1117,8 +1117,56 @@ window.onload = async () => {
   if(document.getElementById('p-ludo')?.classList.contains('active')) refreshBattles();
 })();
 </script>
+<script>
+(()=>{
+  // 1. VIEW दबाते ही सीधा Match Room खुले और एक बार रिजल्ट सबमिट होने पर बटन हमेशा के लिए लॉक हो जाएं
+  window.openRoom = async (id) => {
+    curRoomId = id;
+    let b = await gJ('battles/' + id);
+    if(!b) return alert('❌ यह मैच उपलब्ध नहीं है!');
+    let isCreator = (String(b.cM) === String(U.m));
+    let myRes = isCreator ? b.cRes : b.jRes;
+
+    document.getElementById('rmTitle').innerText = `⚔️ ${b.cN} vs ${b.jN} (Win ₹${b.prize})`;
+    document.getElementById('rmCodeText').innerText = b.code || 'Creator द्वारा Code डालने का इंतज़ार है...';
+    document.getElementById('rmCreatorBox').style.display = (isCreator && !b.code && !myRes) ? 'block' : 'none';
+    document.getElementById('rmCodeInp').value = '';
+
+    // 2. यदि खिलाड़ी एक बार WON / LOSS / CANCEL बोल चुका है, तो दोबारा बटन न दिखें
+    let actArea = document.getElementById('rmActionArea');
+    let resLockedBox = document.getElementById('rmResLocked');
+    if(!resLockedBox){
+      resLockedBox = document.createElement('div');
+      resLockedBox.id = 'rmResLocked';
+      resLockedBox.style.cssText = 'background:#fef3c7;border:1.5px solid #f59e0b;color:#92400e;padding:12px;border-radius:10px;font-size:13px;font-weight:800;text-align:center;margin-top:10px';
+      actArea.parentNode.insertBefore(resLockedBox, actArea.nextSibling);
+    }
+
+    if(myRes){
+      actArea.style.display = 'none';
+      resLockedBox.style.display = 'block';
+      resLockedBox.innerHTML = `🔒 आपने अपना रिजल्ट (<b>${myRes}</b>) सबमिट कर दिया है।<br><span style="font-size:11px;font-weight:700">एक बार सबमिट करने के बाद दोबारा रिजल्ट नहीं बदला जा सकता।</span>`;
+    } else {
+      actArea.style.display = 'block';
+      resLockedBox.style.display = 'none';
+    }
+
+    document.getElementById('winUploadBox').style.display = 'none';
+    document.getElementById('winPhotoInp').value = '';
+    goPage('room');
+  };
+
+  // 3. Match Room में "← Back" दबाने पर सीधा LUDO Classic पेज पर वापस जाए (बाहर Home पर नहीं)
+  let roomBackBtn = document.querySelector('#p-room button[onclick*="home"], #p-room button');
+  if(roomBackBtn && roomBackBtn.innerText.includes('Back')){
+    roomBackBtn.setAttribute('onclick', "goPage('ludo');refreshBattles();");
+  }
+})();
+</script>
 </body>
 </html>
+
+
 
 
 
