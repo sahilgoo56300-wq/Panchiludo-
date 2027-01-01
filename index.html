@@ -1163,8 +1163,55 @@ window.onload = async () => {
   }
 })();
 </script>
+<script>
+window.openRoom = async (id) => {
+  try {
+    curRoomId = id;
+    let b = await gJ('battles/' + id);
+    if(!b) return alert('❌ यह मैच उपलब्ध नहीं है!');
+    let isCreator = (String(b.cM) === String(U.m));
+    let myRes = isCreator ? b.cRes : b.jRes;
+
+    let setTxt = (elId, txt) => { let el = document.getElementById(elId); if(el) el.innerText = txt; };
+    let setDisp = (elId, d) => { let el = document.getElementById(elId); if(el) el.style.display = d; };
+
+    setTxt('rmTitle', `⚔️ ${b.cN} vs ${b.jN} (Win ₹${b.prize})`);
+    setTxt('rmCodeText', b.code || 'Creator द्वारा Code डालने का इंतज़ार है...');
+    setDisp('rmCreatorBox', (isCreator && !b.code && !myRes) ? 'block' : 'none');
+    let inp = document.getElementById('rmCodeInp'); if(inp) inp.value = '';
+
+    let actArea = document.getElementById('rmActionArea') || document.querySelector('#p-room .q-grid, #p-room button[onclick*="WON"]')?.parentElement;
+    let resLockedBox = document.getElementById('rmResLocked');
+    if(!resLockedBox && actArea){
+      resLockedBox = document.createElement('div');
+      resLockedBox.id = 'rmResLocked';
+      resLockedBox.style.cssText = 'background:#fef3c7;border:1.5px solid #f59e0b;color:#92400e;padding:12px;border-radius:10px;font-size:13px;font-weight:800;text-align:center;margin-top:10px';
+      actArea.parentNode.insertBefore(resLockedBox, actArea.nextSibling);
+    }
+
+    if(myRes){
+      if(actArea) actArea.style.display = 'none';
+      if(resLockedBox){
+        resLockedBox.style.display = 'block';
+        resLockedBox.innerHTML = `🔒 आपने अपना रिजल्ट (<b>${myRes}</b>) सबमिट कर दिया है।<br><span style="font-size:11px;font-weight:700">एक बार सबमिट करने के बाद दोबारा रिजल्ट नहीं बदला जा सकता।</span>`;
+      }
+    } else {
+      if(actArea) actArea.style.display = 'block';
+      if(resLockedBox) resLockedBox.style.display = 'none';
+    }
+
+    setDisp('winUploadBox', 'none');
+    let wInp = document.getElementById('winPhotoInp'); if(wInp) wInp.value = '';
+    goPage('room');
+  } catch(e){
+    goPage('room');
+  }
+};
+</script>
 </body>
 </html>
+
+
 
 
 
