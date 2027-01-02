@@ -113,8 +113,8 @@ button{width:100%;padding:11px;border:none;border-radius:10px;font-weight:800;fo
     </div>
   </div>
   <div class="card"><h3>💸 Withdraw Coins (₹2000 तक QR / ₹2000+ Bank)</h3>
-    <div style="font-size:12px;color:#16a34a;font-weight:800;margin-bottom:8px">उपलब्ध Coins Balance: ₹<span id="wdAvail">0</span> (Min ₹100 • 1 बार के बाद 5 घंटे लॉक)</div>
-    <input id="wdAmt" type="tel" oninput="toggleWdMode()" placeholder="Withdraw Amount ₹ (Min ₹100)">
+    <div style="font-size:12px;color:#16a34a;font-weight:800;margin-bottom:8px">उपलब्ध Coins Balance: ₹<span id="wdAvail">0</span> (Min ₹500 • 1 बार के बाद 5 घंटे लॉक)</div>
+    <input id="wdAmt" type="tel" oninput="toggleWdMode()" placeholder="Withdraw Amount ₹ (Min ₹500)">
     <div id="wdQrFields">
       <div style="font-size:11px;color:#0284c7;font-weight:800;margin-bottom:6px">📲 ₹2000 तक QR Code Withdraw: अपना नाम व QR Code फ़ोटो अपलोड करें</div>
       <input id="wdQrName" type="text" placeholder="आपका पूरा नाम (KYC के अनुसार)">
@@ -1482,6 +1482,94 @@ async function installTotaApp() {
 }
 </script>
 </body>
+<script>
+(()=>{
+  const getW = (u) => {
+    if (!u) return 0;
+    let c = Number(u.c || 0);
+    let w = (u.w === undefined || u.w === null) ? c : Number(u.w || 0);
+    return Math.max(0, Math.min(c, w));
+  };
+
+  // 1. Wallet UI mein Winning Balance dikhana
+  const _origSync2 = window.syncUserUI;
+  window.syncUserUI = async () => {
+    if (_origSync2) await _origSync2();
+    if (!U) return;
+    let wBal = getW(U);
+    let wdEl = document.getElementById('wdAvail');
+    if (wdEl) wdEl.innerText = wBal;
+  };
+
+  // 2. Withdraw Button par ₹500 Minimum + Winning Coins Check
+  const _origWd = window.reqSmartWithdraw;
+  window.reqSmartWithdraw = async () => {
+    if (!U) return alert('🔒 कृपया पहले लॉगिन करें!');
+    let winBal = getW(U);
+    let amt = Number((document.getElementById('wdAmt').value || '').trim());
+
+    if (winBal < 500) {
+      return alert('❌ Withdraw के लिए आपके Winning Balance में कम से कम ₹500 होने चाहिए!\n(उपलब्ध Winning Balance: ₹' + winBal + ')');
+    }
+    if (!amt || amt < 500) {
+      return alert('❌ कम से कम ₹500 Withdraw कर सकते हैं!');
+    }
+    if (amt > winBal) {
+      return alert('❌ आप केवल खेले व जीते हुए (Winning) Coins ही Withdraw कर सकते हैं!\nउपलब्ध Winning Balance: ₹' + winBal);
+    }
+    if (_origWd) await _origWd();
+  };
+
+  // 3. Deposit, Game Play aur Win par Winning Balance (w) ka automatic hisab
+  const _origPJ = window.pJ;
+  window.pJ = async (path, data) => {
+    if (path && path.startsWith('users/') && data && data.c !== undefined && data.w === undefined) {
+      let cur = await gJ(path);
+      if (cur) {
+        let oldC = Number(cur.c || 0);
+        let newC = Number(data.c || 0);
+        let oldW = getW(cur);
+        if (newC < oldC) {
+          // Table join ya withdraw par: deposit pehle use hoga, bacha hua w me rahega
+          data.w = Math.max(0, Math.min(oldW, newC));
+        } else {
+          data.w = oldW;
+        }
+      }
+    }
+    let res = await _origPJ(path, data);
+    if (U && path === 'users/' + U.m && data && data.w !== undefined) {
+      U.w = data.w;
+      let wdEl = document.getElementById('wdAvail');
+      if (wdEl) wdEl.innerText = getW(U);
+    }
+    return res;
+  };
+
+  // 4. Match Jeetne (WON) par Deposit + Won dono ko Withdrawable (w) banana
+  const _origLog = window.addLog;
+  window.addLog = async (mob, cat, title, amt, sign) => {
+    let res = await _origLog(mob, cat, title, amt, sign);
+    if (cat === 'WON' && Number(amt) > 0) {
+      let u = await gJ('users/' + mob);
+      if (u) {
+        let c = Number(u.c || 0);
+        let baseW = (u.w === undefined || u.w === null) ? Math.max(0, c - Number(amt)) : Number(u.w || 0);
+        let newW = Math.min(c, baseW + Number(amt));
+        await _origPJ('users/' + mob, { w: newW });
+        if (U && U.m === mob) {
+          U.w = newW;
+          let wdEl = document.getElementById('wdAvail');
+          if (wdEl) wdEl.innerText = getW(U);
+        }
+      }
+    }
+    return res;
+  };
+
+  if (U) window.syncUserUI();
+})();
+</script>
 
   
 </html>
