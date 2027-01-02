@@ -1430,8 +1430,35 @@ window.shareTotaLink = () => {
   setInterval(enforceMaint, 3000);
 })();
 </script>
+<script>
+(()=>{
+  const setupFreeRoomUI = () => {
+    let codeEl = document.getElementById('rmCodeText');
+    if(!codeEl) return;
+
+    // 1. दोनों खिलाड़ियों की तरफ़ Room Code के नीचे 'Play Ludo' बटन जोड़ना
+    let playBtn = document.getElementById('rmPlayLudoBtn');
+    if(!playBtn){
+      playBtn = document.createElement('button');
+      playBtn.id = 'rmPlayLudoBtn';
+      playBtn.style.cssText = 'width:100%;margin-top:10px;background:#64748b;color:#fff;padding:11px;border-radius:10px;font-size:15px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:8px;border:none;cursor:pointer';
+      playBtn.innerHTML = '🎲 Play Ludo (Copy Code)';
+      playBtn.onclick = () => {
+        let code = (codeEl.innerText || '').trim();
+        if(!/^\d{8}$/.test(code)) return alert('⏳ कृपया पहले 8-अंकों का Room Code आने दें!');
+        navigator.clipboard?.writeText(code);
+        alert('✅ Room Code (' + code + ') कॉपी हो गया है! अब अपने Ludo ऐप में पेस्ट करके खेलें।');
+      };
+      codeEl.parentElement.appendChild(playBtn);
+    }
+  };
+  setInterval(setupFreeRoomUI, 1000);
+})();
+</script>
 </body>
 </html>
+
+
 
 
 
