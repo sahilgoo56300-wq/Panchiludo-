@@ -1403,8 +1403,37 @@ window.shareTotaLink = () => {
   else { navigator.clipboard?.writeText(msg); window.open('https://api.whatsapp.'+'com/send?text=' + encodeURIComponent(msg), '_blank'); }
 };
 </script>
+<!-- सख्त Maintenance Lock स्क्रीन (केवल आम खिलाड़ियों के लिए) -->
+<div id="hardMaintOverlay" style="display:none;position:fixed;inset:0;background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;z-index:99999;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px">
+  <div style="font-size:64px;margin-bottom:12px">🔧🔒</div>
+  <div style="font-size:22px;font-weight:900;color:#fde047;margin-bottom:8px">Maintenance चल रहा है</div>
+  <div style="font-size:14px;color:#e2e8f0;max-width:300px;line-height:1.6">अभी <b>TOTA LUDO</b> वेबसाइट में ज़रूरी अपडेट व मेंटेनेंस का काम चल रहा है।<br><br>कृपया थोड़ी देर बाद दोबारा कोशिश करें।<br>सहायता: <b>9610206939</b></div>
+  <button onclick="location.reload()" style="width:auto;margin-top:20px;background:#22c55e;color:#0f172a;padding:10px 22px;border-radius:10px;font-size:14px;font-weight:900">↻ Refresh / दोबारा चेक करें</button>
+</div>
+
+<script>
+(()=>{
+  const enforceMaint = async () => {
+    try {
+      let locked = await gJ('settings/maintenance');
+      let box = document.getElementById('hardMaintOverlay');
+      if(!box) return;
+      let isOwner = (U && (U.isAdm === true || String(U.m) === '9610206939' || String(U.m) === '7891130647'));
+      if(locked === true && !isOwner){
+        box.style.display = 'flex';
+      } else {
+        box.style.display = 'none';
+      }
+    } catch(e){}
+  };
+  enforceMaint();
+  setInterval(enforceMaint, 3000);
+})();
+</script>
 </body>
 </html>
+
+
 
 
 
